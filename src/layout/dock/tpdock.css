@@ -1,0 +1,123 @@
+/* ===== Transport in der unteren Leiste (Handy) ===== */
+@media (max-width:760px){
+  #bottom-nav.td-on{padding:6px 6px 10px;gap:0}
+  #bottom-nav .td-scroll{flex:1 1 auto;min-width:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #bottom-nav .td-scroll::-webkit-scrollbar{display:none}
+  #bottom-nav .td-pane{flex:0 0 100%;min-width:0;display:flex;gap:4px;align-items:stretch;scroll-snap-align:start;scroll-snap-stop:always}
+  #bottom-nav .td-tabs>button:not(.td-sw){flex:1 1 0;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;border-radius:calc(22px * var(--rk,1));font-size:10.5px;line-height:1.1;text-align:center}
+  /* Transport-Seite */
+  #bottom-nav .td-tp>div:not(.td-sw){flex:1 1 0;min-width:0;display:flex;align-items:stretch;gap:5px;background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important}
+  /* Tasten wie im Player: runde Zeichen, Play als große Scheibe in der Mitte (Reihenfolge: Loop · Stopp · Play · Klick) */
+  #bottom-nav .td-tp>div:not(.td-sw){align-items:center;justify-content:space-between;gap:2px}
+  html[data-theme] body #bottom-nav .td-tp :is(#btn-play,#btn-stop,#btn-loop,#btn-metronome,#btn-td-start){flex:none!important;position:relative!important;display:grid!important;place-items:center!important;width:var(--dk-ic,40px)!important;height:var(--dk-ic,40px)!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:var(--r-circle,50%)!important;border:0!important;background:none!important;box-shadow:none!important;color:#eef1ff!important;font-size:0!important;line-height:0!important}
+  html[data-theme] body #bottom-nav .td-tp #btn-loop{order:1}html[data-theme] body #bottom-nav .td-tp #btn-td-start{order:2}html[data-theme] body #bottom-nav .td-tp #btn-play{order:3}html[data-theme] body #bottom-nav .td-tp #btn-stop{order:4}html[data-theme] body #bottom-nav .td-tp #btn-metronome{order:5}
+  #bottom-nav .td-tp #btn-stop>span,#bottom-nav .td-tp #lbl-play{display:none!important}
+  html[data-theme] body #bottom-nav .td-tp #btn-stop svg{width:22px!important;height:22px!important}
+  html[data-theme] body #bottom-nav .td-tp #btn-play{width:var(--dk-play,48px)!important;height:var(--dk-play,48px)!important;background:var(--td-dot,rgb(var(--daw-accent)))!important;color:#10131c!important;box-shadow:0 4px 16px var(--td-glow,rgb(var(--daw-accent)/.4))!important}
+  html[data-theme] body #bottom-nav .td-tp #btn-play svg{width:24px!important;height:24px!important}
+  #bottom-nav .td-tp :is(#btn-loop,#btn-metronome)::before{content:"";display:block;width:22px;height:22px;background:currentColor;-webkit-mask:var(--tdic-repeat) center/contain no-repeat;mask:var(--tdic-repeat) center/contain no-repeat}
+  #bottom-nav .td-tp #btn-metronome::before{-webkit-mask-image:var(--tdic-metro);mask-image:var(--tdic-metro)}
+  html[data-theme] body #bottom-nav .td-tp :is(#btn-loop,#btn-metronome)[aria-pressed=true]{color:var(--td-dot,rgb(var(--daw-accent)))!important;background:rgb(var(--daw-accent)/.16)!important}
+  html[data-theme=studio] body #bottom-nav .td-tp #btn-play{border-radius:calc(14px * var(--rk,1))!important}
+  html[data-theme=studio] body #bottom-nav .td-tp :is(#btn-stop,#btn-loop,#btn-metronome,#btn-td-start){border-radius:calc(10px * var(--rk,1))!important}
+  html[data-theme=neon] body #bottom-nav .td-tp #btn-play{background:linear-gradient(135deg,#8a3dff,#19c3ff)!important;color:#fff!important}
+  html[data-theme=liquid] body #bottom-nav .td-tp #btn-play{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.18))!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
+  html[data-radius="sharp"] body #bottom-nav .td-tp :is(#btn-play,#btn-stop,#btn-loop,#btn-metronome,#btn-td-start){border-radius:8px!important}
+  /* Player-Seite */
+  #bottom-nav .td-tabs{align-items:center}
+  #bottom-nav .td-sw-r{margin-left:auto}
+  /* Mini-Leiste des Players überflüssig, wenn die Player-Seite in der unteren Leiste da ist */
+  html.tp-dock #pl-mini{display:none!important}
+  /* Umschalter */
+  #bottom-nav .td-sw{flex:0 0 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:calc(18px * var(--rk,1));color:#94a3b8;background:transparent;border:0;padding:0;min-height:54px}
+  #bottom-nav .td-sw:active{background:rgba(255,255,255,.08)}
+  #bottom-nav .td-dots{display:flex;gap:3px}
+  #bottom-nav .td-dots i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35}
+  #bottom-nav .td-dots i.on{opacity:1;background:rgb(var(--daw-accent))}
+  #bottom-nav.td-live #btn-td-tp{color:rgb(var(--daw-accent))}
+  #bottom-nav.td-live #btn-td-tp svg{animation:td-pulse 1.1s ease-in-out infinite}
+  @keyframes td-pulse{50%{transform:translateX(-3px);opacity:.55}}
+  /* Kopfbereich: der Platz der Transport-Zeile fällt weg → Titelzeile so hoch wie das Cover */
+  @media (max-width:639px){html.tp-dock.cv-show .td-brand{min-height:calc(var(--cv,52px) + 4px)}}
+}
+
+/* ===== 1.41: DAW-Leiste wie Player und Startseite – gleiche Seitenbreite, Punkte mittig unten (antippbar), Transport mit Positionsleiste ===== */
+@media (max-width:760px){
+  #bottom-nav.td-on .td-sw{display:none!important}
+  #bottom-nav.td-on .td-pane{padding:0 10px;box-sizing:border-box;height:var(--dk-pane,68px);align-items:center}
+  #bottom-nav.td-on .td-tp{flex-direction:column;justify-content:center;gap:0;align-items:stretch}
+  #bottom-nav.td-on .td-tp>div:not(.td-sw){flex:0 0 var(--dk-play,48px);height:var(--dk-play,48px);align-items:center}
+  #bottom-nav.td-on .td-seekhost{display:block;flex:none}
+  #bottom-nav.td-on .td-seekhost .hd-pane{padding:0}
+  #bottom-nav.td-on .td-seekhost .hd-ctl,#bottom-nav.td-on .td-seekhost .hd-top,#bottom-nav.td-on .td-seekhost .hd-idle{display:none!important}
+  #bottom-nav.td-on .td-seekhost .hd-seek{padding:0 6px;height:var(--dk-seek,18px)}
+  #bottom-nav .td-tp #btn-td-start{flex:none;position:relative;display:grid;place-items:center;border:0;background:none;color:#eef1ff;padding:0;border-radius:var(--r-circle,50%)}
+  #bottom-nav .td-tp #btn-td-start::before{content:"";display:block;width:24px;height:24px;background:currentColor;-webkit-mask:var(--tdic-start) center/contain no-repeat;mask:var(--tdic-start) center/contain no-repeat}
+  #bottom-nav .td-tp #btn-td-start:active{transform:scale(.94)}
+  #bottom-nav.td-on .td-dots2{z-index:1}
+}
+@media (prefers-reduced-motion:reduce){#bottom-nav.td-live #btn-td-tp svg{animation:none}}
+
+/* ===== Untere Leiste im Stil des gewählten Designs ===== */
+html{--td-line:rgb(var(--daw-accent) / .42);--td-glow:rgb(var(--daw-accent) / .20);--td-dot:rgb(var(--daw-accent))}
+html[data-accent="1"]{--td-line:rgba(var(--acc-rgb),.5);--td-glow:rgba(var(--acc-rgb),.24);--td-dot:rgb(var(--acc-rgb))}
+@media (max-width:760px){
+  #bottom-nav .td-dots i.on{background:var(--td-dot)}
+  #bottom-nav.td-live #btn-td-tp{color:var(--td-dot)}
+  #bottom-nav.td-on{border:1px solid var(--td-line)!important;box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 24px var(--td-glow),inset 0 1px 0 rgba(255,255,255,.12)}
+  html[data-glow="off"] #bottom-nav.td-on{box-shadow:0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
+  /* Aurora: Glas mit warmem Rand */
+  html[data-theme="aurora"] #bottom-nav.td-on{border-radius:calc(30px * var(--rk,1));background:linear-gradient(180deg,rgba(52,44,112,.88),rgba(14,12,40,.95))!important}
+  /* Studio: flaches, hartes Metall mit Akzentlinie oben */
+  html[data-theme="studio"] #bottom-nav.td-on{border-radius:calc(18px * var(--rk,1));background:linear-gradient(#262A32,#181B21)!important;border-color:#363B45!important;border-top-color:var(--td-line)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #0E1013,0 12px 26px rgba(0,0,0,.5)}
+  html[data-theme="studio"] #bottom-nav .td-tabs>button:not(.td-sw){border-radius:calc(8px * var(--rk,1))}
+  /* Neon: dunkel mit Farbverlauf-Rand */
+  html[data-theme="neon"] #bottom-nav.td-on{border-radius:calc(28px * var(--rk,1));background:linear-gradient(180deg,rgba(26,12,58,.92),rgba(8,6,26,.96))!important;border-color:rgba(138,61,255,.6)!important;box-shadow:0 0 0 1px rgba(25,195,255,.22),0 0 28px rgba(138,61,255,.38),0 12px 30px rgba(0,0,0,.5)}
+  /* Liquid: milchiges Glas, sehr rund */
+  html[data-theme="liquid"] #bottom-nav.td-on{border-radius:calc(36px * var(--rk,1));background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06)),rgba(22,18,48,.72)!important;-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);border-color:rgba(255,255,255,.2)!important;box-shadow:0 14px 36px rgba(6,6,16,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+  /* Klassik: schlicht mit Akzentrand */
+  html[data-theme="classic"] #bottom-nav.td-on{border-radius:calc(22px * var(--rk,1))}
+  html[data-radius="round"] #bottom-nav.td-on{border-radius:38px}
+  html[data-radius="sharp"] #bottom-nav.td-on{border-radius:12px!important}
+  html[data-radius="sharp"] #bottom-nav .td-tabs>button:not(.td-sw){border-radius:8px}
+  #bottom-nav .td-sw{color:rgb(255 255 255 / .55)}
+}
+
+/* ===== Dockbar des Players (und der Startseite): gleiche Gestaltung wie die untere Leiste der DAW ===== */
+:is(.pl-dock,.hm-dock){border:1px solid var(--td-line);box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 24px var(--td-glow),inset 0 1px 0 rgba(255,255,255,.12);border-radius:calc(24px * var(--rk,1));background:rgba(20,22,36,.92)}
+html[data-glow="off"] :is(.pl-dock,.hm-dock){box-shadow:0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
+html[data-theme="aurora"] :is(.pl-dock,.hm-dock){border-radius:calc(30px * var(--rk,1));background:linear-gradient(180deg,rgba(52,44,112,.88),rgba(14,12,40,.95))}
+html[data-theme="studio"] :is(.pl-dock,.hm-dock){border-radius:calc(18px * var(--rk,1));background:linear-gradient(#262A32,#181B21);border-color:#363B45;border-top-color:var(--td-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #0E1013,0 12px 26px rgba(0,0,0,.5)}
+html[data-theme="neon"] :is(.pl-dock,.hm-dock){border-radius:calc(28px * var(--rk,1));background:linear-gradient(180deg,rgba(26,12,58,.92),rgba(8,6,26,.96));border-color:rgba(138,61,255,.6);box-shadow:0 0 0 1px rgba(25,195,255,.22),0 0 28px rgba(138,61,255,.38),0 12px 30px rgba(0,0,0,.5)}
+html[data-theme="liquid"] :is(.pl-dock,.hm-dock){border-radius:calc(36px * var(--rk,1));background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06)),rgba(22,18,48,.72);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);border-color:rgba(255,255,255,.2);box-shadow:0 14px 36px rgba(6,6,16,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-theme="classic"] :is(.pl-dock,.hm-dock){border-radius:calc(22px * var(--rk,1))}
+html[data-radius="round"] :is(.pl-dock,.hm-dock){border-radius:38px}
+html[data-radius="sharp"] :is(.pl-dock,.hm-dock){border-radius:12px!important}
+
+/* ===== Leistenstile (Optionen → Untere Leiste): gelten für DAW-Leiste, Player-Dockbar und Startseiten-Dockbar ===== */
+html[data-dock="glass"] :is(#bottom-nav.td-on,.pl-dock,.hm-dock){background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(20,24,46,.5)!important;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.26)!important;border-radius:calc(32px * var(--rk,1))!important;box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.3)!important}
+html[data-dock="flat"] :is(#bottom-nav.td-on,.pl-dock,.hm-dock){background:rgb(var(--daw-bg))!important;border:1px solid rgba(255,255,255,.08)!important;border-top:2px solid var(--td-dot)!important;border-radius:calc(10px * var(--rk,1))!important;box-shadow:0 -2px 14px rgba(0,0,0,.35)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-dock="neon"] :is(#bottom-nav.td-on,.pl-dock,.hm-dock){background:rgb(8,8,20)!important;border:1.5px solid var(--td-dot)!important;border-radius:calc(26px * var(--rk,1))!important;box-shadow:0 0 0 1px var(--td-glow),0 0 26px var(--td-glow),0 0 8px var(--td-line),0 12px 30px rgba(0,0,0,.55)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-dock="plain"] :is(#bottom-nav.td-on,.pl-dock,.hm-dock){background:rgba(18,20,30,.94)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:calc(16px * var(--rk,1))!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-dock="flat"][data-radius="round"] :is(#bottom-nav.td-on,.pl-dock,.hm-dock){border-radius:18px!important}
+
+/* ===== 1.29: Scrollbalken überall ausgeblendet (Optionen → Untere Leiste: „Scrollbalken anzeigen“) ===== */
+html:not([data-sb="show"]) *{scrollbar-width:none}
+html:not([data-sb="show"]) *::-webkit-scrollbar{width:0;height:0;display:none;background:transparent}
+
+/* ===== 1.29: Tasten passend zum Leistenstil (Optionen → Untere Leiste → „Tasten passend zum Leistenstil“) =====
+   Gilt für Player-Dockbar, Startseite, Player-Seite und DAW-Transport. Ohne gewählten Stil („Wie das Design“) bleibt alles wie gehabt. */
+html[data-dock="glass"]{--di-r:var(--r-circle,50%);--di-bg:rgba(255,255,255,.10);--di-bd:1px solid rgba(255,255,255,.24);--di-sh:inset 0 1px 0 rgba(255,255,255,.28);--di-pbg:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,.22));--di-pfg:#fff;--di-pr:var(--r-circle,50%);--di-pbd:1px solid rgba(255,255,255,.5);--di-psh:0 6px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.6)}
+html[data-dock="flat"]{--di-r:8px;--di-bg:rgba(255,255,255,.07);--di-bd:0 solid transparent;--di-sh:none;--di-pbg:var(--td-dot);--di-pfg:#10131c;--di-pr:10px;--di-pbd:0 solid transparent;--di-psh:none}
+html[data-dock="neon"]{--di-r:var(--r-circle,50%);--di-bg:transparent;--di-bd:1.5px solid var(--td-line);--di-sh:0 0 10px var(--td-glow);--di-pbg:rgba(8,8,20,.9);--di-pfg:var(--td-dot);--di-pr:var(--r-circle,50%);--di-pbd:2px solid var(--td-dot);--di-psh:0 0 18px var(--td-glow),0 0 6px var(--td-dot),inset 0 0 10px var(--td-glow)}
+html[data-dock="plain"]{--di-r:12px;--di-bg:transparent;--di-bd:0 solid transparent;--di-sh:none;--di-pbg:transparent;--di-pfg:var(--td-dot);--di-pr:var(--r-circle,50%);--di-pbd:2px solid var(--td-dot);--di-psh:none}
+html[data-dockicons="on"]:is([data-dock="glass"],[data-dock="flat"],[data-dock="neon"],[data-dock="plain"]) :is(#pl-root .pl-dock .pl-ic,.hd .hd-ic,body #bottom-nav .td-tp :is(#btn-stop,#btn-loop,#btn-metronome,#btn-td-start)){border-radius:var(--di-r)!important;background:var(--di-bg)!important;border:var(--di-bd)!important;box-shadow:var(--di-sh)!important}
+html[data-dockicons="on"]:is([data-dock="glass"],[data-dock="flat"],[data-dock="neon"],[data-dock="plain"]) :is(#pl-root .pl-dock .pl-play,.hd .hd-play,body #bottom-nav .td-tp #btn-play){border-radius:var(--di-pr)!important;background:var(--di-pbg)!important;color:var(--di-pfg)!important;border:var(--di-pbd)!important;box-shadow:var(--di-psh)!important}
+html[data-dockicons="on"]:is([data-dock="glass"],[data-dock="flat"],[data-dock="neon"],[data-dock="plain"]) :is(#pl-root .pl-dock .pl-ic[aria-pressed=true],.hd .hd-ic[aria-pressed=true],body #bottom-nav .td-tp :is(#btn-loop,#btn-metronome)[aria-pressed=true]){color:var(--td-dot)!important;background:rgb(var(--daw-accent)/.2)!important}
+html[data-dockicons="on"][data-dock="neon"] :is(#pl-root .pl-dock .pl-ic svg,.hd .hd-ic svg){filter:drop-shadow(0 0 4px var(--td-glow))}
+html[data-dockicons="on"][data-dock="flat"] #bottom-nav .td-tabs>button:not(.td-sw){border-radius:calc(8px * var(--rk,1))!important}
+html[data-dockicons="on"][data-dock="plain"] #bottom-nav .td-tabs>button:not(.td-sw){border-radius:calc(12px * var(--rk,1))!important}
+
+/* ===== 1.39: Docks sitzen fest am unteren Rand, alle drei gleich breit wie die Fenster darüber (--sx) =====
+   Unten keine Rundung und kein Rand (sie schließen mit dem Bildschirmrand ab), oben bleibt die Rundung des Designs. */
+html body :is(#bottom-nav,#pl-root .pl-dock,.hm-dock){border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-width:0!important}

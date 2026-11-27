@@ -1,0 +1,1 @@
+Hier liegt kein Schluessel. Die Signatur kommt aus den GitHub-Secrets ANDROID_KEYSTORE_B64 / _PASS / ANDROID_KEY_ALIAS.

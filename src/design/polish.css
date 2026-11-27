@@ -1,0 +1,58 @@
+/* ===== Sunshine@R · Feinschliff: Icons, Vollbild/Querformat ===== */
+/* --- einheitliche Linien-Icons (Strichstärke je Design) --- */
+html{--ic-w:2}
+html[data-theme="studio"]{--ic-w:2.2}
+html[data-theme="liquid"]{--ic-w:1.8}
+html[data-theme="neon"]{--ic-w:2}
+.ic-w{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;vertical-align:middle}
+.ic-w.ic-gap{margin-right:.4em}
+.ic{width:1.18em;height:1.18em;fill:none;stroke:currentColor;stroke-width:var(--ic-w,2);stroke-linecap:round;stroke-linejoin:round;flex:none;overflow:visible}
+html:not([data-icons="emoji"]) .ic-e{display:none!important}
+html[data-icons="emoji"] .ic-w .ic{display:none}
+html[data-theme="neon"]:not([data-glow="off"]) .ic{filter:drop-shadow(0 0 3px currentColor)}
+#bottom-nav .nv-ic{display:inline-flex;align-items:center;justify-content:center}
+#bottom-nav .nv-ic .ic-w{margin:0}
+#bottom-nav .nv-ic .ic{width:23px;height:23px}
+.hb-ic .ic{width:1.25em;height:1.25em}
+#hdr-actions .hb-ic .ic{width:22px;height:22px}
+#btn-menu .ic{width:22px;height:22px}
+#btn-export-wav .ic{width:1.1em;height:1.1em}
+.dock-tab-btn .ic{width:1.25em;height:1.25em}
+h1 .ic,h2 .ic,h3 .ic{width:1.15em;height:1.15em}
+
+/* --- Vollbild / Querformat: Kamera-Ausschnitt & Systemleisten --- */
+:root{--sal:0px;--sar:0px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+/* Seitlicher Abstand zur Kamera-Aussparung nur, wenn in Optionen → Anzeige eingeschaltet – und nur im Querformat */
+@media (orientation:landscape){html[data-cutout="1"]{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}}
+/* Wächter: nie breiter als der Bildschirm, kein Seitwärts-Wischen der Seite */
+html{overflow-x:hidden;max-width:100%}
+body{overflow-x:clip;max-width:100%}
+html,body{background-color:rgb(var(--daw-bg,9 12 18));margin:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{padding-left:var(--sal);padding-right:var(--sar)}
+@media (max-width:900px){#bottom-nav{left:calc(var(--sx,6px) + var(--sal))!important;right:calc(var(--sx,6px) + var(--sar))!important}}
+#home-root,.hm-sheet-bg{padding-left:var(--sal);padding-right:var(--sar)}
+
+/* ===== 1.39: alle Fenster der DAW-Seite gleich breit (Kopf, Spuren, Werkzeuge, Dock): seitlicher Abstand überall --sx ===== */
+header.sticky{margin-left:var(--sx,6px);margin-right:var(--sx,6px);padding-left:6px!important;padding-right:6px!important;border-left-width:1px;border-right-width:1px;border-radius:0 0 calc(18px * var(--rk,1)) calc(18px * var(--rk,1))}
+body > section#drop-zone-wrapper,body > section#bw-launch,body > section.bw-dock{padding-left:var(--sx,6px);padding-right:var(--sx,6px)}
+/* Hinter Player und Startseite bleibt die Seite stehen (kein Mitwischen der DAW im Hintergrund) */
+html.pl-open,html.pl-open body,html.hm-open,html.hm-open body{overflow:hidden!important;overscroll-behavior:none}
+/* Kopfzeile bleibt auch bei schmalen Handys in einer Zeile: Anzeige-Feld und Werkzeugreihe mit etwas weniger Abstand */
+header.sticky .font-mono.bg-black\/70{padding-left:8px;padding-right:8px;gap:7px}
+header.sticky .font-mono.bg-black\/70 .text-\[9px\],header.sticky #lcd-position{white-space:nowrap}
+header.sticky #input-bpm{width:40px}
+header.sticky #hdr-actions{gap:4px}
+/* LCD-Anzeige darf auf schmalen Handys schrumpfen statt über den Rand zu laufen */
+header.sticky .font-mono.bg-black\/70{max-width:100%;box-sizing:border-box;min-width:0}
+@media (max-width:420px){
+  header.sticky .font-mono.bg-black\/70{padding-left:6px;padding-right:6px;gap:5px}
+  header.sticky .font-mono.bg-black\/70 .text-\[9px\]{font-size:8px;letter-spacing:-.02em}
+  header.sticky #lcd-position,header.sticky #lcd-time,header.sticky #lcd-total,header.sticky #input-bpm{font-size:11px}
+  header.sticky #input-bpm{width:34px}
+  header.sticky #btn-tap-tempo{padding-left:6px;padding-right:6px}
+}
+@media (max-width:370px){
+  header.sticky .font-mono.bg-black\/70{gap:4px;padding-left:4px;padding-right:4px}
+  header.sticky .font-mono.bg-black\/70 .text-\[9px\]{font-size:7px}
+  header.sticky #lcd-position,header.sticky #lcd-time,header.sticky #lcd-total,header.sticky #input-bpm{font-size:10px}
+}

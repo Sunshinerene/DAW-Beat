@@ -1,0 +1,190 @@
+
+    /* ===== Ebenen (z-index): EINE Liste für alle Fenster, Leisten und Meldungen =====
+       Von unten nach oben. Wer eine neue Ebene braucht, trägt sie HIER ein und benutzt var(--z-…) – keine neuen Zahlen im Code.
+       Gleiche Zahl = gleiche Ebene (bewusst: bei Gleichstand entscheidet die Reihenfolge im Dokument).
+       Kleine Werte (0–10) innerhalb einer Komponente (Cover, Spielfeld, Leiste) bleiben im jeweiligen Modul. */
+    :root {
+      --z-header: 40;        /* Kopfleiste */
+      --z-bigwin: 42;        /* Großfenster Editor / Drums / Vocal / Mixer */
+      --z-nav: 45;           /* untere Leiste */
+      --z-mini: 46;          /* Mini-Player */
+      --z-menu: 50;          /* Dateimenü */
+      --z-fab: 70;           /* schwebender KI-Knopf */
+      --z-fab-panel: 71;     /* KI-Schnellfenster darüber */
+      --z-dialog: 100;       /* kleine Dialoge: Spur-Aktionen, Instrumente/FX, Import */
+      --z-dialog-2: 110;     /* Dialoge: Muster-Generator, SoundFont; Startseite */
+      --z-dialog-3: 120;     /* Dialoge: Design-Auswahl, KI */
+      --z-editor: 125;       /* Clip-Editor */
+      --z-dialog-4: 130;     /* KI-Assistent (über den KI-Dialogen) */
+      --z-window: 140;       /* Vollfenster: Lautheit, Export, „Alle Projekte“, Mixer-Großansicht */
+      --z-window-2: 145;     /* Vollfenster: Kreativ */
+      --z-sheet: 150;        /* Projektbibliothek, Startseiten-Blatt */
+      --z-news: 155;         /* „Was ist neu“ */
+      --z-player: 156;       /* Player */
+      --z-over-player: 157;  /* Optionen über dem Player, Cover-Editor */
+      --z-feedback: 158;     /* Feedback (auch über Player und Optionen) */
+      --z-help: 160;         /* Anleitung, Handbuch */
+      --z-toast: 200;        /* Meldungen und Angebote */
+      --z-intro: 210;        /* Start-Intro */
+      --z-max: 2147483000;   /* ganz oben (Liquid-Glanz) */
+    }
+
+    /* Base DAW Styling & Scrollbars */
+    body {
+      background-color: #090c12;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090c12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #28334a;
+      border-radius: var(--r-pill,999px);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+
+    /* Hardware Faders & Knobs */
+    input[type="range"].daw-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #0b0f18;
+      height: 5px;
+      border-radius: var(--r-pill,999px);
+      border: 1px solid #28334a;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].daw-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #090c12;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"].daw-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    input[type="range"].amber-thumb::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+    }
+    input[type="range"].emerald-thumb::-webkit-slider-thumb {
+      background: #10b981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+    }
+    input[type="range"].purple-thumb::-webkit-slider-thumb {
+      background: #a855f7;
+      box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+    }
+
+    /* Vertical Mixer Fader */
+    input[type="range"].vertical-fader {
+      writing-mode: bt-lr;
+      -webkit-appearance: slider-vertical;
+      width: 24px;
+      height: 120px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    /* Step Sequencer Pads */
+    .seq-pad {
+      transition: all 0.07s ease;
+    }
+    .seq-pad.on-kick {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+      color: #090c12;
+    }
+    .seq-pad.on-bass {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+      color: #090c12;
+    }
+    .seq-pad.on-hat {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: #fcd34d;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+      color: #090c12;
+    }
+    .seq-pad.on-fx {
+      background: linear-gradient(180deg, #a855f7 0%, #7e22ce 100%);
+      border-color: #d8b4fe;
+      box-shadow: 0 0 8px rgba(168, 85, 247, 0.45);
+      color: #ffffff;
+    }
+    .seq-pad.current-play-step {
+      outline: 2px solid #ffffff;
+      outline-offset: 1px;
+    }
+
+    /* Piano Roll & Velocity Canvas Touch/Cursor Handling */
+    #piano-roll-canvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #velocity-canvas {
+      touch-action: none;
+    }
+    button, input[type="range"] {
+      touch-action: manipulation;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Sunshine@R responsive studio layout */
+    .brand-mark { flex: 0 0 auto; }
+    .dock-tab-btn { min-height: 38px; }
+    .dock-tab-panel { min-width: 0; }
+    .track-collapse-btn { min-width: 25px; }
+    .project-action-btn { white-space: nowrap; }
+    @media (max-width: 760px) {
+      header.sticky { padding-left: 8px; padding-right: 8px; }
+      header.sticky > div { align-items: stretch; }
+      header.sticky > div > div:first-child { width: 100%; }
+      header.sticky .max-w-\[1800px\] { gap: 8px; }
+      header.sticky .text-sm.font-extrabold { font-size: 12px; }
+      #status-subtitle { max-width: 220px; }
+      header.sticky > div > div:last-child { width: 100%; display:flex; flex-wrap:wrap; }
+      #drop-zone-wrapper { padding-left: 7px; padding-right: 7px; }
+      #multitrack-lanes { max-height: 48vh; }
+      #tab-panel-midi, #tab-panel-drums, #tab-panel-vocals, #tab-panel-mixer { padding: 9px; }
+      .dock-tab-btn { flex: 1 1 calc(50% - 6px); justify-content: flex-start; text-align:left; }
+      #piano-roll-container { height: 220px; }
+      #tab-panel-drums .flex.items-center.gap-2\\.5 { gap: 5px; }
+      #tab-panel-drums .w-32 { width: 82px; }
+      #tab-panel-drums .seq-pad { min-width: 0; }
+    }
+    @media (orientation: portrait) and (max-width: 760px) {
+      header.sticky > div { flex-direction: column; }
+      header.sticky > div > div:first-child { flex-direction: column; align-items: stretch; }
+      header.sticky .border-r { border-right: 0; padding-right: 0; }
+      #drop-zone-wrapper > .bg-daw-panel { border-radius: calc(12px * var(--rk,1)); }
+      #multitrack-lanes .grid.grid-cols-12 { display:flex; flex-direction:column; }
+      #multitrack-lanes .grid.grid-cols-12 > .col-span-12 { width:100%; }
+      #multitrack-lanes .grid.grid-cols-12 > .relative { width:100%; }
+    }
+    .dock-is-collapsed { display:none !important; }
+    .track-is-collapsed { display:none !important; }
+
+  
