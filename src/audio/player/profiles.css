@@ -4,3 +4,6 @@
 #pl-root .pl-rc .pf-ta{display:block;margin-top:10px;resize:vertical;min-height:64px;font-family:ui-monospace,monospace;font-size:11px}
 #pl-root .pl-rc .pf-save .pl-btn{flex:none}
 #pl-root .pl-rrow .pf-x{flex:none;width:44px;height:44px;margin:0 4px 0 0;font-size:16px;line-height:1}
+/* Playlists speichern & teilen (Labor „playlists“) teilt sich Eingabefelder und Zeilen mit den Klangprofilen */
+#pl-root .pl-rc .pq-keep{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12px;color:#c9d0f5}
+#pl-root .pl-rc .pq-keep input{width:18px;height:18px;accent-color:rgb(var(--daw-accent))}

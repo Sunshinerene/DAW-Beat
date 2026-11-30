@@ -878,6 +878,18 @@
         S.preset = 'custom'; saveS(); applySound(); paintSound(true); return true;
       } catch (_) { return false; }
     },
+    /* Reihenfolge der Titelliste setzen (Labor „playlists“): ids in Wunschreihenfolge; Rest dahinter behalten oder entfernen; gibt die Zahl der übernommenen Titel zurück */
+    applyOrder: (ids, keepRest) => {
+      const byId = new Map(list.map(t => [t.id, t])), used = new Set(), out = [];
+      (ids || []).forEach(id => { const t = byId.get(id); if (t && !used.has(id)) { used.add(id); out.push(t); } });
+      if (!out.length) return 0;
+      const rest = list.filter(t => !used.has(t.id)), was = cur(), playing = !au.paused;
+      if (!keepRest) rest.forEach(freeItem);
+      list = keepRest ? out.concat(rest) : out; history = [];
+      const ni = was ? list.indexOf(was) : -1;
+      if (ni >= 0) { idx = ni; render(); persist(); } else { idx = 0; load(0, playing); persist(); }
+      return out.length;
+    },
     crossfade: () => { const P = SND(); return { on: xfOn, active: !!xf, busy: xfBusy, secs: XF_SECS, two: !!au2, gOut: xf && P && P.gainOf ? P.gainOf(xf.out) : null, gIn: P && P.gainOf ? P.gainOf(au) : null }; },
     state: () => ({ idx, count: list.length, playing: !au.paused, time: au.currentTime, dur: au.duration, shuffle: S.shuffle, repeat: S.repeat, bg: S.bg, owner: Media.owner, preset: S.preset, dsp: S.dsp, viz: S.viz, cover: !!cvb }),
     /* Zeilen für den Feedback-Bericht: nur technische Angaben, keine Titel/Dateinamen */

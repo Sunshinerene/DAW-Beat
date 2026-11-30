@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.58 · 2026-11-30 · Labor: Playlists speichern und teilen
+- Neu: **Labor-Idee „Playlists speichern & teilen“** (Optionen → Labor). Im Listenkopf des Players erscheint **„Playlists“**: die aktuelle Titelfolge unter einem Namen speichern (bis 20 Playlists, je bis 300 Titel), per Tipp wieder laden oder löschen. Beim Laden werden die Titel in deiner Liste gesucht und in die gespeicherte Reihenfolge gebracht; fehlende Titel werden gemeldet („3 von 12 gefunden“).
+- Neu: **Teilen per Code** – „Aktuelle Liste teilen“ (oder das Pfeil-Symbol an einer Playlist) öffnet das Teilen-Blatt, sonst die Zwischenablage. Der Code ist komprimiert und kurz genug für eine Nachricht (200 Titel passen locker). Wer ihn erhält, fügt ihn bei „Code übernehmen“ ein. Gespeichert und geteilt werden **nur Dateinamen** – die Musik selbst muss beim Empfänger vorhanden sein.
+- Wahlweise **„Übrige Titel der Liste dahinter behalten“** (sonst bleiben nur die Titel der Playlist in der Liste). Läuft gerade ein Titel, der nicht in der Playlist ist, startet der erste Titel der Playlist. Aus = genau wie bisher. Nur Live-Update nötig, keine neue APK.
+
 ## 1.57 · 2026-11-30 · Labor: Klangprofile speichern und teilen
 - Neu: **Labor-Idee „Klangprofile speichern & teilen“** (Optionen → Labor). Beim Klang „Eigen“ erscheint unter den Reglern der Knopf **„Profile & Teilen“**: Die aktuelle Einstellung (fünf Pegel, mit „Freier Equalizer“ auch die Frequenzen) unter einem Namen speichern, per Tipp wieder aufrufen oder löschen – bis zu 20 Profile.
 - Neu: **Teilen per Code** – „Aktuelle Einstellung teilen“ öffnet das Teilen-Blatt des Handys (sonst landet der Text in der Zwischenablage). Der kurze Code (beginnt mit SDK1.) steckt mitten in einer Nachricht; wer ihn erhält, fügt ihn bei „Code übernehmen“ ein, und das Profil wird übernommen und gespeichert. Ungültige Codes ändern nichts.
