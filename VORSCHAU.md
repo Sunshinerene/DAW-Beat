@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.57 – in Arbeit
+## Version 1.58 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Klangprofile (1.57): Optionen → Labor → „Klangprofile speichern & teilen“ einschalten, im Player Klang „Eigen“ wählen, „Profile & Teilen“ unter den Reglern. Profil speichern und wieder aufrufen? Teilen öffnet das Teilen-Blatt, und klappt „Code übernehmen“ mit einem Code von einem anderen Gerät?
 - Freier Equalizer (1.56): Optionen → Labor → „Freier Equalizer“ einschalten, im Player Klang „Eigen" wählen. Erscheinen die Frequenz-Schieber unter den fünf Reglern, hört man die Verschiebung (z. B. Bass von 250 auf 120 Hz), passt die Kurve in der Anzeige? „Zurücksetzen“?
 - Wellenform und Marker (1.55): Optionen → Labor → „Wellenform-Leiste & Marker“ einschalten. Erscheint die Wellenform bei normalen Titeln, bleibt die Leiste gut bedienbar (ziehen, tippen)? Flagge setzen, antippen (springt?), lang drücken (löscht?) – und beim nächsten Start noch da? Wie sieht es bei sehr langen Dateien aus (nur ruhige Balken)?
 - Überblenden (1.54): Optionen → Labor → „Titel überblenden“ einschalten, Klang-Funktion an lassen. Mehrere längere Titel laufen lassen – wird der Übergang weich, ohne Lücke und ohne Sprung in der Lautstärke? Auch bei gesperrtem Bildschirm? Pause oder „Weiter“ mitten im Übergang?
@@ -26,6 +27,6 @@
 - Anleitung und Labor (1.46, 1.47): Rundgang und Handbuch durchgehen – stimmt alles mit der App überein, fehlt etwas? Ist das Labor verständlich, und welche Ideen sollen als Erstes hinein?
 
 ### Ideen
-- Playlists speichern und eigene Klangprofile teilen
+- Playlists speichern und teilen (Klangprofile sind seit 1.57 im Labor)
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)
 - DJ-light mit zwei Decks

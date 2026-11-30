@@ -1,0 +1,6 @@
+/* Klangprofile speichern & teilen (Labor „sound-share“) */
+#pl-root .pl-rc .pf-save{display:flex;gap:8px;margin-top:12px;align-items:center}
+#pl-root .pl-rc .pf-in,#pl-root .pl-rc .pf-ta{box-sizing:border-box;width:100%;border:1px solid var(--pl-bd);background:var(--pl-surf);color:inherit;border-radius:calc(12px * var(--rk,1));padding:9px 12px;font:inherit;font-size:13px}
+#pl-root .pl-rc .pf-ta{display:block;margin-top:10px;resize:vertical;min-height:64px;font-family:ui-monospace,monospace;font-size:11px}
+#pl-root .pl-rc .pf-save .pl-btn{flex:none}
+#pl-root .pl-rrow .pf-x{flex:none;width:44px;height:44px;margin:0 4px 0 0;font-size:16px;line-height:1}

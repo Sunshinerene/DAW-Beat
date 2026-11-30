@@ -868,6 +868,16 @@
     toDaw: i => toDaw(i == null ? idx : i), addFolder: addEntries, pickFolder, preset: setPreset, scan, recents: () => recents.map(r => ({ id: r.id, name: r.name, count: r.count, ts: r.ts, handle: !!r.handle, nat: !!r.nat })), restore, _snap: snapshot, _persistNow: async () => { const sn = snapshot(); if (sn) await KV.set('session', sn); savePos(true); },
     _coverUrl: i => (list[i] && list[i].cover) || '',
     list: () => list.map(t => ({ id: t.id, title: t.title, sub: t.sub, artist: t.artist, album: t.album, genre: t.genre, year: t.year, track: t.track, fmt: t.fmt, hasCover: !!t.cover, size: t.size, dur: t.dur, bad: !!t.bad, off: !!t.off, key: t.key })),
+    /* Eigen-Klang als Profil (Labor „sound-share“): 5 Pegel in dB + optional 5 Frequenzen in Hz */
+    soundProfile: () => ({ g: S.custom.slice(), f: S.freqs ? S.freqs.slice() : null }),
+    applyProfile: p => {
+      try {
+        const P = SND(); if (!P || !S.dsp || !p || !Array.isArray(p.g) || p.g.length !== 5 || !p.g.every(v => isFinite(+v))) return false;
+        S.custom = p.g.map(v => Math.max(-P.MAXDB, Math.min(P.MAXDB, Math.round(+v))));
+        S.freqs = Array.isArray(p.f) && p.f.length === 5 && p.f.every(v => isFinite(+v)) ? p.f.map((v, i) => Math.max(P.FR_RANGE[i][0], Math.min(P.FR_RANGE[i][1], Math.round(+v)))) : null;
+        S.preset = 'custom'; saveS(); applySound(); paintSound(true); return true;
+      } catch (_) { return false; }
+    },
     crossfade: () => { const P = SND(); return { on: xfOn, active: !!xf, busy: xfBusy, secs: XF_SECS, two: !!au2, gOut: xf && P && P.gainOf ? P.gainOf(xf.out) : null, gIn: P && P.gainOf ? P.gainOf(au) : null }; },
     state: () => ({ idx, count: list.length, playing: !au.paused, time: au.currentTime, dur: au.duration, shuffle: S.shuffle, repeat: S.repeat, bg: S.bg, owner: Media.owner, preset: S.preset, dsp: S.dsp, viz: S.viz, cover: !!cvb }),
     /* Zeilen für den Feedback-Bericht: nur technische Angaben, keine Titel/Dateinamen */

@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.57 · 2026-11-30 · Labor: Klangprofile speichern und teilen
+- Neu: **Labor-Idee „Klangprofile speichern & teilen“** (Optionen → Labor). Beim Klang „Eigen“ erscheint unter den Reglern der Knopf **„Profile & Teilen“**: Die aktuelle Einstellung (fünf Pegel, mit „Freier Equalizer“ auch die Frequenzen) unter einem Namen speichern, per Tipp wieder aufrufen oder löschen – bis zu 20 Profile.
+- Neu: **Teilen per Code** – „Aktuelle Einstellung teilen“ öffnet das Teilen-Blatt des Handys (sonst landet der Text in der Zwischenablage). Der kurze Code (beginnt mit SDK1.) steckt mitten in einer Nachricht; wer ihn erhält, fügt ihn bei „Code übernehmen“ ein, und das Profil wird übernommen und gespeichert. Ungültige Codes ändern nichts.
+- Aus = genau wie bisher (kein Knopf); gespeicherte Profile bleiben liegen. Nur Live-Update nötig, keine neue APK.
+
 ## 1.56 · 2026-11-30 · Labor: Freier Equalizer
 - Neu: **Labor-Idee „Freier Equalizer“** (Optionen → Labor). Beim Klang **„Eigen“** bekommt jedes der fünf Bänder unter seinem Regler einen **Frequenz-Schieber**: zum Beispiel den Bass von 250 auf 120 Hz oder die Höhen von 4 auf 6 kHz legen. Die Zahl darunter zeigt die Frequenz (Hz / kHz).
 - Die Bänder bleiben geordnet (jedes mindestens eine Quinte über dem vorigen) und bewegen sich nur in ihrem Bereich, damit nichts durcheinandergerät. „Zurücksetzen“ stellt Pegel **und** Frequenzen zurück; die Kurve in der Anzeige folgt den Punkten.
