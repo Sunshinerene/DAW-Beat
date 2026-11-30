@@ -8,7 +8,7 @@
   const $ = id => document.getElementById(id);
   const { esc, say } = window.SunUtil;
   const LS = 'sunshine.player';
-  let S = { bg: true, vol: 1, shuffle: false, repeat: 'off', dsp: true, viz: true, preset: 'flat', custom: [0, 0, 0, 0, 0], cvr: true, tags: true };
+  let S = { bg: true, vol: 1, shuffle: false, repeat: 'off', dsp: true, viz: true, preset: 'flat', custom: [0, 0, 0, 0, 0], bandsOpen: true, cvr: true, tags: true };
   SunStore.merge(S, LS);
   if (!Array.isArray(S.custom) || S.custom.length !== 5) S.custom = [0, 0, 0, 0, 0];
   const saveS = () => SunStore.save(LS, S);
@@ -585,7 +585,7 @@
       '<div class="pl-hero" id="pl-hero"><div class="pl-vizbox" id="pl-vizbox"><canvas id="pl-viz" aria-hidden="true"></canvas></div><div class="pl-cvhost" id="pl-cv"></div><div class="pl-art" id="pl-art"><img src="assets/sunshine-r-app-icon.png" alt="" onerror="this.remove()"></div></div>' +
       '<div class="pl-now"><div class="pl-title" id="pl-title">Noch nichts ausgewählt</div><div class="pl-sub" id="pl-sub">Dateien, einen Ordner oder ein Suno-ZIP hinzufügen</div><div class="pl-meta" id="pl-meta"></div></div></div>' +
       '<div class="pl-body">' +
-      '<section class="pl-snd" id="pl-snd" aria-label="Klang"><div class="pl-sh"><b>Klang</b><span class="pl-pname" id="pl-pname"></span><button type="button" class="pl-chip pl-vzb" data-pl="viz" aria-pressed="true">Anzeige</button></div>' +
+      '<section class="pl-snd" id="pl-snd" aria-label="Klang"><div class="pl-sh"><b>Klang</b><span class="pl-pname" id="pl-pname"></span><button type="button" class="pl-chip pl-vzb pl-bandtgl" data-pl="bandtgl" aria-expanded="true" aria-controls="pl-bands" hidden>Regler</button><button type="button" class="pl-chip pl-vzb" data-pl="viz" aria-pressed="true">Anzeige</button></div>' +
       '<div class="pl-pdesc" id="pl-pdesc"></div>' +
       '<div class="pl-bands" id="pl-bands" hidden>' + SND_BANDS() + '<button type="button" class="pl-link" data-pl="bandreset">Zurücksetzen</button></div>' +
       '<p class="pl-note" id="pl-snote"></p></section>' +
@@ -619,6 +619,7 @@
         else if (a === 'repeat') { S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off'; saveS(); render(true); }
         else if (a === 'clear') { if (list.length) clear(); }
         else if (a === 'viz') { S.viz = !S.viz; saveS(); render(true); }
+        else if (a === 'bandtgl') { S.bandsOpen = S.bandsOpen === false; saveS(); paintSound(); }
         else if (a === 'bandreset') { S.custom = [0, 0, 0, 0, 0]; saveS(); applySound(); paintSound(); }
         else if (a === 'dspon') { S.dsp = true; saveS(); applySound(); render(true); }
         else if (a === 'rm') { remove(+b.dataset.id); }
@@ -667,7 +668,7 @@
     if (!$('pl-chips').firstChild) $('pl-chips').innerHTML = P.PRESETS.map(q => '<button type="button" class="pl-chip" role="radio" data-pl-preset="' + q.id + '" aria-checked="false">' + esc(q.name) + '</button>').join('');
     $('pl-chips').querySelectorAll('[data-pl-preset]').forEach(b => { const o = b.dataset.plPreset === p.id; b.setAttribute('aria-checked', String(o)); b.classList.toggle('on', o); });
     $('pl-pdesc').textContent = p.desc;
-    const bands = $('pl-bands'); bands.hidden = !(on && p.id === 'custom'); const g = P.gains();
+    const bands = $('pl-bands'), isC = on && p.id === 'custom', open = S.bandsOpen !== false, tg = root.querySelector('[data-pl=bandtgl]'); bands.hidden = !(isC && open); tg.hidden = !isC; tg.setAttribute('aria-expanded', String(open)); tg.textContent = open ? 'Regler ▴' : 'Regler ▾'; const g = P.gains();
     bands.querySelectorAll('[data-pl-band]').forEach(r => { const i = +r.dataset.plBand; if (+r.value !== g[i]) r.value = g[i]; const o = bands.querySelector('[data-pl-bo="' + i + '"]'); if (o) o.textContent = (g[i] > 0 ? '+' : '') + g[i]; });
     const note = $('pl-snote'); note.textContent = !on ? 'Klang-Voreinstellungen und die Anzeige sind in den Optionen ausgeschaltet.' : P.failed() ? 'Klangbearbeitung ist auf diesem Gerät nicht möglich – der Ton läuft unverändert.' : '';
     if (!on) { note.innerHTML = 'Klang-Voreinstellungen und die Anzeige sind ausgeschaltet. <button type="button" class="pl-link" data-pl="dspon">Einschalten</button>'; }

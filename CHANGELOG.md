@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.50 · 2026-11-30 · Eigen-Regler zum Einklappen
+- Neu: Im Player lassen sich die **fünf Eigen-Regler einklappen** – der Knopf **„Regler ▴/▾“** oben in der Klang-Karte. Eingeklappt bleibt die Karte klein, die eingestellten Werte bleiben erhalten, und die App merkt sich, ob die Regler offen oder zu sind.
+- Besser: Das Handbuch beschreibt den neuen Knopf „Regler“.
+- Neu: **Beta-Kanal** – diese Version läuft auch als eigene App „DAW Beta“ neben der normalen App.
+
 ## 1.49 · 2026-11-21 · Dockbar: Zentrale links, Playleiste in der Mitte
 - Neu: **Neue Reihenfolge der Dockbar** – in DAW, Player und auf der Startseite. **Links** die **Zentrale** (Startseite, DAW, Player, Feedback, Optionen, Anleitung), **in der Mitte** die **Playleiste**, **rechts** die Zusatzleiste: in der DAW die **Bereiche** (Spuren, Editor, Drums, Vocal, Mixer), im Player die **Klang-Voreinstellungen** (Techno, Klassik …).
 - Neu: Die Dockbar **startet immer auf der Playleiste** – auch wenn du den Player neu öffnest.
