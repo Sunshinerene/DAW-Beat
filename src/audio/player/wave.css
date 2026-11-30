@@ -1,0 +1,12 @@
+/* Wellenform-Leiste & Marker (Labor „wave-seek“) – nur aktiv, wenn #pl-root die Klasse wv-on trägt */
+#pl-root .wv-wrap{position:relative;flex:1;min-width:0;height:34px;display:block}
+#pl-root .wv-wrap .wv-c{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#pl-root .wv-wrap .pl-seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#pl-root .wv-lay{position:absolute;inset:0;pointer-events:none}
+#pl-root .wv-m{position:absolute;top:-2px;width:22px;height:22px;margin-left:-3px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#pl-root .wv-m::before{content:"";position:absolute;left:3px;top:0;width:2px;height:34px;background:rgba(255,255,255,.55)}
+#pl-root .wv-m::after{content:"";position:absolute;left:5px;top:0;width:10px;height:8px;background:rgb(var(--daw-accent));border-radius:0 3px 3px 0}
+#pl-root .wv-flag{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:var(--r-pill,999px);background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);cursor:pointer}
+#pl-root .wv-flag:active{background:rgba(255,255,255,.18)}
+#pl-root:not(.wv-on) .wv-flag{display:none}
+#pl-root.wv-on{--dk-seek:34px}

@@ -15,7 +15,7 @@ Dieser Ordner ist die **Quelle** der App. Das Ergebnis des Baus ist eine einzige
 `dist/index_ueberarbeitet.html` – sie wird als `www/index.html` ins Android-Repo gelegt (Live-Update und APK-Bau
 bleiben unverändert, siehe `ANLEITUNG.md` im Android-Zusatzpaket).
 
-Stand: Version 1.54 (Labor: Titel überblenden). Davor 1.53 (DJ Sunny ruckelfrei, folgt dem Tempo; Doku aufgeräumt), 1.52 (kleines Cover, Vollbild), 1.51 (Labor: DJ Sunny), 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
+Stand: Version 1.55 (Labor: Wellenform-Leiste und Marker). Davor 1.54 (Titel überblenden), 1.53 (DJ Sunny ruckelfrei, folgt dem Tempo; Doku aufgeräumt), 1.52 (kleines Cover, Vollbild), 1.51 (Labor: DJ Sunny), 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
 
 ## Bauen und testen
 
@@ -45,7 +45,7 @@ echten GitHub-Actions-Lauf sind sie nicht gelaufen.
 | `android/` | `patch-android.cjs` und `sw.js` als Referenzkopie. **Maßgeblich ist die Kopie im Android-Repo (`scripts/patch-android.cjs`)**; bei Änderung beides angleichen |
 | `patches/` | Bau-Skripte (siehe unten) |
 
-Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (73 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
+Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (74 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
 `CHANGELOG.md` (oberster Abschnitt = „Was ist neu“ in der App, die Version der App wird daraus gelesen), `VORSCHAU.md`, `feedback_to.txt`.
 
 ## Gemeinsame Bausteine (`src/kern/bausteine.js`, lädt vor allen anderen Modulen)
@@ -142,6 +142,7 @@ Alle Rundungen in Stilen laufen über Faktoren aus `src/layout/ui2/ui2.css`: `--
 - 1.49: Dockbar-Seitenreihenfolge links→rechts: Zentrale · Playleiste · Zusatzleiste. `tpdock.js`: `PANES=['zt','tp','tabs']`; `player.js`: `dkIds` Zentrale·Steuerung·Klang, `open()` springt auf die Steuerung; `homedock.js`: `setPanes` mit Zentrale zuerst. Tests (tpdock, layout3, zentrale) auf die neue Reihenfolge angepasst.
 - 1.50: Eigen-Regler einklappbar (`player.js`: `S.bandsOpen`, Knopf `data-pl=bandtgl`, in `paintSound`). Test: `eigen_regler_test.cjs`.
 - 1.51/1.52: Labor-Idee `sunny-dj` (`src/audio/player/sunny.js/.css`, Videos `assets/sunny-a.mp4`/`sunny-b.mp4`, ohne Ton, zusammen etwa 3 MB – brauchen eine neue APK). `PlSound.onFrame(fn)` meldet jedes Bild der Anzeige (`{c, live, hot, bass, lvl}`); Sunny legt zwei `<video>` in das Eltern-Element der Anzeige-Leinwand (Player-Kopf `#pl-vizbox`, Startseiten-Bühne `#hm-stage`) und blendet die Leinwand aus. Player: `root.pl-sunny` (Kopf 16:9, Cover klein oben rechts, `sunnyMode()` in `fitCover`); Ereignis `sunshine-sunny`. Vollbild `#sunny-fs` (in `back.js` als Überlagerung eingetragen, Ebene `--z-over-player`). Tests: `sunny_test.cjs`.
+- 1.55: Labor „wave-seek“ (`src/audio/player/wave.js/.css`): `#pl-seek` wird in `.wv-wrap` gesetzt (Canvas darunter, Eingabe unsichtbar aber bedienbar, Flaggen-Ebene darüber, Flaggen-Knopf neben der Dauer). Wellenform per `OfflineAudioContext.decodeAudioData` (11,025 kHz, 360 Bins, nur ≤48 MB/25 min; `Player.trackBlob()`), Marker je Titel in `localStorage` `sunshine.wave.marks`. Test: `tests/wave_test.cjs`.
 - 1.54: Labor „crossfade“ (Titel überblenden): zweites Audio-Element (`au1`/`au2`, Ereignisse nur vom aktuellen), im Klang-Graph je Element ein Pegel-Knoten (`PlSound.attach2/level/xfade/setCurrent`); `xfCheck()` startet in den letzten 6 s beim automatischen Weiterspielen, `xfFinish()` räumt auf (auch bei Eingriff). Test: `tests/crossfade_test.cjs`.
 - 1.53: Sunny ohne Ruckeln (zweites Video wird vor dem Wechsel zurückgespult und bereitgestellt, altes erst später unsichtbar zurückgesetzt; keine Filter), Tempo (BPM) aus dem Bass erkannt (Schwellenwert-Schalter auf normiertem Bass → Abstände → Median, auf 75–170 gefaltet) steuert `playbackRate` (BPM/120, 0,8–1,3). Test: `sunny_bpm_test.cjs`. Dazu Aufräumen der Doku (Dockbar-Beschreibung, gekürzte Testliste).
 

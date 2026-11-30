@@ -845,7 +845,9 @@
       onChange: on => xfSet(on) });
   } catch (_) {}
   window.Player = {
-    svg, open, close, add: addFiles, play, pause, toggle, shuffle: () => { S.shuffle = !S.shuffle; history = []; saveS(); render(true); }, repeat: () => { S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off'; saveS(); render(true); }, current: () => { const t = cur(); return t ? { title: t.title, sub: subLine(t), cover: coverOf(t), off: !!t.off } : null; }, next: () => next(false), prev, seek: seekTo, clear, remove,
+    svg, open, close, add: addFiles, play, pause, toggle, shuffle: () => { S.shuffle = !S.shuffle; history = []; saveS(); render(true); }, repeat: () => { S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off'; saveS(); render(true); }, current: () => { const t = cur(); return t ? { title: t.title, sub: subLine(t), cover: coverOf(t), off: !!t.off, key: t.key || t.name, size: t.size || 0, dur: isFinite(au.duration) ? au.duration : (t.dur || 0) } : null; },
+    /* Datei des laufenden Titels (für die Wellenform); null bei Offline-Einträgen oder wenn sie nicht gelesen werden kann */
+    trackBlob: async () => { const t = cur(); if (!t || t.off || !t.get) return null; try { return await t.get(() => false, () => {}); } catch (_) { return null; } }, next: () => next(false), prev, seek: seekTo, clear, remove,
     toDaw: i => toDaw(i == null ? idx : i), addFolder: addEntries, pickFolder, preset: setPreset, scan, recents: () => recents.map(r => ({ id: r.id, name: r.name, count: r.count, ts: r.ts, handle: !!r.handle, nat: !!r.nat })), restore, _snap: snapshot, _persistNow: async () => { const sn = snapshot(); if (sn) await KV.set('session', sn); savePos(true); },
     _coverUrl: i => (list[i] && list[i].cover) || '',
     list: () => list.map(t => ({ id: t.id, title: t.title, sub: t.sub, artist: t.artist, album: t.album, genre: t.genre, year: t.year, track: t.track, fmt: t.fmt, hasCover: !!t.cover, size: t.size, dur: t.dur, bad: !!t.bad, off: !!t.off, key: t.key })),

@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.55 · 2026-11-30 · Labor: Wellenform-Leiste und Marker
+- Neu: **Labor-Idee „Wellenform-Leiste & Marker“** (Optionen → Labor). Die Positionsleiste im Player zeigt die **Wellenform des Titels**: laute Stellen hoch, leise flach, der gespielte Teil in der Akzentfarbe, dazu eine weiße Abspielposition. Ziehen und Tippen springt wie gewohnt.
+- Neu: **Marker** – der Flaggen-Knopf rechts neben der Dauer setzt an der aktuellen Stelle eine Flagge (bis 16 je Titel). Tippen auf die Flagge springt dorthin, langes Drücken löscht sie; nochmal „Flagge“ nahe an einem Marker entfernt ihn. Die Marker werden je Titel gemerkt.
+- Technik: Die Wellenform wird nur für Dateien bis 48 MB und 25 Minuten berechnet (sonst ruhige Balken, Marker gehen trotzdem). Aus = genau die einfache Leiste wie bisher. Nur Live-Update nötig, keine neue APK.
+
 ## 1.54 · 2026-11-30 · Labor: Titel überblenden
 - Neu: **Labor-Idee „Titel überblenden“** (Optionen → Labor). Läuft die Musik von selbst weiter, startet der nächste Titel schon in den letzten Sekunden und wird weich eingeblendet, während der alte ausklingt (gleichleistig, bis zu 6 Sekunden). Aus = genau wie bisher.
 - Gilt nur beim automatischen Weiterspielen: „Weiter“ und „Zurück“ von Hand, „Einen Titel wiederholen“ und der Schlaf-Timer „nach diesem Titel“ bleiben unverändert. Greifst du mitten im Überblenden ein (Pause, anderer Titel), wird der alte Titel sofort sauber beendet.
