@@ -26,7 +26,7 @@
   const MAXDB = 12;
 
   /* ---------------- Audio-Graph ---------------- */
-  const E = { au: null, ctx: null, src: null, f: [], pre: null, an: null, lim: null, ok: false, failed: false, gains: [0, 0, 0, 0, 0], fade: null, fadeV: 1, buf: null, small: new Uint8Array(128) };
+  const E = { au: null, ctx: null, src: null, g1: null, nodes: new Map(), f: [], pre: null, an: null, lim: null, ok: false, failed: false, gains: [0, 0, 0, 0, 0], fade: null, fadeV: 1, buf: null, small: new Uint8Array(128) };
   function ensure() {
     if (E.ok) return true; if (E.failed || !E.au) return false;
     try {
@@ -34,10 +34,11 @@
       E.ctx = new AC({ latencyHint: 'playback' }); E.src = E.ctx.createMediaElementSource(E.au);
       const types = ['lowshelf', 'peaking', 'peaking', 'peaking', 'highshelf'];
       E.f = FREQS.map((fr, i) => { const f = E.ctx.createBiquadFilter(); f.type = types[i]; f.frequency.value = fr; f.Q.value = types[i] === 'peaking' ? 0.9 : 0.7; f.gain.value = 0; return f; });
+      E.g1 = E.ctx.createGain(); E.nodes.set(E.au, { src: E.src, g: E.g1 });
       E.pre = E.ctx.createGain(); E.fade = E.ctx.createGain(); E.fade.gain.value = E.fadeV;
       E.lim = E.ctx.createDynamicsCompressor(); E.lim.threshold.value = -3; E.lim.knee.value = 4; E.lim.ratio.value = 14; E.lim.attack.value = 0.004; E.lim.release.value = 0.14;
       E.an = E.ctx.createAnalyser(); E.an.fftSize = 1024; E.an.smoothingTimeConstant = 0.62; E.buf = new Uint8Array(E.an.frequencyBinCount);
-      let n = E.src; E.f.forEach(f => { n.connect(f); n = f; }); n.connect(E.pre); E.pre.connect(E.lim); E.lim.connect(E.fade); E.fade.connect(E.an); E.an.connect(E.ctx.destination);
+      E.src.connect(E.g1); let n = E.g1; E.f.forEach(f => { n.connect(f); n = f; }); n.connect(E.pre); E.pre.connect(E.lim); E.lim.connect(E.fade); E.fade.connect(E.an); E.an.connect(E.ctx.destination);
       E.ok = true; apply(true);
       E.ctx.addEventListener('statechange', () => { try { if (E.ctx.state === 'suspended' && E.au && !E.au.paused) E.ctx.resume(); } catch (_) {} });
       return true;
@@ -144,6 +145,17 @@
   window.PlSound = {
     PRESETS, BAND_NAMES, FREQS, MAXDB, byId, ensure, resume, wake, attach, paint, coverData,
     bind(au) { E.au = au; },
+    /* Überblenden (Labor „crossfade“): zweites Audio-Element mit eigenem Pegel im selben Klang-Graph */
+    attach2(el) { if (!E.ok || !el) return false; if (E.nodes.has(el)) return true; try { const s = E.ctx.createMediaElementSource(el), g = E.ctx.createGain(); s.connect(g); g.connect(E.f[0]); E.nodes.set(el, { src: s, g }); return true; } catch (_) { return false; } },
+    setCurrent(el) { E.au = el; },
+    gainOf(el) { const x = E.nodes.get(el); return x ? x.g.gain.value : null; },
+    level(el, v) { const x = E.nodes.get(el); if (!x || !E.ok) return false; try { x.g.gain.cancelScheduledValues(0); x.g.gain.value = clamp(+v || 0, 0, 1); return true; } catch (_) { return false; } },
+    xfade(outEl, inEl, secs) {   /* gleichleistig (Kosinus/Sinus), vom Audio-Takt gesteuert – läuft auch bei gesperrtem Bildschirm */
+      const a = E.nodes.get(outEl), b = E.nodes.get(inEl); if (!E.ok || !a || !b) return false;
+      const t = E.ctx.currentTime, n = 48, co = new Float32Array(n), ci = new Float32Array(n), d = Math.max(0.5, +secs || 6);
+      for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; co[i] = Math.cos(x); ci[i] = Math.sin(x); }
+      try { a.g.gain.cancelScheduledValues(0); b.g.gain.cancelScheduledValues(0); a.g.gain.setValueAtTime(1, t); b.g.gain.setValueAtTime(0, t); a.g.gain.setValueCurveAtTime(co, t, d); b.g.gain.setValueCurveAtTime(ci, t, d); return true; } catch (_) { return false; }
+    },
     /* Zusatz-Anzeige (z. B. DJ Sunny): fn({c, live, hot, bass, lvl}) bei jedem Bild der Anzeige; null = aus */
     onFrame(fn) { V.fr = typeof fn === 'function' ? fn : null; paint(); },
     /* Ausblenden (Schlaf-Timer): 1 = volle Lautstärke, 0 = still; wirkt vor der Anzeige, auch wenn der Graph erst später entsteht */

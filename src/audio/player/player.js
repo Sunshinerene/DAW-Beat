@@ -77,7 +77,7 @@
   /* ---------- Player ---------- */
   const AUDIO_RE = /\.(mp3|wav|wave|m4a|aac|ogg|oga|opus|flac|weba)$/i;
   const MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', wave: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', weba: 'audio/webm' };
-  const au = new Audio(); au.preload = 'metadata'; au.volume = Math.max(0, Math.min(1, S.vol));
+  let au = new Audio(); const au1 = au; let au2 = null; au.preload = 'metadata'; au.volume = Math.max(0, Math.min(1, S.vol));
   const SND = () => window.PlSound || null; try { if (SND()) { SND().bind(au); SND().set(S.dsp ? S.preset : 'flat', S.custom, false); } } catch (_) {}
   let list = [], idx = -1, nid = 0, url = null, history = [], errRun = 0, seeking = false, root = null, mini = null;
   const cur = () => list[idx] || null;
@@ -309,7 +309,7 @@
     if (!hit) { say('Dieser Ordner passt nicht zur letzten Sitzung – neue Liste.', 'info'); j = 0; resumePos = 0; resumeKey = ''; } else { if (j < 0) { j = 0; resumePos = 0; resumeKey = ''; } say(hit + ' von ' + list.length + ' Titeln verbunden – weiter bei „' + list[j].title + '“.', 'success'); }
     idx = j; render(); await load(j, play); persist(); scan(); return n;
   }
-  function resetList() { try { au.pause(); au.removeAttribute('src'); au.load(); } catch (_) {} if (url) { try { URL.revokeObjectURL(url); } catch (_) {} url = null; } list.forEach(freeItem); list = []; idx = -1; history = []; paintCover(); }
+  function resetList() { xfFinish(); try { au.pause(); au.removeAttribute('src'); au.load(); } catch (_) {} if (url) { try { URL.revokeObjectURL(url); } catch (_) {} url = null; } list.forEach(freeItem); list = []; idx = -1; history = []; paintCover(); }
   async function onOffline(i, autoplay) {
     const rec = recOfSrc(); const t = list[i]; hint = { play: !!autoplay, key: t ? (t.key || t.name) : '' };
     if (rec && rec.handle) { if (await openHandle(rec, { relink: true, play: !!autoplay, key: hint.key })) return; }
@@ -378,8 +378,52 @@
     pickFolder();
   }
 
+
+  /* ---------- Überblenden (Labor „crossfade“, 1.54) ----------
+     Kurz vor dem Ende startet der nächste Titel in einem zweiten Audio-Element; beide laufen gleichleistig über-
+     einander (Web-Audio-Pegel, deshalb auch bei gesperrtem Bildschirm). Aus = genau wie vorher (lückenlos nur durch Ende/Anfang). */
+  const XF_SECS = 6;
+  let xfOn = false, xf = null, xfBusy = false, xfTried = null;
+  function xfSpare() {
+    if (au === au1) {
+      if (!au2) { au2 = new Audio(); au2.preload = 'metadata'; AU_EV.forEach(([nm, f]) => au2.addEventListener(nm, ev => { if (ev.target === au) f(ev); })); }
+      return au2;
+    }
+    return au1;
+  }
+  function xfFinish() {   /* altes Element sauber stillegen (auch sofort, wenn der Nutzer eingreift) */
+    const x = xf; xf = null; xfBusy = false; if (!x) return;
+    if (x.tm) clearTimeout(x.tm);
+    try { x.out.pause(); x.out.removeAttribute('src'); x.out.load(); } catch (_) {}
+    if (x.url) { try { URL.revokeObjectURL(x.url); } catch (_) {} }
+    try { const P = SND(); if (P && P.level) { P.level(x.out, 1); P.level(au, 1); } } catch (_) {}
+  }
+  function xfCheck() {
+    if (!xfOn || xfBusy || xf || au.paused || !isFinite(au.duration) || au.duration < XF_SECS * 3 || busyLoad > 0) return;
+    const left = au.duration - au.currentTime; if (left > XF_SECS || left < 0.6) return;
+    const t = cur(); if (!t || xfTried === t.id) return; xfTried = t.id;   // pro Titel nur ein Versuch
+    if (S.repeat === 'one' || (sleep && sleep.mode === 'track') || seeking || list.length < 2) return;
+    const P = SND(); if (!P || !P.active || !P.active() || !P.attach2 || !S.dsp) return;
+    const j = pick(1, true); if (j < 0 || j === idx) return;
+    if (list[j].off) { if (S.shuffle) history.pop(); return; }
+    xfStart(j, P);
+  }
+  async function xfStart(j, P) {
+    const out = au, inn = xfSpare(); xfBusy = true;
+    if (!P.attach2(inn)) { xfBusy = false; if (S.shuffle) history.pop(); return; }
+    const outUrl = url; url = null; P.level(inn, 0); inn.volume = out.volume;
+    au = inn; P.setCurrent(inn);
+    let ok = false; try { ok = await load(j, true); } catch (_) { ok = false; }
+    if (!ok || inn.paused) { try { out.pause(); out.removeAttribute('src'); out.load(); } catch (_) {} if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (_) {} } P.level(inn, 1); xfBusy = false; return; }
+    const left = isFinite(out.duration) ? Math.max(0, out.duration - out.currentTime) : XF_SECS, secs = Math.max(0.8, Math.min(XF_SECS, left));
+    if (out.paused || left < 0.3 || !P.xfade(out, inn, secs)) { try { out.pause(); out.removeAttribute('src'); out.load(); } catch (_) {} if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (_) {} } P.level(inn, 1); xfBusy = false; return; }
+    xf = { out, url: outUrl, tm: setTimeout(xfFinish, secs * 1000 + 300), secs };
+  }
+  function xfSet(on) { xfOn = !!on; if (!xfOn) xfFinish(); }
+
   async function load(i, autoplay) {
     if (i < 0 || i >= list.length) return false;
+    if (xf) xfFinish();   // Nutzer wechselt mitten im Überblenden: altes Element sofort stillegen
     const t = list[i]; idx = i;
     if (t.off) { try { au.pause(); } catch (_) {} render(); paintCover(); persist(); await onOffline(i, autoplay); return false; }
     try { au.pause(); } catch (_) {}
@@ -418,7 +462,7 @@
     const g = loadGen;   // Fehler des direkten Wegs übernimmt der Rückfall im error-Ereignis (siehe unten)
     try { await au.play(); errRun = 0; } catch (e) { if (g !== loadGen || (!(e && e.name === 'NotAllowedError') && cur() && cur().streamed && !cur().noStream)) return; if (e && e.name === 'NotAllowedError') say('Zum Abspielen bitte auf Play tippen.', 'info'); else { const t = cur(); if (t) t.bad = true; say('Abspielen nicht möglich.', 'error'); } }
   }
-  const pause = () => { try { au.pause(); } catch (_) {} };
+  const pause = () => { if (xf) xfFinish(); try { au.pause(); } catch (_) {} };
   const toggle = () => { if (au.paused) play(); else pause(); };
   function pick(dir, auto) {
     const n = list.length; if (!n) return -1;
@@ -444,7 +488,7 @@
     render(); persist();
   }
   function clear() {
-    pause(); try { au.removeAttribute('src'); au.load(); } catch (_) {} if (url) { try { URL.revokeObjectURL(url); } catch (_) {} url = null; }
+    xfFinish(); pause(); try { au.removeAttribute('src'); au.load(); } catch (_) {} if (url) { try { URL.revokeObjectURL(url); } catch (_) {} url = null; }
     list.forEach(freeItem); list = []; idx = -1; history = []; curSrc = null; resumePos = 0; resumeKey = ''; if (Media.owner === 'player') Media.stop(); render(); updMini(); paintCover(); persist();
   }
   /* Cover des Titels: aus den Tags, sonst ein passendes Cover aus Titel + Künstler (wie in der DAW) */
@@ -482,13 +526,15 @@
     }
   } catch (_) {}
 
-  au.addEventListener('play', () => { claim('player'); syncMedia(); render(true); });
-  au.addEventListener('pause', () => { syncMedia(); render(true); savePos(true); persist(); });
-  au.addEventListener('seeked', () => syncMedia());
-  au.addEventListener('loadedmetadata', () => { const t = cur(); if (t && isFinite(au.duration)) { t.dur = au.duration; } paintList(); paintTime(); syncMedia(); });
-  au.addEventListener('timeupdate', () => { paintTime(); savePos(false); });
-  au.addEventListener('ended', () => { if (sleep && sleep.mode === 'track') { sleepTrackEnd(); return; } if (S.repeat === 'one') { au.currentTime = 0; play(); } else next(true); });
-  au.addEventListener('error', () => {
+  /* Ereignisse nur vom aktuellen Audio-Element (beim Überblenden gibt es kurz zwei) */
+  const AU_EV = []; const onAu = (nm, f) => { AU_EV.push([nm, f]); au.addEventListener(nm, ev => { if (ev.target === au) f(ev); }); };
+  onAu('play', () => { claim('player'); syncMedia(); render(true); });
+  onAu('pause', () => { syncMedia(); render(true); savePos(true); persist(); });
+  onAu('seeked', () => syncMedia());
+  onAu('loadedmetadata', () => { const t = cur(); if (t && isFinite(au.duration)) { t.dur = au.duration; } paintList(); paintTime(); syncMedia(); });
+  onAu('timeupdate', () => { paintTime(); savePos(false); xfCheck(); });
+  onAu('ended', () => { if (sleep && sleep.mode === 'track') { sleepTrackEnd(); return; } if (S.repeat === 'one') { au.currentTime = 0; play(); } else next(true); });
+  onAu('error', () => {
     const t = cur(); if (!t || !au.src) return;
     if (t.streamed && !t.noStream) { t.noStream = true; t.streamed = false; say('Direktes Abspielen klappt nicht – die Datei wird geladen …', 'info'); load(idx, t.wantPlay); return; }   // einmaliger Rückfall auf den alten Weg
     t.bad = true; lastErr = 'Wiedergabefehler (' + (au.error ? 'Code ' + au.error.code : '?') + ') bei Weg: ' + (t.via || '?') + ' · ' + new Date().toLocaleTimeString('de-DE'); render();
@@ -793,11 +839,17 @@
   window.addEventListener('pagehide', () => { try { savePos(true); const sn = snapshot(); if (sn) KV.set('session', sn); } catch (_) {} try { if (Media.owner) Media.stop(); } catch (_) {} });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { try { savePos(true); persist(); } catch (_) {} } });
 
+  try {
+    Labor.register({ id: 'crossfade', title: 'Titel überblenden', status: 'beta',
+      desc: 'Der nächste Titel startet schon in den letzten Sekunden und wird weich eingeblendet, während der alte ausklingt (gleichleistig, ca. 6 Sekunden). Gilt nur bei automatischem Weiterspielen; „Weiter“ von Hand und Wiederholen eines Titels bleiben unverändert. Braucht die Klang-Funktion (Web Audio) – ist sie aus, bleibt alles wie bisher.',
+      onChange: on => xfSet(on) });
+  } catch (_) {}
   window.Player = {
     svg, open, close, add: addFiles, play, pause, toggle, shuffle: () => { S.shuffle = !S.shuffle; history = []; saveS(); render(true); }, repeat: () => { S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off'; saveS(); render(true); }, current: () => { const t = cur(); return t ? { title: t.title, sub: subLine(t), cover: coverOf(t), off: !!t.off } : null; }, next: () => next(false), prev, seek: seekTo, clear, remove,
     toDaw: i => toDaw(i == null ? idx : i), addFolder: addEntries, pickFolder, preset: setPreset, scan, recents: () => recents.map(r => ({ id: r.id, name: r.name, count: r.count, ts: r.ts, handle: !!r.handle, nat: !!r.nat })), restore, _snap: snapshot, _persistNow: async () => { const sn = snapshot(); if (sn) await KV.set('session', sn); savePos(true); },
     _coverUrl: i => (list[i] && list[i].cover) || '',
     list: () => list.map(t => ({ id: t.id, title: t.title, sub: t.sub, artist: t.artist, album: t.album, genre: t.genre, year: t.year, track: t.track, fmt: t.fmt, hasCover: !!t.cover, size: t.size, dur: t.dur, bad: !!t.bad, off: !!t.off, key: t.key })),
+    crossfade: () => { const P = SND(); return { on: xfOn, active: !!xf, busy: xfBusy, secs: XF_SECS, two: !!au2, gOut: xf && P && P.gainOf ? P.gainOf(xf.out) : null, gIn: P && P.gainOf ? P.gainOf(au) : null }; },
     state: () => ({ idx, count: list.length, playing: !au.paused, time: au.currentTime, dur: au.duration, shuffle: S.shuffle, repeat: S.repeat, bg: S.bg, owner: Media.owner, preset: S.preset, dsp: S.dsp, viz: S.viz, cover: !!cvb }),
     /* Zeilen für den Feedback-Bericht: nur technische Angaben, keine Titel/Dateinamen */
     report: () => {

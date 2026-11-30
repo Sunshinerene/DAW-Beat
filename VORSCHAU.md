@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.54 – in Arbeit
+## Version 1.55 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Überblenden (1.54): Optionen → Labor → „Titel überblenden“ einschalten, Klang-Funktion an lassen. Mehrere längere Titel laufen lassen – wird der Übergang weich, ohne Lücke und ohne Sprung in der Lautstärke? Auch bei gesperrtem Bildschirm? Pause oder „Weiter“ mitten im Übergang?
 - DJ Sunny und Player-Anzeige (1.50–1.53): Optionen → Labor → „DJ Sunny statt Equalizer“ einschalten (braucht die neue APK). Wechseln die Clips jetzt ohne Hänger? Passt das Tempo zur Musik (schnellere Lieder = schnelleres Video)? Cover klein oben rechts, Querformat, Vollbild mit Titel und Bedienung – wie wirkt es, auch im Hochformat? Dazu: Lassen sich die Eigen-Regler über „Regler ▴/▾“ einklappen, und merkt sich die App das?
 - Player im Alltag (1.35, 1.39, 1.43, 1.48): Startet ein langer Titel (200 MB) aus dem Ordner-Dialog schnell und lässt sich spulen? Bleibt der Player beim Einlesen großer Ordner bedienbar? Schlaf-Timer (Mond oben rechts): klappen „15 Minuten“ und „Nach diesem Titel“, sanftes Ausblenden, auch bei gesperrtem Bildschirm? Titel als Spur (Symbol neben dem X): landet er in der DAW, klappt „Zurück“, kommt bei langen Titeln die Speicher-Rückfrage?
 - Android (1.28 ff.): Bleibt der Ordner nach dem Neustart verbunden? Zeigt die Benachrichtigung Zeit und Tasten? Laufen die Klang-Voreinstellungen auch bei gesperrtem Bildschirm weiter?
@@ -25,7 +26,6 @@
 ### Ideen
 - Playlists speichern und eigene Klangprofile teilen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)
-- Crossfade zwischen Titeln im Player (als Labor-Idee)
 - Marker und Wellenform-Seekbar
 - Freier Equalizer mit einstellbaren Bändern
 - DJ-light mit zwei Decks
