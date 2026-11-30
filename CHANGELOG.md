@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.52 · 2026-11-30 · DJ Sunny: kleines Cover, größeres Video, Vollbild
+- Neu: Läuft **DJ Sunny**, rückt das **Cover klein nach oben rechts** – im Player und auf der Startseite, hoch und quer. Das Video hat jetzt im Player-Kopf das volle **16:9-Format**; im **Querformat** wird der Kopf höher.
+- Neu: **Vollbild** – der Knopf unten rechts am Video öffnet Sunny groß, mit **Titel, Künstler, Cover, Fortschritt und Bedienung** (Zurück, Pause, Weiter). Im Querformat füllt das Video den ganzen Bildschirm, die Bedienung liegt darüber; ein Tipp auf das Bild blendet sie aus und wieder ein. Schließen mit dem **X** oder der Android-Zurück-Taste.
+- Besser: Steht die Musik, zeigt der Kopf ein Standbild von Sunny statt einer leeren Fläche.
+- Besser: Das Handbuch beschreibt Vollbild und Cover.
+
 ## 1.51 · 2026-11-30 · Labor: DJ Sunny statt Equalizer
 - Neu im **Labor (Beta)**: **„DJ Sunny statt Equalizer“** – wo sonst der Equalizer läuft (Player-Kopf und Startseite), tanzt DJ Sunny als **stumme Video-Schleife**. Zwei Clips (10 und 20 Sekunden) wechseln sich mit weicher Überblendung ab, und sie **pulsieren leicht mit dem Bass**.
 - Die Videos laufen **nur, solange Musik spielt**, und halten bei Pause oder im Hintergrund an. Fehlen sie, zeigt die App wieder den Equalizer.

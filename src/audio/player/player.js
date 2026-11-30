@@ -556,6 +556,7 @@
 
   /* ---------- Oberfläche ---------- */
   const IC = {
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', xx: '<path d="M6 6l12 12M18 6 6 18"/>',
     play: '<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" stroke="none"/>',
     pause: '<rect x="6" y="4" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" fill="currentColor" stroke="none"/>',
     prev: '<path d="M19 20 9 12l10-8v16z" fill="currentColor"/><path d="M5 19V5"/>', next: '<path d="m5 4 10 8-10 8V4z" fill="currentColor"/><path d="M19 5v14"/>',
@@ -646,6 +647,7 @@
     dkPaint(); root._dkGo = n => { dks.scrollTo({ left: n * dks.clientWidth, behavior: 'auto' }); dkPaint(); };
     root.addEventListener('dragover', e => { e.preventDefault(); });
     root.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+    document.addEventListener('sunshine-sunny', () => { if (root) { paintSound(); fitCover(true); } });
     window.addEventListener('resize', () => { if (root && !root.hidden) { clearTimeout(build._rz); build._rz = setTimeout(fitCover, 120); } });
     if (SND()) SND().attach($('pl-viz'), () => !au.paused && SND().active());
     return root;
@@ -662,7 +664,7 @@
   function paintSound() {
     if (!root) return; const P = SND(), box = $('pl-snd'); if (!box) return;
     box.hidden = !P; if (!P) return; const on = S.dsp, p = P.byId(S.preset);
-    box.classList.toggle('pl-off', !on); box.dataset.vz = p.vz; box.dataset.preset = p.id;
+    root.classList.toggle('pl-sunny', sunnyMode()); box.classList.toggle('pl-off', !on); box.dataset.vz = p.vz; box.dataset.preset = p.id;
     $('pl-chips').hidden = !on; $('pl-pdesc').hidden = !on; $('pl-vizbox').hidden = !(on && S.viz); root.querySelector('[data-pl=viz]').hidden = !on; root.querySelector('[data-pl=viz]').setAttribute('aria-pressed', String(S.viz));
     $('pl-pname').textContent = on ? p.name : '';
     if (!$('pl-chips').firstChild) $('pl-chips').innerHTML = P.PRESETS.map(q => '<button type="button" class="pl-chip" role="radio" data-pl-preset="' + q.id + '" aria-checked="false">' + esc(q.name) + '</button>').join('');
@@ -675,8 +677,15 @@
     P.wake(); fitCover();
   }
   /* ---- Cover ---- */
+  const sunnyMode = () => !!(window.SunnyDJ && SunnyDJ.active() && S.dsp && S.viz);
   function fitCover(force) {
     if (!root || root.hidden) return; const hero = $('pl-hero'), body = root.querySelector('.pl-body'); let total = 160;
+    if (sunnyMode()) {   /* DJ Sunny (Labor): Video im 16:9-Kopf, Cover klein oben rechts; quer: etwas niedriger, damit die Liste Platz behält */
+      const hw = (hero && hero.clientWidth) || root.clientWidth || 340, land = window.innerWidth > window.innerHeight * 1.1, px = land ? 56 : 72;
+      if (cvb) { cvb.size(px); if (force) cvb.refresh(); }
+      if (hero) hero.style.setProperty('--pl-hero-h', (land ? Math.max(120, Math.round(window.innerHeight * 0.4)) : Math.round(hw * 9 / 16)) + 'px');
+      return;
+    }
     if (cvb) {
       const w = (root.clientWidth || 340) - 40; let reach = 100; try { reach = Cover.settings().reach; } catch (_) {}
       const px = Math.max(window.innerHeight < 520 ? 44 : 72, Math.min(124, Math.floor((w - 6) / (1 + 0.2 * reach / 100)), Math.round(window.innerHeight * 0.145))); cvb.size(px); if (force) cvb.refresh(); total = cvb.el.offsetHeight || px + 24;
@@ -745,7 +754,7 @@
   function openOpts() { try { if (window.SunshineTheme && SunshineTheme.open) SunshineTheme.open(); else { const b = $('btn-settings'); if (b) b.click(); } } catch (_) {} }
   function open() { build(); const wasHidden = root.hidden; root.hidden = false; if (wasHidden && root._dkGo) { try { root._dkGo(1); } catch (_) {} } document.documentElement.classList.add('pl-open'); try { const m = $('file-menu'); if (m) m.hidden = true; } catch (_) {} render(); fitCover(true); if (SND()) { const pv = $('pl-viz'); if (pv && SND().view().c !== pv) SND().attach(pv, () => !au.paused && SND().active()); SND().wake(); } }
   function close() { if (root) root.hidden = true; document.documentElement.classList.remove('pl-open'); updMini(); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && root && !root.hidden) { close(); e.stopPropagation(); } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && root && !root.hidden && !document.getElementById('sunny-fs')) { close(); e.stopPropagation(); } }, true);
 
   /* ---------- Einstiege: Menü, Startseite, Optionen ---------- */
   function menuItem() {

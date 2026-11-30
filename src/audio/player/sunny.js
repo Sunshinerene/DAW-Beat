@@ -1,11 +1,13 @@
 /* ===== Sunshine@R · DJ Sunny statt Equalizer (Labor-Idee „sunny-dj“) =====
    Zwei kurze Videos von DJ Sunny laufen abwechselnd als stumme Schleife dort, wo sonst der Equalizer zu sehen ist
    (Player-Kopf und Startseiten-Bühne). Sie laufen nur, solange Musik spielt, und pulsieren leicht mit dem Bass.
+   Das Cover rückt dabei klein nach oben rechts; ein Vollbild-Knopf zeigt das Video groß mit Titel und Bedienung.
    Aus = genau wie ohne Labor (Equalizer). Videos: assets/sunny-a.mp4 (10 s), assets/sunny-b.mp4 (20 s) – ohne Ton. */
 (function () {
   'use strict';
   const FILES = ['assets/sunny-a.mp4', 'assets/sunny-b.mp4'], XF = 0.6;   /* Überblendung in Sekunden */
-  const st = { on: false, host: null, v: [null, null], cur: 0, nxt: 1, failed: 0, bass: 0, tick: null, loaded: false };
+  const st = { on: false, host: null, v: [null, null], cur: 0, nxt: 1, failed: 0, bass: 0, tick: null, loaded: false, btn: null, fs: null, fsTick: null };
+  const fire = () => { try { document.dispatchEvent(new CustomEvent('sunshine-sunny', { detail: { on: st.on && st.failed !== 3 } })); } catch (_) {} };
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const mk = i => {
     const v = document.createElement('video'); v.className = 'sunny-vid'; v.muted = true; v.defaultMuted = true; v.loop = false; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
@@ -18,12 +20,13 @@
     if (st.host) { st.host.classList.remove('sunny-on'); } st.v.forEach(v => { if (v) v.remove(); }); st.v = [null, null]; st.on = false; st.loaded = false;
     try { PlSound.onFrame(null); } catch (_) {}
     if (st.tick) { try { SunTick.stop(st.tick); } catch (_) {} st.tick = null; }
+    closeFS(); if (st.btn) { st.btn.remove(); st.btn = null; } fire();
   }
   const place = host => { [st.v[1], st.v[0]].forEach(v => { if (v) host.insertBefore(v, host.firstChild); }); };   /* Reihenfolge: Clip 1, Clip 2, dann Leinwand */
   function ensure(host) {
     if (st.host !== host) {
       if (st.host) st.host.classList.remove('sunny-on', 'sunny-host');
-      st.host = host; host.classList.add('sunny-host');
+      st.host = host; host.classList.add('sunny-host'); if (!host.classList.contains('sunny-fshost')) fsBtn(host);
       place(host);
     }
     if (!st.loaded) { st.v = [mk(0), mk(1)]; place(host); st.loaded = true; st.cur = 0; st.nxt = 1; }
@@ -31,7 +34,7 @@
   const play = v => { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {} };
   function pauseAll() { st.v.forEach(v => { if (v) { try { v.pause(); } catch (_) {} } }); }
   function frame(f) {
-    if (!st.on || !f.c) return; const host = f.c.parentElement; if (!host) return; ensure(host);
+    if (!st.on || !f.c) return; const host = st.fs ? st.fs.stage : f.c.parentElement; if (!host) return; ensure(host);
     const A = st.v[st.cur], B = st.v[st.nxt]; if (!A || !B) return; if (st.failed & (1 << st.cur)) { st.cur = st.nxt; st.nxt = 1 - st.cur; return; }
     const run = f.live && !reduced() && !document.hidden;
     host.classList.add('sunny-on');
@@ -47,6 +50,7 @@
       st.bass += (f.bass - st.bass) * 0.5; const b = Math.min(1, st.bass * 1.4);
       host.style.setProperty('--sunny-s', (1 + b * 0.045).toFixed(4)); host.style.setProperty('--sunny-b', (1 + b * 0.28).toFixed(3));
     } else if (!f.hot) {
+      if (!A.classList.contains('on') && !B.classList.contains('on')) A.classList.add('on');   /* Standbild des Videos, solange keine Musik läuft */
       pauseAll(); st.bass = 0; host.style.setProperty('--sunny-s', '1'); host.style.setProperty('--sunny-b', '1');
       if (reduced()) { const a = st.v[st.cur]; if (a) a.classList.add('on'); }
     }
@@ -55,21 +59,69 @@
     if (!st.on || !st.host) return;
     const h = st.host; if (document.hidden || !h.isConnected || !h.offsetParent) pauseAll();
   }
+
+  /* ---- Vollbild: Video groß, darunter bzw. darüber Titel, Künstler und Bedienung ---- */
+  const P = () => window.Player || null;
+  function fsBtn(host) {
+    if (!st.btn) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sunny-fsb'; b.setAttribute('aria-label', 'DJ Sunny im Vollbild'); b.title = 'Vollbild';
+      b.innerHTML = P() ? P().svg('expand', 18) : '⛶'; b.addEventListener('click', e => { e.stopPropagation(); openFS(); }); st.btn = b;
+    }
+    const at = host.classList.contains('pl-vizbox') && host.parentElement ? host.parentElement : host;   /* der Player-Kopf blendet oben/unten aus – der Knopf gehört daneben */
+    at.appendChild(st.btn);
+  }
+  function fsPaint() {
+    const r = st.fs; if (!r) return; const pl = P(); if (!pl) return; let c = null, s = null; try { c = pl.current(); s = pl.state(); } catch (_) {}
+    r.title.textContent = c ? c.title : 'Noch nichts ausgewählt'; r.sub.textContent = c ? (c.sub || '') : '';
+    if (c && c.cover) { if (r.cv.dataset.u !== c.cover) { r.cv.dataset.u = c.cover; r.cv.src = c.cover; } r.cv.hidden = false; } else { r.cv.hidden = true; r.cv.removeAttribute('src'); r.cv.dataset.u = ''; }
+    const pp = !!(s && s.playing); r.pp.innerHTML = pl.svg(pp ? 'pause' : 'play', 26); r.pp.setAttribute('aria-label', pp ? 'Pause' : 'Abspielen');
+    const d = s && isFinite(s.dur) ? s.dur : 0, t = s ? s.time || 0 : 0; r.seek.value = d ? Math.round(t / d * 1000) : 0; r.seek.style.setProperty('--sp', (r.seek.value / 10) + '%');
+    const f = x => isFinite(x) ? Math.floor(x / 60) + ':' + String(Math.round(x % 60) % 60).padStart(2, '0') : '–:––'; r.t1.textContent = f(t); r.t2.textContent = d ? f(d) : '–:––';
+  }
+  function openFS() {
+    if (st.fs || !st.on) return; const pl = P(); if (!pl) return;
+    const el = document.createElement('div'); el.id = 'sunny-fs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'DJ Sunny – Vollbild');
+    el.innerHTML = '<div class="sfs-stage sunny-fshost" id="sfs-stage"></div><button type="button" class="sfs-x" data-sfs="close" aria-label="Vollbild schließen">' + pl.svg('xx', 22) + '</button>' +
+      '<div class="sfs-ui"><div class="sfs-info"><img class="sfs-cv" alt="" hidden><div class="sfs-tx"><div class="sfs-t"></div><div class="sfs-s"></div></div></div>' +
+      '<div class="sfs-bar"><span class="sfs-t1">0:00</span><input type="range" class="sfs-seek" min="0" max="1000" value="0" aria-label="Position"><span class="sfs-t2">–:––</span></div>' +
+      '<div class="sfs-ctl"><button type="button" data-sfs="prev" aria-label="Vorheriger Titel">' + pl.svg('prev', 24) + '</button><button type="button" class="sfs-pp" data-sfs="pp" aria-label="Abspielen">' + pl.svg('play', 26) + '</button><button type="button" data-sfs="next" aria-label="Nächster Titel">' + pl.svg('next', 24) + '</button></div></div>';
+    document.body.appendChild(el);
+    st.fs = { el, stage: el.querySelector('.sfs-stage'), title: el.querySelector('.sfs-t'), sub: el.querySelector('.sfs-s'), cv: el.querySelector('.sfs-cv'), pp: el.querySelector('.sfs-pp'), seek: el.querySelector('.sfs-seek'), t1: el.querySelector('.sfs-t1'), t2: el.querySelector('.sfs-t2'), drag: false };
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-sfs]'); if (!b) { if (e.target.closest('.sfs-stage')) el.classList.toggle('sfs-hide'); return; }
+      const k = b.dataset.sfs; try { if (k === 'close') closeFS(); else if (k === 'pp') pl.toggle(); else if (k === 'next') pl.next(); else if (k === 'prev') pl.prev(); } catch (_) {} fsPaint();
+    });
+    const sk = st.fs.seek; sk.addEventListener('input', () => { st.fs.drag = true; }); sk.addEventListener('change', () => { try { const s = pl.state(); if (s && isFinite(s.dur) && s.dur > 0) pl.seek(sk.value / 1000 * s.dur); } catch (_) {} st.fs.drag = false; });
+    document.addEventListener('keydown', fsKey, true);
+    st.fsTick = SunTick.every(500, () => { if (st.fs && !st.fs.drag) fsPaint(); }, { hidden: true });
+    fsPaint(); try { PlSound.paint(); PlSound.wake(); } catch (_) {}
+  }
+  const fsKey = e => { if (e.key === 'Escape' && st.fs) { e.stopPropagation(); closeFS(); } };
+  function closeFS() {
+    if (!st.fs) return; const el = st.fs.el; st.fs = null; document.removeEventListener('keydown', fsKey, true);
+    if (st.fsTick) { try { SunTick.stop(st.fsTick); } catch (_) {} st.fsTick = null; }
+    try { el.remove(); } catch (_) {}   /* die Videos wandern beim nächsten Bild der Anzeige zurück */
+    st.host = null; try { PlSound.paint(); PlSound.wake(); } catch (_) {}
+  }
   function enable(on) {
     on = !!on; if (on === st.on) return; st.on = on;
     if (on) {
       try { PlSound.onFrame(frame); } catch (_) {}
       if (!st.tick) st.tick = SunTick.every(1000, watch, { hidden: true });
+      fire();
     } else {
+      closeFS();
       try { PlSound.onFrame(null); } catch (_) {}
       pauseAll(); if (st.host) { st.host.classList.remove('sunny-on'); st.host.style.removeProperty('--sunny-s'); st.host.style.removeProperty('--sunny-b'); }
       st.v.forEach(v => { if (v) v.classList.remove('on'); });
       if (st.tick) { SunTick.stop(st.tick); st.tick = null; }
+      if (st.btn) { st.btn.remove(); st.btn = null; } if (st.host) st.host.classList.remove('sunny-host');
+      fire();
     }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAll(); });
   Labor.register({ id: 'sunny-dj', title: 'DJ Sunny statt Equalizer', status: 'beta', needs: 'apk',
     desc: 'Wo sonst der Equalizer läuft (Player und Startseite), tanzt DJ Sunny als Video-Schleife – nur während Musik spielt, mit leichtem Puls zum Bass. Braucht die neue App-Version (die Videos stecken in der App).',
     onChange: enable });
-  window.SunnyDJ = { state: () => ({ on: st.on, host: st.host && (st.host.id || st.host.className), cur: st.cur, failed: st.failed, playing: st.v.map(v => !!v && !v.paused), shown: st.v.map(v => !!v && v.classList.contains('on')) }), _frame: frame };
+  window.SunnyDJ = { active: () => st.on && st.failed !== 3, fullscreen: openFS, closeFullscreen: closeFS, state: () => ({ on: st.on, host: st.host && (st.host.id || st.host.className), cur: st.cur, failed: st.failed, playing: st.v.map(v => !!v && !v.paused), shown: st.v.map(v => !!v && v.classList.contains('on')), fs: !!st.fs }), _frame: frame };
 })();
