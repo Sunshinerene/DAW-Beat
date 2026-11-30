@@ -155,6 +155,7 @@
     /* Überblenden (Labor „crossfade“): zweites Audio-Element mit eigenem Pegel im selben Klang-Graph */
     attach2(el) { if (!E.ok || !el) return false; if (E.nodes.has(el)) return true; try { const s = E.ctx.createMediaElementSource(el), g = E.ctx.createGain(); s.connect(g); g.connect(E.f[0]); E.nodes.set(el, { src: s, g }); return true; } catch (_) { return false; } },
     setCurrent(el) { E.au = el; },
+    ramp(el, v, tc) { const x = E.nodes.get(el); if (!x || !E.ok) return false; try { x.g.gain.cancelScheduledValues(0); x.g.gain.setTargetAtTime(clamp(+v || 0, 0, 1), E.ctx.currentTime, tc || 0.03); return true; } catch (_) { return false; } },
     gainOf(el) { const x = E.nodes.get(el); return x ? x.g.gain.value : null; },
     level(el, v) { const x = E.nodes.get(el); if (!x || !E.ok) return false; try { x.g.gain.cancelScheduledValues(0); x.g.gain.value = clamp(+v || 0, 0, 1); return true; } catch (_) { return false; } },
     xfade(outEl, inEl, secs) {   /* gleichleistig (Kosinus/Sinus), vom Audio-Takt gesteuert – läuft auch bei gesperrtem Bildschirm */

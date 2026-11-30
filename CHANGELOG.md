@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.59 · 2026-11-30 · Labor: DJ-light, Stufe 1 (zwei Decks)
+- Neu: **Labor-Idee „DJ-light: zwei Decks“** (Optionen → Labor). Im Player erscheint neben „Anzeige“ der Knopf **„DJ“** und öffnet einen Vollbild-Bildschirm mit **Deck A** und **Deck B**: je einen Titel aus deiner Player-Liste laden („Titel wählen“), starten, pausieren, **zum Anfang springen** und in der **Wellenform** spulen. Hochkant liegen die Decks untereinander, quer nebeneinander.
+- Neu: **Überblendregler** unten – von A nach B ziehen, die Lautstärke wechselt gleichleistig (in der Mitte beide mit −3 dB, ohne Loch und ohne Sprung). Beide Decks laufen über deinen Klang (Equalizer, Schutz-Limiter).
+- Wichtig: Player und Decks spielen nie gleichzeitig – startet eines, macht das andere Platz. **Schließen** (X, Zurück-Taste) pausiert beide Decks, die geladenen Titel bleiben. Tempo, BPM und Sync folgen in den nächsten Stufen. Aus = genau wie bisher. Nur Live-Update nötig, keine neue APK.
+
 ## 1.58 · 2026-11-30 · Labor: Playlists speichern und teilen
 - Neu: **Labor-Idee „Playlists speichern & teilen“** (Optionen → Labor). Im Listenkopf des Players erscheint **„Playlists“**: die aktuelle Titelfolge unter einem Namen speichern (bis 20 Playlists, je bis 300 Titel), per Tipp wieder laden oder löschen. Beim Laden werden die Titel in deiner Liste gesucht und in die gespeicherte Reihenfolge gebracht; fehlende Titel werden gemeldet („3 von 12 gefunden“).
 - Neu: **Teilen per Code** – „Aktuelle Liste teilen“ (oder das Pfeil-Symbol an einer Playlist) öffnet das Teilen-Blatt, sonst die Zwischenablage. Der Code ist komprimiert und kurz genug für eine Nachricht (200 Titel passen locker). Wer ihn erhält, fügt ihn bei „Code übernehmen“ ein. Gespeichert und geteilt werden **nur Dateinamen** – die Musik selbst muss beim Empfänger vorhanden sein.

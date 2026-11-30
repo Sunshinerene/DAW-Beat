@@ -15,7 +15,7 @@ Dieser Ordner ist die **Quelle** der App. Das Ergebnis des Baus ist eine einzige
 `dist/index_ueberarbeitet.html` – sie wird als `www/index.html` ins Android-Repo gelegt (Live-Update und APK-Bau
 bleiben unverändert, siehe `ANLEITUNG.md` im Android-Zusatzpaket).
 
-Stand: Version 1.58 (Labor: Playlists speichern und teilen). Davor 1.57 (Klangprofile), 1.56 (Freier Equalizer), 1.55 (Wellenform-Leiste und Marker), 1.54 (Titel überblenden), 1.53 (DJ Sunny ruckelfrei, folgt dem Tempo; Doku aufgeräumt), 1.52 (kleines Cover, Vollbild), 1.51 (Labor: DJ Sunny), 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
+Stand: Version 1.59 (Labor: DJ-light, Stufe 1). Davor 1.58 (Playlists), 1.57 (Klangprofile), 1.56 (Freier Equalizer), 1.55 (Wellenform-Leiste und Marker), 1.54 (Titel überblenden), 1.53 (DJ Sunny ruckelfrei, folgt dem Tempo; Doku aufgeräumt), 1.52 (kleines Cover, Vollbild), 1.51 (Labor: DJ Sunny), 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
 
 ## Bauen und testen
 
@@ -45,7 +45,7 @@ echten GitHub-Actions-Lauf sind sie nicht gelaufen.
 | `android/` | `patch-android.cjs` und `sw.js` als Referenzkopie. **Maßgeblich ist die Kopie im Android-Repo (`scripts/patch-android.cjs`)**; bei Änderung beides angleichen |
 | `patches/` | Bau-Skripte (siehe unten) |
 
-Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (77 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
+Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (78 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
 `CHANGELOG.md` (oberster Abschnitt = „Was ist neu“ in der App, die Version der App wird daraus gelesen), `VORSCHAU.md`, `feedback_to.txt`.
 
 ## Gemeinsame Bausteine (`src/kern/bausteine.js`, lädt vor allen anderen Modulen)
@@ -142,6 +142,7 @@ Alle Rundungen in Stilen laufen über Faktoren aus `src/layout/ui2/ui2.css`: `--
 - 1.49: Dockbar-Seitenreihenfolge links→rechts: Zentrale · Playleiste · Zusatzleiste. `tpdock.js`: `PANES=['zt','tp','tabs']`; `player.js`: `dkIds` Zentrale·Steuerung·Klang, `open()` springt auf die Steuerung; `homedock.js`: `setPanes` mit Zentrale zuerst. Tests (tpdock, layout3, zentrale) auf die neue Reihenfolge angepasst.
 - 1.50: Eigen-Regler einklappbar (`player.js`: `S.bandsOpen`, Knopf `data-pl=bandtgl`, in `paintSound`). Test: `eigen_regler_test.cjs`.
 - 1.51/1.52: Labor-Idee `sunny-dj` (`src/audio/player/sunny.js/.css`, Videos `assets/sunny-a.mp4`/`sunny-b.mp4`, ohne Ton, zusammen etwa 3 MB – brauchen eine neue APK). `PlSound.onFrame(fn)` meldet jedes Bild der Anzeige (`{c, live, hot, bass, lvl}`); Sunny legt zwei `<video>` in das Eltern-Element der Anzeige-Leinwand (Player-Kopf `#pl-vizbox`, Startseiten-Bühne `#hm-stage`) und blendet die Leinwand aus. Player: `root.pl-sunny` (Kopf 16:9, Cover klein oben rechts, `sunnyMode()` in `fitCover`); Ereignis `sunshine-sunny`. Vollbild `#sunny-fs` (in `back.js` als Überlagerung eingetragen, Ebene `--z-over-player`). Tests: `sunny_test.cjs`.
+- 1.59: Labor „dj-light“ Stufe 1 (`src/audio/player/dj.js/.css`): Knopf „DJ“ in `.pl-sh`, Vollbild `#dj-root` (`--z-over-player`, in `back.js` `OVERLAYS`) mit zwei Decks (je eigenes `Audio`, über `PlSound.attach2` im Klang-Graph, Pegel per `PlSound.ramp/level`), gleichleistiger Überblendregler (cos/sin), Wellenform per `WaveSeek.peaksOf`, Titel per `Player.trackBlob(id)`; Player und Decks pausieren einander; Schließen pausiert. Test: `tests/dj_test.cjs`. Geplant: 1.60 Tempo/BPM/Sync, 1.61 Nudge/Sprungmarken/Automix.
 - 1.58: Labor „playlists“ (`src/audio/player/playlists.js`): Knopf „Playlists“ in `.pl-lhb`, Dialog in `#pl-rc` (teilt Stile mit `profiles.css`); Playlist `{id,n,k[]}` mit normalisierten Dateinamen (ohne Pfad/Endung, klein) in `localStorage` `sunshine.player.playlists` (max. 20 × 300); Abgleich über Dateiname, Rückfall Titel; Player-API `applyOrder(ids, keepRest)`; Code `SDP2.` (deflate-raw, Base64URL) bzw. `SDP1.` (unkomprimiert). Test: `tests/playlists_test.cjs`.
 - 1.57: Labor „sound-share“ (`src/audio/player/profiles.js/.css`): Knopf „Profile & Teilen“ in `#pl-bands`, Dialog in `#pl-rc`; Profile `{id,n,g[5],f[5]|null}` in `localStorage` `sunshine.player.profiles` (max. 20); Code `SDK1.`+Base64URL(JSON), `navigator.share` → Zwischenablage → Textfeld; Player-API `soundProfile()/applyProfile()`. Test: `tests/sound_share_test.cjs`.
 - 1.56: Labor „free-eq“ (Freier Equalizer): `PlSound.FR_RANGE/setFreqs/freqs` (je Band Bereich + Mindestabstand 1,2×, `E.freqs` statt fester `FREQS` für Filter, Kurve und Punkte), `S.freqs` im Player-Speicher, Frequenz-Schieber `.pl-freq` unter jedem Eigen-Regler (nur mit Klasse `pl-freeq`). Wirkt nur bei Klang „Eigen“. Test: `tests/free_eq_test.cjs`.

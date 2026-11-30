@@ -812,7 +812,7 @@
   function openOpts() { try { if (window.SunshineTheme && SunshineTheme.open) SunshineTheme.open(); else { const b = $('btn-settings'); if (b) b.click(); } } catch (_) {} }
   function open() { build(); const wasHidden = root.hidden; root.hidden = false; if (wasHidden && root._dkGo) { try { root._dkGo(1); } catch (_) {} } document.documentElement.classList.add('pl-open'); try { const m = $('file-menu'); if (m) m.hidden = true; } catch (_) {} render(); fitCover(true); if (SND()) { const pv = $('pl-viz'); if (pv && SND().view().c !== pv) SND().attach(pv, () => !au.paused && SND().active()); SND().wake(); } }
   function close() { if (root) root.hidden = true; document.documentElement.classList.remove('pl-open'); updMini(); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && root && !root.hidden && !document.getElementById('sunny-fs')) { close(); e.stopPropagation(); } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && root && !root.hidden && !document.getElementById('sunny-fs') && !document.getElementById('dj-root')) { close(); e.stopPropagation(); } }, true);
 
   /* ---------- Einstiege: Menü, Startseite, Optionen ---------- */
   function menuItem() {
@@ -864,7 +864,7 @@
   window.Player = {
     svg, open, close, add: addFiles, play, pause, toggle, shuffle: () => { S.shuffle = !S.shuffle; history = []; saveS(); render(true); }, repeat: () => { S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off'; saveS(); render(true); }, current: () => { const t = cur(); return t ? { title: t.title, sub: subLine(t), cover: coverOf(t), off: !!t.off, key: t.key || t.name, size: t.size || 0, dur: isFinite(au.duration) ? au.duration : (t.dur || 0) } : null; },
     /* Datei des laufenden Titels (für die Wellenform); null bei Offline-Einträgen oder wenn sie nicht gelesen werden kann */
-    trackBlob: async () => { const t = cur(); if (!t || t.off || !t.get) return null; try { return await t.get(() => false, () => {}); } catch (_) { return null; } }, next: () => next(false), prev, seek: seekTo, clear, remove,
+    trackBlob: async id => { const t = id == null ? cur() : list.find(x => x.id === id); if (!t || t.off || !t.get) return null; try { const b = await t.get(() => false, () => {}); return b ? typed(b, t.name) : null; } catch (_) { return null; } }, next: () => next(false), prev, seek: seekTo, clear, remove,
     toDaw: i => toDaw(i == null ? idx : i), addFolder: addEntries, pickFolder, preset: setPreset, scan, recents: () => recents.map(r => ({ id: r.id, name: r.name, count: r.count, ts: r.ts, handle: !!r.handle, nat: !!r.nat })), restore, _snap: snapshot, _persistNow: async () => { const sn = snapshot(); if (sn) await KV.set('session', sn); savePos(true); },
     _coverUrl: i => (list[i] && list[i].cover) || '',
     list: () => list.map(t => ({ id: t.id, title: t.title, sub: t.sub, artist: t.artist, album: t.album, genre: t.genre, year: t.year, track: t.track, fmt: t.fmt, hasCover: !!t.cover, size: t.size, dur: t.dur, bad: !!t.bad, off: !!t.off, key: t.key })),

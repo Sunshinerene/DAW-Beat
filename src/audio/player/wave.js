@@ -57,6 +57,20 @@
   }
 
   /* ---------- Wellenform berechnen (nur kleine/mittlere Dateien) ---------- */
+  async function decodePeaks(b) {   /* Datei → 360 Spitzenwerte (0–1) oder null */
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC || !b || b.size > MAXMB * 1048576) return null;
+    try {
+      const ab = await new OC(1, 1, 11025).decodeAudioData(await b.arrayBuffer());
+      const n = ab.length, out = new Float32Array(BINS), per = n / BINS; let mx = 0;
+      for (let ch = 0; ch < ab.numberOfChannels; ch++) {
+        const d = ab.getChannelData(ch);
+        for (let i = 0; i < BINS; i++) { const a = Math.floor(i * per), z = Math.min(n, Math.floor((i + 1) * per)), step = Math.max(1, Math.floor((z - a) / 160)); let m = out[i]; for (let j = a; j < z; j += step) { const v = Math.abs(d[j]); if (v > m) m = v; } out[i] = m; if (m > mx) mx = m; }
+      }
+      if (mx <= 0) return null;
+      for (let i = 0; i < BINS; i++) out[i] = Math.pow(out[i] / mx, 0.75);
+      return out;
+    } catch (_) { return null; }
+  }
   async function compute(c) {
     const k = c.key; if (st.peaks.has(k)) return;
     if (st.peaks.size > 40) st.peaks.delete(st.peaks.keys().next().value);
@@ -64,17 +78,8 @@
     st.peaks.set(k, { p: null, work: true });
     if (c.off || !c.size || c.size > MAXMB * 1048576 || (c.dur && c.dur > MAXSEC)) { none(); return; }
     try {
-      const b = await Player.trackBlob(); if (!b || b.size > MAXMB * 1048576) { none(); return; }
-      const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) { none(); return; }
-      const ab = await new OC(1, 1, 11025).decodeAudioData(await b.arrayBuffer());
-      const n = ab.length, out = new Float32Array(BINS), per = n / BINS; let mx = 0;
-      for (let ch = 0; ch < ab.numberOfChannels; ch++) {
-        const d = ab.getChannelData(ch);
-        for (let i = 0; i < BINS; i++) { const a = Math.floor(i * per), z = Math.min(n, Math.floor((i + 1) * per)), step = Math.max(1, Math.floor((z - a) / 160)); let m = out[i]; for (let j = a; j < z; j += step) { const v = Math.abs(d[j]); if (v > m) m = v; } out[i] = m; if (m > mx) mx = m; }
-      }
-      if (mx <= 0) { none(); return; }
-      for (let i = 0; i < BINS; i++) out[i] = Math.pow(out[i] / mx, 0.75);
-      st.peaks.set(k, { p: out }); st.sig = '';
+      const b = await Player.trackBlob(); const p = b ? await decodePeaks(b) : null;
+      if (!p) { none(); return; } st.peaks.set(k, { p }); st.sig = '';
     } catch (_) { none(); }
   }
 
@@ -117,5 +122,5 @@
   Labor.register({ id: 'wave-seek', title: 'Wellenform-Leiste & Marker', status: 'beta',
     desc: 'Die Positionsleiste im Player zeigt die Wellenform des Titels (bei Dateien bis 48 MB). Mit der Flagge setzt du Marker an der aktuellen Stelle – Tippen springt hin, langes Drücken löscht. Marker werden je Titel gemerkt.',
     onChange: setOn });
-  window.WaveSeek = { state: () => ({ on: st.on, key: st.key, marks: list().slice(), peaks: !!(st.peaks.get(st.key) && st.peaks.get(st.key).p), hooked: !!st.wrap }), _step: step, _peaks: () => { const k = st.peaks.get(st.key); return k && k.p ? Array.from(k.p) : null; } };
+  window.WaveSeek = { peaksOf: decodePeaks, state: () => ({ on: st.on, key: st.key, marks: list().slice(), peaks: !!(st.peaks.get(st.key) && st.peaks.get(st.key).p), hooked: !!st.wrap }), _step: step, _peaks: () => { const k = st.peaks.get(st.key); return k && k.p ? Array.from(k.p) : null; } };
 })();
