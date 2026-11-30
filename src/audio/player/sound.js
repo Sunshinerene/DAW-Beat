@@ -8,6 +8,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const FREQS = [60, 250, 1000, 4000, 12000];
+  const FR_RANGE = [[30, 150], [100, 600], [400, 3000], [1500, 8000], [5000, 18000]];   /* Labor „free-eq“: so weit darf jedes Band wandern */
   const BAND_NAMES = ['Tiefbass', 'Bass', 'Mitten', 'Höhen', 'Brillanz'];
   /* id, Name, 5 Bänder in dB, Darstellung, Kurzbeschreibung */
   const PRESETS = [
@@ -26,14 +27,14 @@
   const MAXDB = 12;
 
   /* ---------------- Audio-Graph ---------------- */
-  const E = { au: null, ctx: null, src: null, g1: null, nodes: new Map(), f: [], pre: null, an: null, lim: null, ok: false, failed: false, gains: [0, 0, 0, 0, 0], fade: null, fadeV: 1, buf: null, small: new Uint8Array(128) };
+  const E = { freqs: FREQS.slice(), au: null, ctx: null, src: null, g1: null, nodes: new Map(), f: [], pre: null, an: null, lim: null, ok: false, failed: false, gains: [0, 0, 0, 0, 0], fade: null, fadeV: 1, buf: null, small: new Uint8Array(128) };
   function ensure() {
     if (E.ok) return true; if (E.failed || !E.au) return false;
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { E.failed = true; return false; }
       E.ctx = new AC({ latencyHint: 'playback' }); E.src = E.ctx.createMediaElementSource(E.au);
       const types = ['lowshelf', 'peaking', 'peaking', 'peaking', 'highshelf'];
-      E.f = FREQS.map((fr, i) => { const f = E.ctx.createBiquadFilter(); f.type = types[i]; f.frequency.value = fr; f.Q.value = types[i] === 'peaking' ? 0.9 : 0.7; f.gain.value = 0; return f; });
+      E.f = FREQS.map((fr, i) => { const f = E.ctx.createBiquadFilter(); f.type = types[i]; f.frequency.value = E.freqs[i]; f.Q.value = types[i] === 'peaking' ? 0.9 : 0.7; f.gain.value = 0; return f; });
       E.g1 = E.ctx.createGain(); E.nodes.set(E.au, { src: E.src, g: E.g1 });
       E.pre = E.ctx.createGain(); E.fade = E.ctx.createGain(); E.fade.gain.value = E.fadeV;
       E.lim = E.ctx.createDynamicsCompressor(); E.lim.threshold.value = -3; E.lim.knee.value = 4; E.lim.ratio.value = 14; E.lim.attack.value = 0.004; E.lim.release.value = 0.14;
@@ -48,6 +49,12 @@
     if (!E.ok) return; const t = E.ctx.currentTime, g = E.gains, hi = Math.max(0, ...g);
     E.f.forEach((f, i) => { try { if (now) f.gain.value = g[i]; else f.gain.setTargetAtTime(g[i], t, 0.04); } catch (_) {} });
     const pre = Math.pow(10, -(hi * 0.75) / 20); try { if (now) E.pre.gain.value = pre; else E.pre.gain.setTargetAtTime(pre, t, 0.05); } catch (_) {}
+  }
+  function setFreqs(arr) {   /* null = Standard-Frequenzen; sonst 5 Werte (Hz), je Band in seinem Bereich und mit Mindestabstand zum Vorgänger */
+    let f = FREQS.slice();
+    if (Array.isArray(arr) && arr.length === 5) { let prev = 0; f = arr.map((v, i) => { let x = clamp(+v || FREQS[i], FR_RANGE[i][0], FR_RANGE[i][1]); if (prev) x = Math.max(x, prev * 1.2); prev = x; return Math.round(x); }); }
+    E.freqs = f; if (E.ok) E.f.forEach((n, i) => { try { n.frequency.setTargetAtTime(f[i], E.ctx.currentTime, 0.03); } catch (_) {} });
+    paint(); return f.slice();
   }
   function resume() { try { if (E.ok && E.ctx.state !== 'running') return E.ctx.resume(); } catch (_) {} }
   function setGains(g) { E.gains = g.map(v => clamp(Math.round(+v || 0), -MAXDB, MAXDB)); apply(false); }
@@ -69,7 +76,7 @@
   /* ---------------- Kurve des Klangreglers ---------------- */
   const fx = f => Math.log(f / 30) / Math.log(16000 / 30);   // Position 0–1 auf der Frequenzachse
   function curveAt(g, x) {   // sanft zwischen den fünf Punkten (Kosinus-Interpolation, außen flach)
-    const xs = FREQS.map(fx); if (x <= xs[0]) return g[0]; if (x >= xs[4]) return g[4];
+    const xs = E.freqs.map(fx); if (x <= xs[0]) return g[0]; if (x >= xs[4]) return g[4];
     let i = 0; while (i < 3 && x > xs[i + 1]) i++; const t = (x - xs[i]) / (xs[i + 1] - xs[i]), s = (1 - Math.cos(t * Math.PI)) / 2; return lerp(g[i], g[i + 1], s);
   }
 
@@ -130,7 +137,7 @@
     /* Kurve des Klangreglers darüber */
     const gains = E.gains; if (p.id !== 'flat' || gains.some(v => v)) {
       g.save(); g.globalAlpha = 0.8; g.lineWidth = 1.4; g.setLineDash([]); const my = (base + top) / 2; g.beginPath(); for (let k = 0; k <= 60; k++) { const x = k / 60 * W, y = my - clamp(curveAt(gains, k / 60) / MAXDB, -1, 1) * ah * 0.42; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = 'rgba(255,255,255,.72)'; g.shadowColor = mixc(C, 0.5, 0.8); g.shadowBlur = glow ? 6 : 0; g.stroke(); g.shadowBlur = 0;
-      FREQS.forEach((f, i) => { const x = fx(f) * W, y = my - clamp(gains[i] / MAXDB, -1, 1) * ah * 0.42; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2.6, 0, 6.2832); g.fill(); g.strokeStyle = mixc(C, i / 4, 1); g.lineWidth = 1.2; g.stroke(); }); g.restore();
+      E.freqs.forEach((f, i) => { const x = fx(f) * W, y = my - clamp(gains[i] / MAXDB, -1, 1) * ah * 0.42; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2.6, 0, 6.2832); g.fill(); g.strokeStyle = mixc(C, i / 4, 1); g.lineWidth = 1.2; g.stroke(); }); g.restore();
     } else { g.save(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.setLineDash([3, 4]); const my = (base + top) / 2; g.beginPath(); g.moveTo(0, my); g.lineTo(W, my); g.stroke(); g.restore(); }
   }
   function loop(ts) {
@@ -143,7 +150,7 @@
 
   /* ---------------- Öffentliche Schnittstelle ---------------- */
   window.PlSound = {
-    PRESETS, BAND_NAMES, FREQS, MAXDB, byId, ensure, resume, wake, attach, paint, coverData,
+    PRESETS, BAND_NAMES, FREQS, FR_RANGE, MAXDB, setFreqs, freqs: () => E.freqs.slice(), byId, ensure, resume, wake, attach, paint, coverData,
     bind(au) { E.au = au; },
     /* Überblenden (Labor „crossfade“): zweites Audio-Element mit eigenem Pegel im selben Klang-Graph */
     attach2(el) { if (!E.ok || !el) return false; if (E.nodes.has(el)) return true; try { const s = E.ctx.createMediaElementSource(el), g = E.ctx.createGain(); s.connect(g); g.connect(E.f[0]); E.nodes.set(el, { src: s, g }); return true; } catch (_) { return false; } },

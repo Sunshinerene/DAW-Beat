@@ -211,3 +211,8 @@ html[data-theme=liquid] #pl-root .pl-lh{-webkit-backdrop-filter:blur(16px);backd
 #pl-root .pl-sleep b{position:absolute;top:3px;right:2px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;font-size:9.5px;line-height:15px;font-weight:900;text-align:center;background:rgb(var(--daw-accent));color:#10131c}
 #pl-root .pl-sleep b[hidden]{display:none}
 #pl-root .pl-rrow.on{border-color:rgb(var(--daw-accent))}
+
+/* Freier Equalizer (Labor „free-eq“): Frequenz-Regler unter jedem Band, nur sichtbar wenn pl-freeq gesetzt ist */
+#pl-root .pl-band .pl-freq,#pl-root .pl-band .pl-fo{display:none}
+#pl-root.pl-freeq .pl-band .pl-freq{display:block;-webkit-appearance:auto;appearance:auto;writing-mode:horizontal-tb;direction:ltr;width:100%;min-width:0;height:20px;margin:2px 0 0;accent-color:rgb(var(--daw-accent))}
+#pl-root.pl-freeq .pl-band .pl-fo{display:block;font-style:normal;font-size:10px;color:#c9d0f5;font-variant-numeric:tabular-nums;white-space:nowrap}

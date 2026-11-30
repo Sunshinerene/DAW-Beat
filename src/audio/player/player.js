@@ -8,9 +8,10 @@
   const $ = id => document.getElementById(id);
   const { esc, say } = window.SunUtil;
   const LS = 'sunshine.player';
-  let S = { bg: true, vol: 1, shuffle: false, repeat: 'off', dsp: true, viz: true, preset: 'flat', custom: [0, 0, 0, 0, 0], bandsOpen: true, cvr: true, tags: true };
+  let S = { bg: true, vol: 1, shuffle: false, repeat: 'off', dsp: true, viz: true, preset: 'flat', custom: [0, 0, 0, 0, 0], bandsOpen: true, cvr: true, tags: true, freqs: null };
   SunStore.merge(S, LS);
   if (!Array.isArray(S.custom) || S.custom.length !== 5) S.custom = [0, 0, 0, 0, 0];
+  if (!Array.isArray(S.freqs) || S.freqs.length !== 5) S.freqs = null;
   const saveS = () => SunStore.save(LS, S);
 
   /* ---------- WorkerTick ---------- */
@@ -667,13 +668,17 @@
         else if (a === 'clear') { if (list.length) clear(); }
         else if (a === 'viz') { S.viz = !S.viz; saveS(); render(true); }
         else if (a === 'bandtgl') { S.bandsOpen = S.bandsOpen === false; saveS(); paintSound(); }
-        else if (a === 'bandreset') { S.custom = [0, 0, 0, 0, 0]; saveS(); applySound(); paintSound(); }
+        else if (a === 'bandreset') { S.custom = [0, 0, 0, 0, 0]; S.freqs = null; saveS(); applySound(); paintSound(); }
         else if (a === 'dspon') { S.dsp = true; saveS(); applySound(); render(true); }
         else if (a === 'rm') { remove(+b.dataset.id); }
         else if (a === 'tospur') { toDaw(list.findIndex(x => x.id === +b.dataset.id)); }
         return;
       }
       if (row) { const i = +row.dataset.plI; if (i === idx) toggle(); else load(i, true); }
+    });
+    root.addEventListener('input', e => {   /* Labor „free-eq“: Frequenz eines Bandes */
+      const r = e.target.closest && e.target.closest('[data-pl-freq]'); if (!r) return; const P = SND(); if (!P || !freeOn()) return; const i = +r.dataset.plFreq;
+      const f = (S.freqs || P.FREQS).slice(); f[i] = frHz(P, i, +r.value); S.freqs = f; if (S.preset !== 'custom') S.preset = 'custom'; clearTimeout(root._sv); root._sv = setTimeout(saveS, 250); applySound(); paintSound(true);
     });
     root.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-pl-band]'); if (!r) return; S.custom[+r.dataset.plBand] = +r.value; if (S.preset !== 'custom') S.preset = 'custom'; clearTimeout(root._sv); root._sv = setTimeout(saveS, 250); applySound(); paintSound(true); });
     $('pl-file').addEventListener('change', async e => { const f = e.target.files; if (f && f.length) await addFiles(f); e.target.value = ''; });
@@ -699,10 +704,15 @@
     return root;
   }
   function SND_BANDS() {
-    const P = SND(); if (!P) return ''; return P.BAND_NAMES.map((n, i) => '<label class="pl-band"><output data-pl-bo="' + i + '">0</output><input type="range" data-pl-band="' + i + '" min="-' + P.MAXDB + '" max="' + P.MAXDB + '" step="1" value="0" aria-label="' + n + '" orient="vertical"><span>' + n + '</span></label>').join('');
+    const P = SND(); if (!P) return ''; return P.BAND_NAMES.map((n, i) => '<label class="pl-band"><output data-pl-bo="' + i + '">0</output><input type="range" data-pl-band="' + i + '" min="-' + P.MAXDB + '" max="' + P.MAXDB + '" step="1" value="0" aria-label="' + n + '" orient="vertical"><span>' + n + '</span><input type="range" class="pl-freq" data-pl-freq="' + i + '" min="0" max="1000" step="1" value="0" aria-label="' + n + ' – Frequenz"><em class="pl-fo" data-pl-fo="' + i + '"></em></label>').join('');
   }
   /* ---- Klang ---- */
-  function applySound() { const P = SND(); if (!P) return; try { P.set(S.dsp ? S.preset : 'flat', S.custom, !!(S.dsp && (au.src || !au.paused))); } catch (_) {} }
+  function applySound() { const P = SND(); if (!P) return; try { P.set(S.dsp ? S.preset : 'flat', S.custom, !!(S.dsp && (au.src || !au.paused))); if (P.setFreqs) P.setFreqs(freeOn() && S.dsp && S.preset === 'custom' ? S.freqs : null); } catch (_) {} }
+  /* ---- Freier Equalizer (Labor „free-eq“, 1.56): Frequenz jedes Eigen-Bandes verschiebbar; aus = feste Frequenzen ---- */
+  const freeOn = () => { try { return !!(window.Labor && Labor.isOn('free-eq')); } catch (_) { return false; } };
+  const frHz = (P, i, v) => { const r = P.FR_RANGE[i], hz = r[0] * Math.pow(r[1] / r[0], v / 1000); return Math.round(hz / (hz < 200 ? 1 : hz < 1000 ? 5 : hz < 5000 ? 50 : 100)) * (hz < 200 ? 1 : hz < 1000 ? 5 : hz < 5000 ? 50 : 100); };
+  const frPos = (P, i, hz) => { const r = P.FR_RANGE[i]; return Math.round(1000 * Math.log(hz / r[0]) / Math.log(r[1] / r[0])); };
+  const frTxt = hz => hz >= 1000 ? (Math.round(hz / 100) / 10).toString().replace('.', ',') + ' kHz' : hz + ' Hz';
   function setPreset(id) {
     const P = SND(); if (!P || !S.dsp) return; if (id === 'custom' && S.preset !== 'custom' && !S.custom.some(v => v)) S.custom = P.gainsFor(S.preset, S.custom);
     S.preset = P.byId(id).id; saveS(); applySound(); paintSound(); try { P.resume(); } catch (_) {}
@@ -718,6 +728,8 @@
     $('pl-pdesc').textContent = p.desc;
     const bands = $('pl-bands'), isC = on && p.id === 'custom', open = S.bandsOpen !== false, tg = root.querySelector('[data-pl=bandtgl]'); bands.hidden = !(isC && open); tg.hidden = !isC; tg.setAttribute('aria-expanded', String(open)); tg.textContent = open ? 'Regler ▴' : 'Regler ▾'; const g = P.gains();
     bands.querySelectorAll('[data-pl-band]').forEach(r => { const i = +r.dataset.plBand; if (+r.value !== g[i]) r.value = g[i]; const o = bands.querySelector('[data-pl-bo="' + i + '"]'); if (o) o.textContent = (g[i] > 0 ? '+' : '') + g[i]; });
+    const fr = freeOn() && isC; root.classList.toggle('pl-freeq', fr); const ff = P.freqs ? P.freqs() : P.FREQS;
+    bands.querySelectorAll('[data-pl-freq]').forEach(r => { const i = +r.dataset.plFreq, v = frPos(P, i, ff[i]); if (!(document.activeElement === r) && Math.abs(+r.value - v) > 1) r.value = v; const o = bands.querySelector('[data-pl-fo="' + i + '"]'); if (o) o.textContent = frTxt(ff[i]); });
     const note = $('pl-snote'); note.textContent = !on ? 'Klang-Voreinstellungen und die Anzeige sind in den Optionen ausgeschaltet.' : P.failed() ? 'Klangbearbeitung ist auf diesem Gerät nicht möglich – der Ton läuft unverändert.' : '';
     if (!on) { note.innerHTML = 'Klang-Voreinstellungen und die Anzeige sind ausgeschaltet. <button type="button" class="pl-link" data-pl="dspon">Einschalten</button>'; }
     P.wake(); fitCover();
@@ -839,6 +851,11 @@
   window.addEventListener('pagehide', () => { try { savePos(true); const sn = snapshot(); if (sn) KV.set('session', sn); } catch (_) {} try { if (Media.owner) Media.stop(); } catch (_) {} });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { try { savePos(true); persist(); } catch (_) {} } });
 
+  try {
+    Labor.register({ id: 'free-eq', title: 'Freier Equalizer', status: 'beta',
+      desc: 'Beim Klang „Eigen“ kannst du zusätzlich die Frequenz jedes der fünf Bänder verschieben (unter dem Regler): zum Beispiel den Bass von 250 auf 120 Hz oder die Höhen von 4 auf 6 kHz. „Zurücksetzen“ stellt Pegel und Frequenzen zurück. Die festen Voreinstellungen bleiben unverändert.',
+      onChange: () => { applySound(); paintSound(); } });
+  } catch (_) {}
   try {
     Labor.register({ id: 'crossfade', title: 'Titel überblenden', status: 'beta',
       desc: 'Der nächste Titel startet schon in den letzten Sekunden und wird weich eingeblendet, während der alte ausklingt (gleichleistig, ca. 6 Sekunden). Gilt nur bei automatischem Weiterspielen; „Weiter“ von Hand und Wiederholen eines Titels bleiben unverändert. Braucht die Klang-Funktion (Web Audio) – ist sie aus, bleibt alles wie bisher.',

@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.56 – in Arbeit
+## Version 1.57 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Freier Equalizer (1.56): Optionen → Labor → „Freier Equalizer“ einschalten, im Player Klang „Eigen" wählen. Erscheinen die Frequenz-Schieber unter den fünf Reglern, hört man die Verschiebung (z. B. Bass von 250 auf 120 Hz), passt die Kurve in der Anzeige? „Zurücksetzen“?
 - Wellenform und Marker (1.55): Optionen → Labor → „Wellenform-Leiste & Marker“ einschalten. Erscheint die Wellenform bei normalen Titeln, bleibt die Leiste gut bedienbar (ziehen, tippen)? Flagge setzen, antippen (springt?), lang drücken (löscht?) – und beim nächsten Start noch da? Wie sieht es bei sehr langen Dateien aus (nur ruhige Balken)?
 - Überblenden (1.54): Optionen → Labor → „Titel überblenden“ einschalten, Klang-Funktion an lassen. Mehrere längere Titel laufen lassen – wird der Übergang weich, ohne Lücke und ohne Sprung in der Lautstärke? Auch bei gesperrtem Bildschirm? Pause oder „Weiter“ mitten im Übergang?
 - DJ Sunny und Player-Anzeige (1.50–1.53): Optionen → Labor → „DJ Sunny statt Equalizer“ einschalten (braucht die neue APK). Wechseln die Clips jetzt ohne Hänger? Passt das Tempo zur Musik (schnellere Lieder = schnelleres Video)? Cover klein oben rechts, Querformat, Vollbild mit Titel und Bedienung – wie wirkt es, auch im Hochformat? Dazu: Lassen sich die Eigen-Regler über „Regler ▴/▾“ einklappen, und merkt sich die App das?
@@ -27,5 +28,4 @@
 ### Ideen
 - Playlists speichern und eigene Klangprofile teilen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)
-- Freier Equalizer mit einstellbaren Bändern
 - DJ-light mit zwei Decks

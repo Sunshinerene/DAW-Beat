@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.56 · 2026-11-30 · Labor: Freier Equalizer
+- Neu: **Labor-Idee „Freier Equalizer“** (Optionen → Labor). Beim Klang **„Eigen“** bekommt jedes der fünf Bänder unter seinem Regler einen **Frequenz-Schieber**: zum Beispiel den Bass von 250 auf 120 Hz oder die Höhen von 4 auf 6 kHz legen. Die Zahl darunter zeigt die Frequenz (Hz / kHz).
+- Die Bänder bleiben geordnet (jedes mindestens eine Quinte über dem vorigen) und bewegen sich nur in ihrem Bereich, damit nichts durcheinandergerät. „Zurücksetzen“ stellt Pegel **und** Frequenzen zurück; die Kurve in der Anzeige folgt den Punkten.
+- Die festen Voreinstellungen (Techno, Klassik …) bleiben unverändert. Aus = feste Frequenzen wie bisher; deine eigenen Frequenzen bleiben für später gespeichert. Nur Live-Update nötig, keine neue APK.
+
 ## 1.55 · 2026-11-30 · Labor: Wellenform-Leiste und Marker
 - Neu: **Labor-Idee „Wellenform-Leiste & Marker“** (Optionen → Labor). Die Positionsleiste im Player zeigt die **Wellenform des Titels**: laute Stellen hoch, leise flach, der gespielte Teil in der Akzentfarbe, dazu eine weiße Abspielposition. Ziehen und Tippen springt wie gewohnt.
 - Neu: **Marker** – der Flaggen-Knopf rechts neben der Dauer setzt an der aktuellen Stelle eine Flagge (bis 16 je Titel). Tippen auf die Flagge springt dorthin, langes Drücken löscht sie; nochmal „Flagge“ nahe an einem Marker entfernt ihn. Die Marker werden je Titel gemerkt.
