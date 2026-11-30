@@ -15,7 +15,7 @@ Dieser Ordner ist die **Quelle** der App. Das Ergebnis des Baus ist eine einzige
 `dist/index_ueberarbeitet.html` – sie wird als `www/index.html` ins Android-Repo gelegt (Live-Update und APK-Bau
 bleiben unverändert, siehe `ANLEITUNG.md` im Android-Zusatzpaket).
 
-Stand: Version 1.50 (Eigen-Regler einklappbar, Beta-Kanal). Davor 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
+Stand: Version 1.51 (Labor: DJ Sunny statt Equalizer). Davor 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
 
 ## Bauen und testen
 
@@ -45,7 +45,7 @@ echten GitHub-Actions-Lauf sind sie nicht gelaufen.
 | `android/` | `patch-android.cjs` und `sw.js` als Referenzkopie. **Maßgeblich ist die Kopie im Android-Repo (`scripts/patch-android.cjs`)**; bei Änderung beides angleichen |
 | `patches/` | Bau-Skripte (siehe unten) |
 
-Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (70 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
+Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (71 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
 `CHANGELOG.md` (oberster Abschnitt = „Was ist neu“ in der App, die Version der App wird daraus gelesen), `VORSCHAU.md`, `feedback_to.txt`.
 
 ## Gemeinsame Bausteine (`src/kern/bausteine.js`, lädt vor allen anderen Modulen)

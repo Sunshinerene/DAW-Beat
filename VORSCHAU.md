@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.51 – in Arbeit
+## Version 1.52 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- DJ Sunny (1.51, Labor): Optionen → Labor → „DJ Sunny statt Equalizer“ einschalten, Musik im Player starten. Läuft das Video im Player-Kopf und auf der Startseite, wechseln die zwei Clips, pulsiert es zum Bass und steht es bei Pause still? Wie wirkt das Cover davor?
 - Eigen-Regler einklappen (1.50): Lässt sich die Regler-Leiste im Player über „Regler ▴/▾“ ein- und ausklappen, und merkt sich die App den Zustand?
 - Dockbar-Reihenfolge (1.49): Links Zentrale, Mitte Playleiste, rechts Editor-Bereiche (DAW) bzw. Klang (Player) – passt das so, und startet die Leiste überall auf der Playleiste? Auch auf der Startseite prüfen.
 - Schlaf-Timer (1.48): Mond oben rechts im Player – klappt „15 Minuten“ und „Nach diesem Titel“, wird die Musik zum Schluss sanft leiser, und hält sie auch bei gesperrtem Bildschirm an? Passt die Position des Mondes?
@@ -51,7 +52,6 @@
 ### Ideen
 - Playlists speichern und eigene Klangprofile teilen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)
-- Sunny-Animation als Alternative zum Equalizer auf Start- und Player-Seite (Video-Schleife, evtl. zum Takt)
 - Crossfade zwischen Titeln im Player (als Labor-Idee)
 - Marker und Wellenform-Seekbar
 - Freier Equalizer mit einstellbaren Bändern

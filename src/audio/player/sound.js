@@ -94,7 +94,7 @@
     let X = null; try { X = V.ext ? V.ext() : (E.ok ? { an: E.an, buf: E.buf, sr: E.ctx.sampleRate } : null); } catch (_) { X = null; }
     const tmp = V.tmp; if (live && X) { X.an.getByteFrequencyData(X.buf); bands(n, tmp, X); } else for (let i = 0; i < n; i++) tmp[i] = 0;
     let en = 0; for (let i = 0; i < n; i++) { const t = tmp[i], o = V.vals[i]; V.vals[i] = t > o ? o + (t - o) * 0.7 : o * (live ? 0.86 : 0.8); en += V.vals[i]; if (V.vals[i] > V.peaks[i]) V.peaks[i] = V.vals[i]; else V.peaks[i] = Math.max(0, V.peaks[i] - 0.012); }
-    V.hot = en / n > 0.006; const vals = V.vals, base = H - 8, top = 6, ah = base - top, gap = W / n;
+    V.hot = en / n > 0.006; if (V.fr) { try { V.fr({ c: V.c, live: live, hot: V.hot, bass: (V.vals[0] + V.vals[1] + V.vals[2]) / 3, lvl: en / n }); } catch (_) {} } const vals = V.vals, base = H - 8, top = 6, ah = base - top, gap = W / n;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const grad = (y0, y1) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, mixc(C, 1, 1)); q.addColorStop(1, mixc(C, 0, 1)); return q; };
     const shadow = (t, a, bl) => { if (!glow) return; g.shadowColor = mixc(C, t, a); g.shadowBlur = bl; };
@@ -144,6 +144,8 @@
   window.PlSound = {
     PRESETS, BAND_NAMES, FREQS, MAXDB, byId, ensure, resume, wake, attach, paint, coverData,
     bind(au) { E.au = au; },
+    /* Zusatz-Anzeige (z. B. DJ Sunny): fn({c, live, hot, bass, lvl}) bei jedem Bild der Anzeige; null = aus */
+    onFrame(fn) { V.fr = typeof fn === 'function' ? fn : null; paint(); },
     /* Ausblenden (Schlaf-Timer): 1 = volle Lautstärke, 0 = still; wirkt vor der Anzeige, auch wenn der Graph erst später entsteht */
     fade(v) { E.fadeV = clamp(+v || 0, 0, 1); if (E.ok) { try { E.fade.gain.setTargetAtTime(E.fadeV, E.ctx.currentTime, 0.12); } catch (_) {} } return E.fadeV; }, fadeNow: () => E.fadeV,
     gainsFor(id, custom) { const p = byId(id); return id === 'custom' ? (custom || [0, 0, 0, 0, 0]).slice(0, 5) : p.g.slice(); },

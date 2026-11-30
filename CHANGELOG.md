@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.51 · 2026-11-30 · Labor: DJ Sunny statt Equalizer
+- Neu im **Labor (Beta)**: **„DJ Sunny statt Equalizer“** – wo sonst der Equalizer läuft (Player-Kopf und Startseite), tanzt DJ Sunny als **stumme Video-Schleife**. Zwei Clips (10 und 20 Sekunden) wechseln sich mit weicher Überblendung ab, und sie **pulsieren leicht mit dem Bass**.
+- Die Videos laufen **nur, solange Musik spielt**, und halten bei Pause oder im Hintergrund an. Fehlen sie, zeigt die App wieder den Equalizer.
+- Wichtig: Die Videos stecken in der App – dafür braucht es **diese neue App-Version (APK)**, ein Live-Update reicht nicht.
+- Besser: Das Handbuch beschreibt die neue Labor-Idee.
+
 ## 1.50 · 2026-11-30 · Eigen-Regler zum Einklappen
 - Neu: Im Player lassen sich die **fünf Eigen-Regler einklappen** – der Knopf **„Regler ▴/▾“** oben in der Klang-Karte. Eingeklappt bleibt die Karte klein, die eingestellten Werte bleiben erhalten, und die App merkt sich, ob die Regler offen oder zu sind.
 - Besser: Das Handbuch beschreibt den neuen Knopf „Regler“.
