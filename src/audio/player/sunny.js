@@ -5,15 +5,14 @@
    Aus = genau wie ohne Labor (Equalizer). Videos: assets/sunny-a.mp4 (10 s), assets/sunny-b.mp4 (20 s) – ohne Ton. */
 (function () {
   'use strict';
-  const FILES = ['assets/sunny-a.mp4', 'assets/sunny-b.mp4'], XF = 0.6;   /* Überblendung in Sekunden */
-  const st = { on: false, host: null, v: [null, null], cur: 0, nxt: 1, failed: 0, bass: 0, tick: null, loaded: false, btn: null, fs: null, fsTick: null };
+  const FILES = ['assets/sunny-a.mp4', 'assets/sunny-b.mp4'], XF = 0.6, BASE_BPM = 120;   /* Überblendung in Sekunden; die Videos tanzen etwa wie zu 120 BPM */
+  const st = { on: false, host: null, v: [null, null], cur: 0, nxt: 1, failed: 0, bass: 0, tick: null, loaded: false, btn: null, fs: null, fsTick: null, xf: false, rate: 1, avg: 0, hi: 0, lo: 0, armed: false, prevB: 0, lastBeat: 0, ivs: [], bpm: 0, rt: 0, lastRate: 1 };
   const fire = () => { try { document.dispatchEvent(new CustomEvent('sunshine-sunny', { detail: { on: st.on && st.failed !== 3 } })); } catch (_) {} };
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const mk = i => {
     const v = document.createElement('video'); v.className = 'sunny-vid'; v.muted = true; v.defaultMuted = true; v.loop = false; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
     v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true; v.src = FILES[i]; v.dataset.i = i;
     v.addEventListener('error', () => { st.failed |= (1 << i); if (st.failed === 3) giveUp(); }, { once: true });
-    v.addEventListener('ended', () => { v.currentTime = 0; });
     return v;
   };
   function giveUp() { /* Videos fehlen (z. B. Live-Oberfläche auf älterer APK) → zurück zum Equalizer */
@@ -33,25 +32,54 @@
   }
   const play = v => { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {} };
   function pauseAll() { st.v.forEach(v => { if (v) { try { v.pause(); } catch (_) {} } }); }
+  const ready = v => !!v && v.readyState >= 3 && !v.seeking;
+  const rewind = v => { try { if (v.currentTime > 0.05 || v.seeking) v.currentTime = 0; } catch (_) {} };
+  /* Tempo aus dem Bass: Einsätze (Anstieg über der gleitenden Schwelle) → Abstände → Median, auf 75–170 gefaltet */
+  function beat(b, now) {
+    /* Schwellenwert-Schalter auf dem normierten Bass: Hoch/Tief wandern langsam mit, ein Einsatz = von „tief“ (< 0,4) nach „hoch“ (> 0,7) */
+    st.hi = Math.max(b, st.hi * 0.992); st.lo = Math.min(b, st.lo + (st.hi - st.lo) * 0.006);
+    const n = (b - st.lo) / (st.hi - st.lo + 0.03);
+    if (st.hi > 0.1) {
+      if (n < 0.4) st.armed = true;
+      else if (n > 0.7 && st.armed && now - st.lastBeat > 280) {
+        st.armed = false; if (st.lastBeat && now - st.lastBeat < 1500) { st.ivs.push(now - st.lastBeat); if (st.ivs.length > 14) st.ivs.shift(); } st.lastBeat = now;
+      }
+    }
+    st.prevB = b;
+    if (st.lastBeat && now - st.lastBeat > 3000) { st.ivs.length = 0; st.bpm = 0; }
+    if (st.ivs.length >= 6) {
+      const q = st.ivs.slice().sort((x, y) => x - y), med = q[q.length >> 1]; let bpm = 60000 / med; while (bpm < 75) bpm *= 2; while (bpm > 170) bpm /= 2; st.bpm = Math.round(bpm);
+    }
+    const target = st.bpm ? Math.min(1.3, Math.max(0.8, st.bpm / BASE_BPM)) : 1;
+    st.rate += (target - st.rate) * 0.03; const q2 = Math.round(st.rate * 50) / 50;   /* in 0,02er-Schritten, damit das Video nicht ständig umgestellt wird */
+    if (Math.abs(q2 - st.lastRate) >= 0.02) { st.lastRate = q2; st.v.forEach(v => { if (v) { try { v.playbackRate = q2; } catch (_) {} } }); }
+  }
+  function swap(A, B) {   /* B übernimmt; A wird erst später (unsichtbar) zurückgespult, damit nichts ruckelt */
+    try { A.pause(); } catch (_) {} st.cur = st.nxt; st.nxt = 1 - st.cur; st.xf = false; setTimeout(() => { if (A !== st.v[st.cur] && A.paused) rewind(A); }, 1500);
+  }
   function frame(f) {
     if (!st.on || !f.c) return; const host = st.fs ? st.fs.stage : f.c.parentElement; if (!host) return; ensure(host);
     const A = st.v[st.cur], B = st.v[st.nxt]; if (!A || !B) return; if (st.failed & (1 << st.cur)) { st.cur = st.nxt; st.nxt = 1 - st.cur; return; }
     const run = f.live && !reduced() && !document.hidden;
     host.classList.add('sunny-on');
     if (run) {
-      if (A.paused) { A.classList.add('on'); play(A); }
-      /* gegen Ende des Clips den anderen einblenden, dann tauschen */
-      const d = A.duration; if (isFinite(d) && d > 0 && A.currentTime > d - XF && !(st.failed & (1 << st.nxt))) {
-        if (B.paused) { try { B.currentTime = 0; } catch (_) {} B.classList.add('on'); play(B); }
-        A.classList.remove('on');
-        if (A.currentTime >= d - 0.05 || A.ended) { try { A.pause(); A.currentTime = 0; } catch (_) {} const t = st.cur; st.cur = st.nxt; st.nxt = t; }
+      if (A.paused && !A.ended) { A.classList.add('on'); play(A); }
+      const d = A.duration, okB = !(st.failed & (1 << st.nxt));
+      if (isFinite(d) && d > 0) {
+        const left = (d - A.currentTime) / Math.max(0.25, A.playbackRate || 1);
+        if (okB && !st.xf && left < 6 && !ready(B)) rewind(B);                          /* B rechtzeitig vorbereiten (zurückgespult, Bild bereit) */
+        if (okB && !st.xf && left <= XF && ready(B) && B.paused) { B.playbackRate = st.lastRate; B.classList.add('on'); play(B); A.classList.remove('on'); st.xf = true; }
+        if (st.xf && (A.ended || left <= 0.04)) swap(A, B);
+        else if (A.ended) {                                                                /* B war nicht bereit: A einfach neu starten statt zu hängen */
+          if (okB && ready(B)) { B.playbackRate = st.lastRate; B.classList.add('on'); play(B); A.classList.remove('on'); swap(A, B); } else { rewind(A); play(A); }
+        }
       }
-      /* Bass-Puls: kleine Größen- und Helligkeitsbewegung */
+      /* Bass-Puls (nur Größe – Filter/Helligkeit wären auf dem Handy zu teuer) und Tempo */
       st.bass += (f.bass - st.bass) * 0.5; const b = Math.min(1, st.bass * 1.4);
-      host.style.setProperty('--sunny-s', (1 + b * 0.045).toFixed(4)); host.style.setProperty('--sunny-b', (1 + b * 0.28).toFixed(3));
+      host.style.setProperty('--sunny-s', (1 + b * 0.045).toFixed(4)); beat(f.bass, performance.now());
     } else if (!f.hot) {
       if (!A.classList.contains('on') && !B.classList.contains('on')) A.classList.add('on');   /* Standbild des Videos, solange keine Musik läuft */
-      pauseAll(); st.bass = 0; host.style.setProperty('--sunny-s', '1'); host.style.setProperty('--sunny-b', '1');
+      pauseAll(); st.bass = 0; host.style.setProperty('--sunny-s', '1');
       if (reduced()) { const a = st.v[st.cur]; if (a) a.classList.add('on'); }
     }
   }
@@ -112,7 +140,7 @@
     } else {
       closeFS();
       try { PlSound.onFrame(null); } catch (_) {}
-      pauseAll(); if (st.host) { st.host.classList.remove('sunny-on'); st.host.style.removeProperty('--sunny-s'); st.host.style.removeProperty('--sunny-b'); }
+      pauseAll(); if (st.host) { st.host.classList.remove('sunny-on'); st.host.style.removeProperty('--sunny-s'); }
       st.v.forEach(v => { if (v) v.classList.remove('on'); });
       if (st.tick) { SunTick.stop(st.tick); st.tick = null; }
       if (st.btn) { st.btn.remove(); st.btn = null; } if (st.host) st.host.classList.remove('sunny-host');
@@ -123,5 +151,5 @@
   Labor.register({ id: 'sunny-dj', title: 'DJ Sunny statt Equalizer', status: 'beta', needs: 'apk',
     desc: 'Wo sonst der Equalizer läuft (Player und Startseite), tanzt DJ Sunny als Video-Schleife – nur während Musik spielt, mit leichtem Puls zum Bass. Braucht die neue App-Version (die Videos stecken in der App).',
     onChange: enable });
-  window.SunnyDJ = { active: () => st.on && st.failed !== 3, fullscreen: openFS, closeFullscreen: closeFS, state: () => ({ on: st.on, host: st.host && (st.host.id || st.host.className), cur: st.cur, failed: st.failed, playing: st.v.map(v => !!v && !v.paused), shown: st.v.map(v => !!v && v.classList.contains('on')), fs: !!st.fs }), _frame: frame };
+  window.SunnyDJ = { active: () => st.on && st.failed !== 3, fullscreen: openFS, closeFullscreen: closeFS, state: () => ({ on: st.on, host: st.host && (st.host.id || st.host.className), cur: st.cur, failed: st.failed, playing: st.v.map(v => !!v && !v.paused), shown: st.v.map(v => !!v && v.classList.contains('on')), fs: !!st.fs, bpm: st.bpm, rate: st.lastRate, xf: st.xf, ivs: st.ivs.slice() }), _frame: frame };
 })();

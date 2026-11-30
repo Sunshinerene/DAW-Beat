@@ -8,7 +8,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 const wav=(sec,hz)=>{const sr=8000,n=Math.round(sr*sec),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(9000*Math.sin(2*Math.PI*hz*i/sr)),44+i*2);return b};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.51"}')}}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.53"}')}}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
 await pg.goto(`http://127.0.0.1:${port}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1200);
@@ -24,12 +24,15 @@ await ev(()=>Labor.set('sunny-dj',true));await pg.waitForTimeout(1800);
 let s=await ev(()=>SunnyDJ.state());
 T('Ein: zwei Videos im Anzeigefeld des Players, Equalizer-Leinwand unsichtbar',s.on&&await ev(()=>{const h=document.getElementById('pl-vizbox');return h.classList.contains('sunny-on')&&h.querySelectorAll('video.sunny-vid').length===2&&getComputedStyle(document.getElementById('pl-viz')).opacity==='0'}),s);
 T('Während Musik läuft spielt das erste Video, ist sichtbar und stumm',s.playing[0]===true&&s.shown[0]===true&&await ev(()=>[...document.querySelectorAll('.sunny-vid')].every(v=>v.muted)),s);
-T('Bass-Puls: Größe/Helligkeit werden gesetzt',await ev(()=>{const h=document.getElementById('pl-vizbox');return /^[0-9.]+$/.test(h.style.getPropertyValue('--sunny-s'))&&/^[0-9.]+$/.test(h.style.getPropertyValue('--sunny-b'))}));
+T('Bass-Puls: Größe wird gesetzt',await ev(()=>{const h=document.getElementById('pl-vizbox');return /^[0-9.]+$/.test(h.style.getPropertyValue('--sunny-s'))}));
 await pg.screenshot({path:path.join(WORK,'_shots','sunny_player.png')}).catch(()=>{});
 const t0=await ev(()=>document.querySelector('.sunny-vid[data-i="0"]').currentTime);await pg.waitForTimeout(1200);
 T('Video läuft wirklich (Zeit rückt vor)',(await ev(()=>document.querySelector('.sunny-vid[data-i="0"]').currentTime))>t0+0.5);
 /* Überblendung: kurz vor Ende des ersten Clips springen */
-await ev(()=>{const v=document.querySelector('.sunny-vid[data-i="0"]');v.currentTime=Math.max(0,v.duration-0.8)});await pg.waitForTimeout(2200);
+await ev(()=>{const v=document.querySelector('.sunny-vid[data-i="0"]');v.currentTime=Math.max(0,v.duration-0.8)});await pg.waitForTimeout(300);
+await ev(()=>{window.__sk=0;window.__n=0;window.__iv=setInterval(()=>{window.__n++;document.querySelectorAll('.sunny-vid').forEach(v=>{if(!v.paused&&(v.seeking||v.readyState<3))window.__sk++})},40)});await pg.waitForTimeout(2000);
+const sk=await ev(()=>{clearInterval(window.__iv);return [window.__sk,window.__n]});
+T('Wechsel ohne Hänger: kein laufendes Video sucht oder wartet auf Daten',sk[0]===0&&sk[1]>30,sk);
 s=await ev(()=>SunnyDJ.state());
 T('Ende des ersten Clips: zweites Video übernimmt (abwechselnd)',s.cur===1&&s.playing[1]===true&&s.shown[1]===true&&s.shown[0]===false,s);
 await ev(()=>Player.pause());await pg.waitForTimeout(2500);

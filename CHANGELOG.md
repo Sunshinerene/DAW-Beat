@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.53 · 2026-11-30 · DJ Sunny ohne Ruckeln, im Takt der Musik
+- Besser: **DJ Sunny ruckelt beim Wechsel der Clips nicht mehr** – der nächste Clip wird vorher bereitgestellt und weich eingeblendet, der alte erst später unsichtbar zurückgesetzt. Der Helligkeits-Puls ist weg (er kostete am Handy zu viel), geblieben ist das leichte Pulsieren in der Größe.
+- Neu: **Sunny folgt dem Tempo** – die App erkennt die Schläge (BPM) im Bass des laufenden Titels. Schnellere Lieder lassen das Video schneller laufen, langsamere langsamer (etwa 0,8- bis 1,3-fach, Grundtempo wie bei 120 BPM). Nach einem Titelwechsel dauert es einige Sekunden, bis das Tempo passt.
+- Besser: Die Testliste in der Vorschau ist von 30 Punkten auf 9 Gruppen gekürzt, die Entwicklerbeschreibung (README) zeigt die aktuelle Dockbar-Reihenfolge.
+
 ## 1.52 · 2026-11-30 · DJ Sunny: kleines Cover, größeres Video, Vollbild
 - Neu: Läuft **DJ Sunny**, rückt das **Cover klein nach oben rechts** – im Player und auf der Startseite, hoch und quer. Das Video hat jetzt im Player-Kopf das volle **16:9-Format**; im **Querformat** wird der Kopf höher.
 - Neu: **Vollbild** – der Knopf unten rechts am Video öffnet Sunny groß, mit **Titel, Künstler, Cover, Fortschritt und Bedienung** (Zurück, Pause, Weiter). Im Querformat füllt das Video den ganzen Bildschirm, die Bedienung liegt darüber; ein Tipp auf das Bild blendet sie aus und wieder ein. Schließen mit dem **X** oder der Android-Zurück-Taste.

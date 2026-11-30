@@ -15,7 +15,7 @@ Dieser Ordner ist die **Quelle** der App. Das Ergebnis des Baus ist eine einzige
 `dist/index_ueberarbeitet.html` – sie wird als `www/index.html` ins Android-Repo gelegt (Live-Update und APK-Bau
 bleiben unverändert, siehe `ANLEITUNG.md` im Android-Zusatzpaket).
 
-Stand: Version 1.52 (DJ Sunny: kleines Cover, Vollbild). Davor 1.51 (Labor: DJ Sunny statt Equalizer) Davor 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
+Stand: Version 1.53 (DJ Sunny ruckelfrei, folgt dem Tempo; Doku aufgeräumt). Davor 1.52 (kleines Cover, Vollbild), 1.51 (Labor: DJ Sunny), 1.50 (Eigen-Regler einklappbar, Beta-Kanal), 1.49 (Dockbar-Reihenfolge). Der Bau aus Stufe 1 war Byte für Byte gleich 1.30; ab 1.31 sind die gemeinsamen Bausteine (unten) eingebaut, ab 1.32 laufen Takt und Beobachter zentral und die App ruht im Leerlauf.
 
 ## Bauen und testen
 
@@ -45,7 +45,7 @@ echten GitHub-Actions-Lauf sind sie nicht gelaufen.
 | `android/` | `patch-android.cjs` und `sw.js` als Referenzkopie. **Maßgeblich ist die Kopie im Android-Repo (`scripts/patch-android.cjs`)**; bei Änderung beides angleichen |
 | `patches/` | Bau-Skripte (siehe unten) |
 
-Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (71 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
+Außerhalb von `src/`: `assets/` (Logo, Icon, Intro, `vendor/jszip`), `tests/` (72 Testdateien + `fixtures/`), `tools/` (Prüfskripte, Spessa-Bau-Kit),
 `CHANGELOG.md` (oberster Abschnitt = „Was ist neu“ in der App, die Version der App wird daraus gelesen), `VORSCHAU.md`, `feedback_to.txt`.
 
 ## Gemeinsame Bausteine (`src/kern/bausteine.js`, lädt vor allen anderen Modulen)
@@ -122,9 +122,9 @@ Alle Rundungen in Stilen laufen über Faktoren aus `src/layout/ui2/ui2.css`: `--
 - `SunPerf` (`bausteine.js`): Leistungs-Wächter. Module melden Aufwendiges mit `SunPerf.heavy(fn)` und lesen `SunPerf.level()` (0 voll, 1 sparsam, 2 minimal); Auswahl in Optionen → Effekte → „Leistung“, Speicher `sunshine.perf`, Zustand als `html[data-perf]`.
 - Player-Liste: `paintList()` baut nur neu, wenn sich die Titelfolge ändert, sonst werden die vorhandenen Zeilen angepasst; das Einlesen pausiert kurz nach Berührungen.
 
-### Zentrale und Startansicht (ab 1.40)
+### Zentrale und Startansicht (ab 1.40; Seitenreihenfolge seit 1.49)
 - `src/layout/dock/zentrale.js/.css`: `Zentrale.pane(ansicht)` baut die Seite mit sechs Tasten (Startseite, DAW, Player, Feedback, Optionen, Anleitung), `Zentrale.go('home'|'daw'|'player')` wechselt die Ansicht (schließt die alte, öffnet die neue), `Zentrale.strip(host, …)` ist die wischbare Seiten-Leiste (Player-Dock nutzt eigene Markup-Variante `.pl-dk-*`, die Startseite `.zt-scroll`). `html.zt-on` blendet die alten Knöpfe aus (Player/Startseite), `html.tp-dock` die Menüpunkte im ☰-Menü – die Elemente bleiben im Dokument.
-- DAW-Leiste (`tpdock.js`): vier Seiten `tp · tabs · pl · zt`. Player-Dock: `pl-dkp-ctl · snd · daw · zt`. Startseiten-Dock (`homedock.js`): `play` (nur wenn etwas läuft) · `snd` · `pl`/`daw` (die andere Seite) · `zt`; `HmDock.state()` liefert `visible` (Playbar da), `dock`, `pane`, `panes`; `HmDock.goPane(id)`.
+- Dockbars (Reihenfolge seit 1.49, links→rechts Zentrale · Playleiste · Zusatzleiste): DAW-Leiste (`tpdock.js`) `PANES=['zt','tp','tabs']` (Start auf `tp`); Player-Dock `pl-dkp-zt · ctl · snd` (öffnet auf `ctl`); Startseiten-Dock (`homedock.js`) `zt · play · snd · pl`/`daw` (die andere Seite; ohne laufende Musik nur `zt · snd`); `HmDock.state()` liefert `visible` (Playbar da), `dock`, `pane`, `panes`; `HmDock.goPane(id)`. Frühere Fassungen (1.40: vier Seiten `tp·tabs·pl·zt`) sind überholt.
 - Startansicht: `localStorage 'sunshine.start'` = `home` | `daw` | `player`; der alte Schlüssel `sunshine.home` (`on`/`off`) wird mitgeschrieben und gilt, solange `sunshine.start` fehlt. API `Home.startView()` / `Home.setStartView(v)`. Beim Start mit „Player“ verdeckt `html.pl-pending` die DAW, bis der Player offen ist.
 
 ### Dockbars einheitlich, Rand-Seiten, Player-Kopfzeile (ab 1.41)
@@ -140,5 +140,8 @@ Alle Rundungen in Stilen laufen über Faktoren aus `src/layout/ui2/ui2.css`: `--
 - 1.47: Anleitung auf Stand. `help.js`: neue Rundgang-Schritte `cover`, `schnell`, `player`; neue Kapitel `zentrale`, `labor`; Mini-Rundgänge `zentrale`, `player`, `cover`, `labor`. Wer ein Feature baut, ergänzt Kapitel und Schritt gleich mit; `anleitung_aktuell_test.cjs` prüft Pflichtbegriffe, veraltete Aussagen und die „Optionen → …“-Pfade.
 - 1.48: Schlaf-Timer im Player (`player.js`: `sleepSet`, Mond-Knopf `data-pl=sleep`, Ausblenden über neuen Regler `PlSound.fade` vor der Anzeige, „Nach diesem Titel“ fängt `ended` ab); Kopfzeilen-Knopf `#btn-export-wav` heißt „Export" und öffnet `ExportUI.open('master')` (direkter WAV-Weg bleibt über `__exportMix`). Neuer Test `schlaf_test.cjs`. Kopfleiste: neue Icons `fileDown` (📂 Laden), `folders` (🗂️ Projekte), `upload` (📤 Export); Export-Knopf schmal (`themes.css`).
 - 1.49: Dockbar-Seitenreihenfolge links→rechts: Zentrale · Playleiste · Zusatzleiste. `tpdock.js`: `PANES=['zt','tp','tabs']`; `player.js`: `dkIds` Zentrale·Steuerung·Klang, `open()` springt auf die Steuerung; `homedock.js`: `setPanes` mit Zentrale zuerst. Tests (tpdock, layout3, zentrale) auf die neue Reihenfolge angepasst.
+- 1.50: Eigen-Regler einklappbar (`player.js`: `S.bandsOpen`, Knopf `data-pl=bandtgl`, in `paintSound`). Test: `eigen_regler_test.cjs`.
+- 1.51/1.52: Labor-Idee `sunny-dj` (`src/audio/player/sunny.js/.css`, Videos `assets/sunny-a.mp4`/`sunny-b.mp4`, ohne Ton, zusammen etwa 3 MB – brauchen eine neue APK). `PlSound.onFrame(fn)` meldet jedes Bild der Anzeige (`{c, live, hot, bass, lvl}`); Sunny legt zwei `<video>` in das Eltern-Element der Anzeige-Leinwand (Player-Kopf `#pl-vizbox`, Startseiten-Bühne `#hm-stage`) und blendet die Leinwand aus. Player: `root.pl-sunny` (Kopf 16:9, Cover klein oben rechts, `sunnyMode()` in `fitCover`); Ereignis `sunshine-sunny`. Vollbild `#sunny-fs` (in `back.js` als Überlagerung eingetragen, Ebene `--z-over-player`). Tests: `sunny_test.cjs`.
+- 1.53: Sunny ohne Ruckeln (zweites Video wird vor dem Wechsel zurückgespult und bereitgestellt, altes erst später unsichtbar zurückgesetzt; keine Filter), Tempo (BPM) aus dem Bass erkannt (Schwellenwert-Schalter auf normiertem Bass → Abstände → Median, auf 75–170 gefaltet) steuert `playbackRate` (BPM/120, 0,8–1,3). Test: `sunny_bpm_test.cjs`. Dazu Aufräumen der Doku (Dockbar-Beschreibung, gekürzte Testliste).
 
 _Build-Test mit eingetragenen Secrets (30.11.)._
