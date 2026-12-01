@@ -1,29 +1,80 @@
-/* ===== Sunshine@R · DJ-light (Labor-Idee „dj-light“) – zwei Decks, Überblendregler, Tempo (±8 %), BPM und Sync =====
+/* ===== Sunshine@R · DJ-light (Labor-Idee „dj-light“) – zwei Decks, Überblendregler, Tempo (±8 %), BPM, Sync, Nudge, Marker und Automix =====
    Im Player erscheint neben „Anzeige“ der Knopf „DJ“. Er öffnet einen Vollbild-Bildschirm mit Deck A und Deck B: je einen Titel aus der Player-Liste laden,
    starten, pausieren, zum Anfang springen, in der Wellenform spulen. Der Überblendregler wechselt gleichleistig von A nach B.
    Beide Decks laufen über den Klang-Graph des Players (Equalizer + Schutz-Limiter wirken auf den ganzen Mix).
    Tempo-Schieber ±8 % (Tonhöhe bleibt), BPM-Anzeige je Deck (aus einem Ausschnitt geschätzt) und Sync (gleicht nur das Tempo an, nicht den Takt-Anfang).
+   Nudge: die Tasten „−/+“ halten = kurz etwas langsamer/schneller (zum Anlegen auf den Schlag). Marker: dieselben Flaggen wie in der Wellenform-Leiste des Players (gleicher Speicher),
+   hier als Sprungpunkte (setzen, vorige/nächste Marke). Automix: ist es an, blendet ein Deck kurz vor dem Ende selbst zum anderen über (Tempo wird – wenn möglich – angeglichen) und lädt den nächsten Titel der Player-Liste.
    Schließen pausiert beide Decks (die geladenen Titel bleiben). Aus = genau wie ohne Labor (kein Knopf). */
 (function () {
   'use strict';
-  const st = { on: false, root: null, d: [null, null], fade: 0, tick: null, pick: null };
+  const AXS = 8, ND = 0.04, st = { on: false, root: null, d: [null, null], fade: 0, tick: null, pick: null, auto: false, ax: null, axT: null, axSec: AXS };
   const esc = SunUtil.esc, say = SunUtil.say;
   const P = () => window.Player || null, S = () => window.PlSound || null;
   const fmt = s => isFinite(s) && s >= 0 ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '–:––';
-  const mkDeck = () => ({ el: new Audio(), url: null, id: null, title: '', sub: '', dur: NaN, peaks: null, pv: 1, bpm: 0, bpmBusy: false, tempo: 0, loading: false, sig: '', drag: false, att: false });
+  const mkDeck = () => ({ el: new Audio(), url: null, id: null, title: '', sub: '', dur: NaN, peaks: null, pv: 1, bpm: 0, bpmBusy: false, tempo: 0, nudge: 0, key: null, mk: '', loading: false, sig: '', drag: false, att: false });
+  const SV = (b, w) => '<svg viewBox="0 0 24 24" width="' + (w || 18) + '" height="' + (w || 18) + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
+  const CH = dir => SV(dir < 0 ? '<path d="M12 6l-6 6 6 6"/><path d="M19 6l-6 6 6 6"/>' : '<path d="M12 6l6 6-6 6"/><path d="M5 6l6 6-6 6"/>');
+  const FLG = dir => dir ? SV(dir < 0 ? '<path d="M15 6l-6 6 6 6"/>' : '<path d="M9 6l6 6-6 6"/>', 16) : SV('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', 16);
   const gains = x => [Math.cos(x * Math.PI / 2), Math.sin(x * Math.PI / 2)];   /* gleichleistig: in der Mitte je ≈ 0,71 (−3 dB) */
 
   const rateOf = d => 1 + d.tempo / 1000;
-  function applyTempo(d) { const r = rateOf(d); try { d.el.defaultPlaybackRate = r; d.el.playbackRate = r; d.el.preservesPitch = true; d.el.webkitPreservesPitch = true; } catch (_) {} }
+  function applyTempo(d) { const r = rateOf(d) * (1 + ND * (d.nudge || 0)); try { d.el.defaultPlaybackRate = r; d.el.playbackRate = r; d.el.preservesPitch = true; d.el.webkitPreservesPitch = true; } catch (_) {} }
   const pct = t => (t > 0 ? '+' : t < 0 ? '−' : '±') + (Math.abs(t) / 10).toFixed(1).replace('.', ',') + ' %';
   function setTempo(i, t) { const d = st.d[i]; if (!d) return; d.tempo = Math.max(-80, Math.min(80, Math.round(t))); applyTempo(d); paint(); }
-  function sync(i) {   /* Tempo dieses Decks an das andere angleichen (Oktavfehler der Erkennung werden abgefangen); der Takt-Anfang wird nicht verschoben */
-    const d = st.d[i], o = st.d[1 - i]; if (!d || !o) return;
-    if (!d.id || !o.id) { say('Sync: erst auf beiden Decks einen Titel laden.', 'warn'); return; }
-    if (!d.bpm || !o.bpm) { say(d.bpmBusy || o.bpmBusy ? 'Sync: die BPM werden noch erkannt …' : 'Sync: bei einem der Titel wurde kein klarer Takt erkannt.', 'warn'); return; }
+  function sync(i, quiet) {   /* Tempo dieses Decks an das andere angleichen (Oktavfehler der Erkennung werden abgefangen); der Takt-Anfang wird nicht verschoben */
+    const d = st.d[i], o = st.d[1 - i], say = quiet ? () => {} : SunUtil.say; if (!d || !o) return false;
+    if (!d.id || !o.id) { say('Sync: erst auf beiden Decks einen Titel laden.', 'warn'); return false; }
+    if (!d.bpm || !o.bpm) { say(d.bpmBusy || o.bpmBusy ? 'Sync: die BPM werden noch erkannt …' : 'Sync: bei einem der Titel wurde kein klarer Takt erkannt.', 'warn'); return false; }
     const target = o.bpm * rateOf(o), c = [d.bpm, d.bpm * 2, d.bpm / 2].reduce((a, v) => Math.abs(Math.log(target / v)) < Math.abs(Math.log(target / a)) ? v : a), r = target / c;
-    if (Math.abs(r - 1) > 0.0801) { say('Sync nicht möglich: der Unterschied ist größer als ±8 %.', 'warn'); return; }
-    setTempo(i, (r - 1) * 1000); say('Deck ' + 'AB'[i] + ' läuft jetzt mit ' + (d.bpm * rateOf(d)).toFixed(1) + ' BPM.');
+    if (Math.abs(r - 1) > 0.0801) { say('Sync nicht möglich: der Unterschied ist größer als ±8 %.', 'warn'); return false; }
+    setTempo(i, (r - 1) * 1000); say('Deck ' + 'AB'[i] + ' läuft jetzt mit ' + (d.bpm * rateOf(d)).toFixed(1) + ' BPM.'); return true;
+  }
+
+  /* ---------- Marker (Flaggen der Wellenform-Leiste) ---------- */
+  const marks = d => (d && d.key != null && window.WaveSeek ? WaveSeek.marksOf(d.key) : []);
+  function markSet(i) {
+    const d = st.d[i]; if (!d || !d.id || !(d.dur > 0) || !window.WaveSeek) return; const t = d.el.currentTime, r = WaveSeek.markAt(d.key, t);
+    if (r === 'added') say('Marker bei ' + fmt(t) + ' gesetzt (Deck ' + 'AB'[i] + ').'); else if (r === 'removed') say('Marker entfernt.'); else if (r === 'full') say('Mehr als ' + WaveSeek.MAXMK + ' Marker pro Titel gehen nicht.', 'warn');
+    d.sig = ''; paint();
+  }
+  function markJump(i, dir) {
+    const d = st.d[i]; if (!d || !d.id) return; const a = marks(d), t = d.el.currentTime; let to = null;
+    if (dir > 0) to = a.find(x => x > t + 0.4); else { for (let k = a.length - 1; k >= 0; k--) if (a[k] < t - 1.5) { to = a[k]; break; } if (to == null) to = 0; }
+    if (to == null) { say('Keine weitere Marke.'); return; }
+    try { d.el.currentTime = to; } catch (_) {} d.sig = ''; paint();
+  }
+
+  /* ---------- Automix ---------- */
+  function nextId(afterId) {
+    const pl = P(); if (!pl) return null; const L = pl.list().filter(t => !t.off && !t.bad), i = L.findIndex(t => t.id === afterId);
+    if (i < 0) return null; const used = st.d.map(d => d && d.id); const n = L.slice(i + 1).find(t => !used.includes(t.id)); return n ? n.id : null;
+  }
+  function axStop() { if (st.axT) { clearInterval(st.axT); st.axT = null; } st.ax = null; }
+  function axStart(i) {
+    const d = st.d[i], o = st.d[1 - i]; sync(1 - i, true); stopOthers(); try { S().resume(); } catch (_) {} applyFader(true);
+    o.el.play().catch(() => {}); st.ax = { from: i, to: 1 - i, t0: performance.now(), f0: st.fade }; if (st.axT) clearInterval(st.axT); st.axT = setInterval(axTick, 60); paint();
+  }
+  function axTick() {
+    const a = st.ax; if (!a) { axStop(); return; }
+    const p = Math.min(1, (performance.now() - a.t0) / (st.axSec * 1000)), tg = a.to === 1 ? 1000 : 0; st.fade = Math.round(a.f0 + (tg - a.f0) * p);
+    const f = st.root && st.root.querySelector('#dj-fader'); if (f) f.value = st.fade; applyFader(false); paint();
+    if (p >= 1) {
+      const from = st.d[a.from], to = st.d[a.to]; axStop();
+      try { from.el.pause(); from.el.currentTime = 0; } catch (_) {}
+      const nid = to && to.id != null ? nextId(to.id) : null; if (nid != null) loadDeck(a.from, nid);
+      paint();
+    }
+  }
+  function axCheck() {   /* alle 250 ms: nähert sich das laufende Deck dem Ende, das andere vorbereiten und überblenden */
+    if (!st.auto || st.ax || !st.root) return;
+    for (let i = 0; i < 2; i++) {
+      const d = st.d[i], o = st.d[1 - i]; if (!d || !o || !d.id || d.loading || d.el.paused || !(d.dur > 0)) continue;
+      if (i === 0 ? st.fade > 500 : st.fade < 500) continue;   /* der Regler steht beim anderen Deck: der Nutzer mischt selbst */
+      const left = (d.dur - d.el.currentTime) / Math.max(0.5, d.el.playbackRate);
+      if (!o.id && !o.loading && left <= 30 + st.axSec) { const nid = nextId(d.id); if (nid != null) loadDeck(1 - i, nid); }
+      if (o.id && !o.loading && o.el.paused && left <= st.axSec + 0.3 && left > 0.2) { axStart(i); return; }
+    }
   }
 
   /* ---------- Graph ---------- */
@@ -42,7 +93,7 @@
   async function loadDeck(i, id) {
     const d = st.d[i], pl = P(); if (!d || !pl) return; const t = pl.list().find(x => x.id === id); if (!t) return;
     if (!attach(d)) { say('DJ braucht die Klang-Funktion (Web Audio) – auf diesem Gerät nicht möglich.', 'warn'); return; }
-    d.loading = true; d.title = t.title; d.sub = t.sub || t.artist || ''; d.dur = NaN; d.peaks = null; d.pv = 1; d.bpm = 0; d.bpmBusy = false; d.sig = ''; try { d.el.pause(); } catch (_) {} paint();
+    d.loading = true; d.title = t.title; d.sub = t.sub || t.artist || ''; d.key = t.key; d.nudge = 0; d.dur = NaN; d.peaks = null; d.pv = 1; d.bpm = 0; d.bpmBusy = false; d.sig = ''; try { d.el.pause(); } catch (_) {} paint();
     const b = await pl.trackBlob(id);
     if (!b) { d.loading = false; d.title = ''; say('„' + t.title + '“ lässt sich nicht öffnen.', 'warn'); paint(); return; }
     if (d.url) { try { URL.revokeObjectURL(d.url); } catch (_) {} }
@@ -66,7 +117,7 @@
     paint();
   }
   const cue = i => { const d = st.d[i]; if (d && d.id) { try { d.el.currentTime = 0; } catch (_) {} paint(); } };
-  const pauseAll = () => st.d.forEach(d => { if (d) { try { d.el.pause(); } catch (_) {} } });
+  const pauseAll = () => { axStop(); st.d.forEach(d => { if (d) { try { d.el.pause(); } catch (_) {} } }); };
   function freeDeck(d) { if (!d) return; try { d.el.pause(); d.el.removeAttribute('src'); d.el.load(); } catch (_) {} if (d.url) { try { URL.revokeObjectURL(d.url); } catch (_) {} d.url = null; } }
 
   /* ---------- Titelwahl ---------- */
@@ -85,7 +136,7 @@
   function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); }
   function drawWave(i) {
     const d = st.d[i], sec = st.root.querySelector('.dj-deck[data-d="' + i + '"]'), w = sec.querySelector('.dj-wave'), cv = w.querySelector('canvas'), W = w.clientWidth, H = w.clientHeight; if (W < 20 || H < 8) return;
-    const prog = d.dur > 0 ? Math.min(1, d.el.currentTime / d.dur) : 0, sig = [Math.round(prog * 2000), W, H, d.peaks ? 1 : 0, Math.round((d.pv || 1) * 100), d.id, d.loading ? 1 : 0].join('|'); if (sig === d.sig) return; d.sig = sig;
+    const prog = d.dur > 0 ? Math.min(1, d.el.currentTime / d.dur) : 0, mk = d.dur > 0 ? marks(d) : [], sig = [Math.round(prog * 2000), W, H, d.peaks ? 1 : 0, Math.round((d.pv || 1) * 100), d.id, d.loading ? 1 : 0, mk.join(',')].join('|'); if (sig === d.sig) return; d.sig = sig;
     const dpr = Math.min(3, window.devicePixelRatio || 1); if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const bw = 3, step = 5, n = Math.max(8, Math.floor((W + 2) / step)), ac = i === 1 ? COL[1] : accent(), p = d.peaks, mid = H / 2;
@@ -97,6 +148,7 @@
       rr(g, x, mid - bh / 2, bw, bh, 1.5);
     }
     g.globalAlpha = 1;
+    mk.forEach(t => { const x = Math.max(1, Math.min(W - 1, t / d.dur * W)); g.fillStyle = '#ffd24a'; g.fillRect(x - 0.75, 0, 1.5, H); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 9, 4.5); g.lineTo(x, 9); g.closePath(); g.fill(); });   /* Marker: gelbe Flaggen */
     if (d.id) { const x = Math.max(4, Math.min(W - 4, prog * W)); g.fillStyle = '#fff'; g.fillRect(x - 1, 0, 2, H); g.beginPath(); g.arc(x, 4, 4, 0, 7); g.fill(); g.beginPath(); g.arc(x, H - 4, 4, 0, 7); g.fill(); }
   }
   function paint() {
@@ -114,6 +166,8 @@
       sec.querySelector('.dj-sy').disabled = !d.id;
       sec.classList.toggle('dj-live', playing); drawWave(i);
     });
+    const ch = st.root.querySelector('.dj-chip'); if (ch) { ch.setAttribute('aria-pressed', st.auto ? 'true' : 'false'); ch.classList.toggle('dj-on', st.auto); }
+    const ht = st.root.querySelector('.dj-hint'); if (ht) ht.textContent = st.ax ? 'Automix blendet über …' : st.auto ? 'Automix an – Übergang ' + st.axSec + ' s vor dem Ende.' : 'Beide Decks laufen über deinen Klang.';
     const g = gains(st.fade / 1000), mx = st.root.querySelector('.dj-mix');
     if (mx) { mx.querySelectorAll('[data-dj-lab]').forEach((e, i) => { e.style.opacity = String(0.35 + 0.65 * g[i]); }); const r = mx.querySelector('.dj-pct'); if (r) r.textContent = Math.round(g[0] * 100) + ' % · ' + Math.round(g[1] * 100) + ' %'; }
   }
@@ -123,7 +177,7 @@
     if (sh && !sh.querySelector('[data-pl-dj]')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pl-chip pl-vzb'; b.dataset.plDj = '1'; b.textContent = 'DJ'; b.setAttribute('aria-label', 'DJ-Bildschirm öffnen'); b.addEventListener('click', e => { e.stopPropagation(); open(); }); sh.appendChild(b); }
     if (!st.root) return;
     try { const pl = P(); if (pl && pl.state().playing && st.d.some(d => d && !d.el.paused)) pauseAll(); } catch (_) {}   /* der Player hat gestartet: die Decks machen Platz */
-    paint();
+    axCheck(); paint();
   }
 
   /* ---------- Bildschirm ---------- */
@@ -136,9 +190,10 @@
       '<div class="dj-wave"><canvas aria-hidden="true"></canvas><input type="range" class="dj-seek" min="0" max="1000" value="0" aria-label="Position Deck ' + 'AB'[i] + '"></div>' +
       '<div class="dj-times"><span class="dj-c">0:00</span><span class="dj-bpm" title="Schläge pro Minute (geschätzt, mit Tempo-Schieber)"><b class="dj-bv">–</b> BPM</span><span class="dj-dd">–:––</span></div>' +
       '<div class="dj-row2"><div class="dj-btns"><button type="button" class="dj-btn dj-ld" data-dj="load" data-d="' + i + '">Titel wählen</button><button type="button" class="dj-btn dj-ic" data-dj="cue" data-d="' + i + '" aria-label="Zum Anfang">' + pl.svg('prev', 22) + '</button><button type="button" class="dj-btn dj-pp" data-dj="pp" data-d="' + i + '"></button></div></div>' +
-      '<div class="dj-tp"><input type="range" class="dj-tr" min="-80" max="80" step="1" value="0" aria-label="Tempo Deck ' + 'AB'[i] + ': links langsamer, rechts schneller, Tonhöhe bleibt"><button type="button" class="dj-btn dj-tv" data-dj="t0" data-d="' + i + '" aria-label="Tempo auf null zurück">±0,0 %</button><button type="button" class="dj-btn dj-sy" data-dj="sync" data-d="' + i + '" aria-label="Tempo an das andere Deck angleichen">Sync</button></div></section>';
+      '<div class="dj-tp"><button type="button" class="dj-btn dj-nd" data-dj="nd" data-n="-1" data-d="' + i + '" aria-label="Nudge: halten = kurz langsamer">' + CH(-1) + '</button><input type="range" class="dj-tr" min="-80" max="80" step="1" value="0" aria-label="Tempo Deck ' + 'AB'[i] + ': links langsamer, rechts schneller, Tonhöhe bleibt"><button type="button" class="dj-btn dj-nd" data-dj="nd" data-n="1" data-d="' + i + '" aria-label="Nudge: halten = kurz schneller">' + CH(1) + '</button><button type="button" class="dj-btn dj-tv" data-dj="t0" data-d="' + i + '" aria-label="Tempo auf null zurück">±0,0 %</button><button type="button" class="dj-btn dj-sy" data-dj="sync" data-d="' + i + '" aria-label="Tempo an das andere Deck angleichen">Sync</button></div>' +
+      '<div class="dj-mk"><button type="button" class="dj-btn dj-mb" data-dj="mprev" data-d="' + i + '" aria-label="Zur vorigen Marke">' + FLG(-1) + '</button><button type="button" class="dj-btn dj-ms" data-dj="mset" data-d="' + i + '" aria-label="Marker an dieser Stelle setzen oder entfernen">' + FLG(0) + 'Marker</button><button type="button" class="dj-btn dj-mb" data-dj="mnext" data-d="' + i + '" aria-label="Zur nächsten Marke">' + FLG(1) + '</button></div></section>';
     const el = document.createElement('div'); el.id = 'dj-root'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'DJ');
-    el.innerHTML = '<div class="dj-h"><div class="dj-hh"><b>DJ</b><span class="dj-hint">Beide Decks laufen über deinen Klang.</span></div><button type="button" class="dj-x" data-dj="close" aria-label="DJ schließen">' + pl.svg('xx', 22) + '</button></div>' +
+    el.innerHTML = '<div class="dj-h"><div class="dj-hh"><b>DJ</b><span class="dj-hint">Beide Decks laufen über deinen Klang.</span></div><button type="button" class="dj-chip" data-dj="auto" aria-pressed="false" title="Automix: blendet kurz vor dem Ende selbst zum anderen Deck über und lädt den nächsten Titel">Automix</button><button type="button" class="dj-x" data-dj="close" aria-label="DJ schließen">' + pl.svg('xx', 22) + '</button></div>' +
       '<div class="dj-decks">' + deck(0) + deck(1) + '</div>' +
       '<div class="dj-mix"><div class="dj-mh"><b data-dj-lab>A</b><span class="dj-pct"></span><b data-dj-lab>B</b></div><div class="dj-fw"><input type="range" id="dj-fader" min="0" max="1000" value="' + st.fade + '" aria-label="Überblendregler: links Deck A, rechts Deck B"></div></div><div class="dj-pick" hidden></div>';
     document.body.appendChild(el); st.root = el;
@@ -146,32 +201,36 @@
       const pk = e.target.closest('[data-dj-pick]'); if (pk) { const i = st.pick; closePick(); if (i != null) loadDeck(i, +pk.dataset.djPick); return; }
       const b = e.target.closest('[data-dj]'); if (!b) { if (e.target.classList.contains('dj-pick')) closePick(); return; }
       const k = b.dataset.dj, i = +b.dataset.d;
-      if (k === 'close') close(); else if (k === 'load') showPick(i); else if (k === 'pp') toggle(i); else if (k === 'cue') cue(i); else if (k === 'sync') sync(i); else if (k === 't0') setTempo(i, 0); else if (k === 'pickx') closePick();
+      if (k === 'close') close(); else if (k === 'load') showPick(i); else if (k === 'pp') toggle(i); else if (k === 'cue') cue(i); else if (k === 'sync') sync(i); else if (k === 'mset') markSet(i); else if (k === 'mprev') markJump(i, -1); else if (k === 'mnext') markJump(i, 1); else if (k === 'auto') { st.auto = !st.auto; if (!st.auto) axStop(); paint(); say(st.auto ? 'Automix an: ' + st.axSec + ' s vor dem Ende wird zum anderen Deck übergeblendet.' : 'Automix aus.'); } else if (k === 't0') setTempo(i, 0); else if (k === 'pickx') closePick();
     });
     el.addEventListener('input', e => {
-      if (e.target.id === 'dj-fader') { st.fade = +e.target.value; applyFader(false); paint(); return; }
+      if (e.target.id === 'dj-fader') { if (st.ax) axStop(); st.fade = +e.target.value; applyFader(false); paint(); return; }
       const tr = e.target.closest && e.target.closest('.dj-tr'); if (tr) { const i = +tr.closest('.dj-deck').dataset.d, d = st.d[i]; d.tdrag = true; let v = +tr.value; if (Math.abs(v) < 4) { v = 0; tr.value = 0; } setTempo(i, v); return; }
       const sk = e.target.closest && e.target.closest('.dj-seek'); if (sk) { const d = st.d[+sk.closest('.dj-deck').dataset.d]; d.drag = true; }
     });
     el.addEventListener('change', e => { const tr = e.target.closest && e.target.closest('.dj-tr'); if (tr) { st.d[+tr.closest('.dj-deck').dataset.d].tdrag = false; paint(); return; } const sk = e.target.closest && e.target.closest('.dj-seek'); if (sk) { const d = st.d[+sk.closest('.dj-deck').dataset.d]; d.drag = false; if (d.dur > 0) { try { d.el.currentTime = d.dur * sk.value / 1000; } catch (_) {} } paint(); } });
+    const nd = (i, n) => { const d = st.d[i]; if (d && (d.nudge || 0) !== n) { d.nudge = n; applyTempo(d); } };
+    el.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('[data-dj="nd"]'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} nd(+b.dataset.d, +b.dataset.n); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, e => { const b = e.target.closest && e.target.closest('[data-dj="nd"]'); if (b) nd(+b.dataset.d, 0); }));
+    el.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.dj-nd')) e.preventDefault(); });
     document.addEventListener('keydown', onKey, true);
     st.d.forEach(d => { if (d.id) attach(d); }); applyFader(true); paint();
   }
   const onKey = e => { if (e.key === 'Escape' && st.root) { e.stopPropagation(); if (st.pick != null) closePick(); else close(); } };
   function close() {
-    if (!st.root) return; pauseAll(); document.removeEventListener('keydown', onKey, true);
+    if (!st.root) return; pauseAll(); st.d.forEach(d => { if (d) { d.nudge = 0; applyTempo(d); } }); document.removeEventListener('keydown', onKey, true);
     try { st.root.remove(); } catch (_) {} st.root = null; st.pick = null;
   }
   function setOn(on) {
     on = !!on; if (on === st.on && (!on || st.tick)) return; st.on = on;
     if (on) { if (!st.tick) st.tick = SunTick.every(250, step, { hidden: true }); step(); }
     else {
-      close(); if (st.tick) { SunTick.stop(st.tick); st.tick = null; }
+      close(); axStop(); st.auto = false; if (st.tick) { SunTick.stop(st.tick); st.tick = null; }
       st.d.forEach(freeDeck); st.d = [null, null]; const b = document.querySelector('[data-pl-dj]'); if (b) b.remove();
     }
   }
   Labor.register({ id: 'dj-light', title: 'DJ-light: zwei Decks', status: 'beta',
-    desc: 'Im Player erscheint neben „Anzeige“ der Knopf „DJ“: ein Bildschirm mit zwei Decks. Du lädst je einen Titel aus deiner Liste, startest sie und blendest mit dem Regler gleichleistig von A nach B über. Beide Decks laufen über deinen Klang (Equalizer, Limiter). Jedes Deck hat einen Tempo-Schieber (±8 %, die Tonhöhe bleibt), eine BPM-Anzeige (geschätzt) und „Sync“ (gleicht nur das Tempo an, nicht den Takt-Anfang). Braucht die Klang-Funktion. Schließen pausiert beide Decks.',
+    desc: 'Im Player erscheint neben „Anzeige“ der Knopf „DJ“: ein Bildschirm mit zwei Decks. Du lädst je einen Titel aus deiner Liste, startest sie und blendest mit dem Regler gleichleistig von A nach B über. Beide Decks laufen über deinen Klang (Equalizer, Limiter). Jedes Deck hat einen Tempo-Schieber (±8 %, die Tonhöhe bleibt), eine BPM-Anzeige (geschätzt) und „Sync“ (gleicht nur das Tempo an, nicht den Takt-Anfang). Dazu „Nudge“ (Taste halten = kurz schneller/langsamer, zum Anlegen auf den Schlag), Marker als Sprungpunkte (dieselben Flaggen wie in der Wellenform-Leiste) und „Automix“ (blendet kurz vor dem Ende selbst zum anderen Deck über und lädt den nächsten Titel der Liste). Braucht die Klang-Funktion. Schließen pausiert beide Decks.',
     onChange: setOn });
-  window.DjLight = { open, close, state: () => ({ on: st.on, open: !!st.root, fade: st.fade, decks: st.d.map(d => d ? { id: d.id, title: d.title, dur: d.dur, playing: !d.el.paused, t: d.el.currentTime, peaks: !!d.peaks, bpm: d.bpm, tempo: d.tempo, rate: d.el.playbackRate, pitch: d.el.preservesPitch, gain: S() && d.att ? S().gainOf(d.el) : null } : null) }) };
+  window.DjLight = { open, close, _ax: s => { st.axSec = Math.max(1, +s || AXS); }, state: () => ({ on: st.on, open: !!st.root, fade: st.fade, auto: st.auto, mixing: !!st.ax, decks: st.d.map(d => d ? { id: d.id, title: d.title, dur: d.dur, playing: !d.el.paused, t: d.el.currentTime, peaks: !!d.peaks, bpm: d.bpm, tempo: d.tempo, nudge: d.nudge, marks: marks(d), rate: d.el.playbackRate, pitch: d.el.preservesPitch, gain: S() && d.att ? S().gainOf(d.el) : null } : null) }) };
 })();

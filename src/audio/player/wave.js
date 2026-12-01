@@ -41,13 +41,18 @@
 
   /* ---------- Marker ---------- */
   const list = () => (st.marks[st.key] || []);
+  /* Marker setzen/entfernen – auch vom DJ-Bildschirm aus genutzt (gleicher Speicher). Liefert 'added' | 'removed' | 'full' */
+  function markAt(key, t) {
+    if (!key || !isFinite(t)) return null; const a = (st.marks[key] || []).slice(), near = a.findIndex(x => Math.abs(x - t) < MINGAP); let r;
+    if (near >= 0) { a.splice(near, 1); r = 'removed'; }
+    else { if (a.length >= MAXMK) return 'full'; a.push(Math.round(t * 10) / 10); a.sort((x, y) => x - y); r = 'added'; }
+    if (a.length) st.marks[key] = a; else delete st.marks[key];
+    saveMarks(); st.sig = ''; if (st.on && st.wrap) paint(); return r;
+  }
   function toggleMark() {
     const c = cur(); if (!c || !st.key || !c.dur) return; const t = Player.state().time; if (!isFinite(t)) return;
-    const a = list().slice(), near = a.findIndex(x => Math.abs(x - t) < MINGAP);
-    if (near >= 0) { a.splice(near, 1); SunUtil.say('Marker entfernt.', 'info'); }
-    else { if (a.length >= MAXMK) { SunUtil.say('Mehr als ' + MAXMK + ' Marker pro Titel gehen nicht.', 'warn'); return; } a.push(Math.round(t * 10) / 10); a.sort((x, y) => x - y); SunUtil.say('Marker bei ' + fmt(t) + ' gesetzt.', 'info'); }
-    if (a.length) st.marks[st.key] = a; else delete st.marks[st.key];
-    saveMarks(); st.sig = ''; paint();
+    const r = markAt(st.key, t);
+    if (r === 'removed') SunUtil.say('Marker entfernt.', 'info'); else if (r === 'added') SunUtil.say('Marker bei ' + fmt(t) + ' gesetzt.', 'info'); else if (r === 'full') SunUtil.say('Mehr als ' + MAXMK + ' Marker pro Titel gehen nicht.', 'warn');
   }
   function delMark(t) { const a = list().filter(x => Math.abs(x - t) > 0.05); if (a.length) st.marks[st.key] = a; else delete st.marks[st.key]; saveMarks(); SunUtil.say('Marker entfernt.', 'info'); st.sig = ''; paint(); }
   function jump(t) { try { Player.seek(t); } catch (_) {} st.sig = ''; paint(); }
@@ -198,5 +203,5 @@
   Labor.register({ id: 'wave-seek', title: 'Wellenform-Leiste & Marker', status: 'beta',
     desc: 'Die Positionsleiste im Player zeigt die Wellenform des Titels (bei Dateien bis 48 MB). Mit der Flagge setzt du Marker an der aktuellen Stelle – Tippen springt hin, langes Drücken löscht. Marker werden je Titel gemerkt.',
     onChange: setOn });
-  window.WaveSeek = { peaksOf: decodePeaks, detectBpm, state: () => ({ on: st.on, key: st.key, marks: list().slice(), peaks: !!(st.peaks.get(st.key) && st.peaks.get(st.key).p), hooked: !!st.wrap }), _step: step, _peaks: () => { const k = st.peaks.get(st.key); return k && k.p ? Array.from(k.p) : null; } };
+  window.WaveSeek = { peaksOf: decodePeaks, detectBpm, marksOf: k => (st.marks[k] || []).slice(), markAt, MAXMK, state: () => ({ on: st.on, key: st.key, marks: list().slice(), peaks: !!(st.peaks.get(st.key) && st.peaks.get(st.key).p), hooked: !!st.wrap }), _step: step, _peaks: () => { const k = st.peaks.get(st.key); return k && k.p ? Array.from(k.p) : null; } };
 })();
