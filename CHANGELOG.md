@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.68 · 2026-12-01 · DJ-Pult: Regler groß einstellen
+- Neu: **Knopf „Regler“** oben in der Pult-Ansicht (neben „Look“): öffnet ein **großes Fenster** mit breiten senkrechten Schiebern für **Gain, Höhen, Mitte und Bass** beider Decks – viel leichter zu greifen als die kleinen Drehknöpfe im Mischpult.
+- Neu: Unter jedem Schieber zeigt ein Wert-Knopf den Wert in dB (leuchtet in der Deck-Farbe, solange er verstellt ist); antippen setzt auf 0 dB zurück, ebenso ein Doppeltipp auf den Schieber. Kleine Ausschläge rasten in der Mitte ein.
+- Neu: Die Schieber im Fenster und die Knöpfe im Mischpult sind **dieselben Einstellungen** – was du im Fenster verstellst, dreht den Knopf mit. Schließen mit „Fertig“ oder der Zurück-Taste (der DJ-Bildschirm bleibt offen). Im Hochformat schließt sich das Fenster von selbst.
+- Hinweis: Die Knöpfe im Mischpult bleiben für schnelle Griffe während des Spielens; das Fenster ist zum genauen Einstellen gedacht (der Ton läuft dabei weiter). Nur Live-Update nötig, keine neue APK.
+
 ## 1.67 · 2026-12-01 · DJ-Pult: Gain, Loop und Cue
 - Neu: **Gain-Knopf** je Deck (±12 dB), links neben der Platte: gleicht aus, wenn ein Titel leiser aufgenommen ist als der andere. Doppeltipp = 0 dB.
 - Neu: **Loop-Taste** je Deck: wiederholt die nächsten Schläge ab dem Punkt, an dem du sie einschaltest. Darunter wählst du die **Länge in Schlägen** – bei jedem Tipp **2 → 4 → 6 → 8 → 16**; auch im laufenden Loop. Die Länge kommt aus der geschätzten BPM; ohne erkannten Takt bleibt der Loop aus. Spulst du weit aus der Schleife heraus, schaltet sie sich ab.

@@ -6,7 +6,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 const tone=(hz,sec)=>{const sr=8000,n=Math.round(sr*sec),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/sr)*16000),44+i*2);return b};
 let PORT=0;
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));PORT=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.67"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.68"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1500);
 const S=()=>pg.evaluate(()=>DjLight.state());
 await pg.evaluate(()=>Player.open());await pg.waitForTimeout(400);await pg.evaluate(()=>Labor.set('dj-light',true));await pg.waitForTimeout(700);
@@ -97,6 +97,38 @@ T('Hochformat: Klang-Knöpfe aus (flach), Einstellung bleibt gemerkt',s.decks[1]
 await pg.setViewportSize({width:852,height:393});await pg.waitForTimeout(600);s=await S();
 T('Zurück im Querformat: Klang wieder wirksam (Deck B Höhen −26 dB, Deck A Bass −26 dB)',Math.abs(s.decks[1].eqdb[2]+26)<0.5&&Math.abs(s.decks[0].eqdb[0]+26)<0.5,[s.decks[1].eqdb,s.decks[0].eqdb]);
 await setK(1,2,0);await setK(0,0,0);await pg.waitForTimeout(300);
+/* 1.67: großes Regler-Fenster (Gain & Klang als breite Schieber) */
+T('Knopf „Regler“ in der Kopfzeile sichtbar (Pult, quer)',await pg.evaluate(()=>!!document.querySelector('.dj-bigb').offsetParent));
+await pg.click('[data-dj=big]');await pg.waitForTimeout(300);
+const bg=await pg.evaluate(()=>{const p=document.querySelector('.dj-big'),k=[...document.querySelectorAll('.dj-bk')],w=e=>e.parentNode.getBoundingClientRect(),r=p.getBoundingClientRect();return {open:!p.hidden&&!!p.offsetParent&&DjLight.state().big,n:k.length,minH:Math.round(Math.min(...k.map(e=>w(e).height))),minW:Math.round(Math.min(...k.map(e=>w(e).width))),cover:r.width>=innerWidth-2&&r.height>=innerHeight-2,top:document.elementFromPoint(innerWidth/2,innerHeight/2).closest('.dj-big')!==null,vals:[...document.querySelectorAll('.dj-bgv')].length}});
+T('Fenster füllt den Bildschirm, liegt oben, 8 Schieber (4 je Deck) und 8 Wert-Knöpfe',bg.open&&bg.n===8&&bg.vals===8&&bg.cover&&bg.top,bg);
+T('Schieber sind groß: Spur ≥ 150 px hoch und ≥ 50 px breit (statt 28-px-Knöpfen)',bg.minH>=150&&bg.minW>=50,[bg.minH,bg.minW]);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="0"][data-b="0"]');k.value=-100;k.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(350);s=await S();
+const tx=await pg.evaluate(()=>document.querySelector('.dj-bgv[data-d="0"][data-b="0"]').textContent);
+T('Bass A ganz unten im großen Fenster: −26 dB im Ton, Wert-Knopf zeigt „−26 dB“',Math.abs(s.decks[0].eqdb[0]+26)<0.5&&/26 dB/.test(tx),[s.decks[0].eqdb,tx]);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="1"][data-b="3"]');k.value=100;k.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(350);s=await S();
+T('Gain B ganz oben: +12 dB, Deck A unberührt',Math.abs(s.decks[1].trimdb-12)<0.3&&Math.abs(s.decks[0].trimdb)<0.3,[s.decks[1].trimdb,s.decks[0].trimdb]);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="0"][data-b="2"]');k.value=3;k.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(150);s=await S();
+T('Kleiner Ausschlag rastet in der Mitte ein',s.decks[0].eq[2]===0,s.decks[0].eq);
+await pg.click('.dj-bgv[data-d="0"][data-b="0"]');await pg.waitForTimeout(350);s=await S();
+T('Wert-Knopf antippen setzt zurück auf 0 dB',s.decks[0].eq[0]===0&&Math.abs(s.decks[0].eqdb[0])<0.3,[s.decks[0].eq,s.decks[0].eqdb]);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="0"][data-b="1"]');for(let i=0;i<2;i++)k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9}))});await pg.waitForTimeout(200);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="0"][data-b="1"]');k.value=80;k.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(150);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="0"][data-b="1"]');for(let i=0;i<2;i++)k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9}))});await pg.waitForTimeout(250);s=await S();
+T('Doppeltipp auf einen Schieber: Mitte',s.decks[0].eq[1]===0,s.decks[0].eq);
+/* Spiegel: Wert im Fenster = Knopf im Mischpult */
+await pg.evaluate(()=>{const k=document.querySelector('.dj-bk[data-d="0"][data-b="2"]');k.value=-100;k.dispatchEvent(new Event('input',{bubbles:true}))});
+await pg.keyboard.press('Escape');await pg.waitForTimeout(300);
+const esc=await pg.evaluate(()=>({big:DjLight.state().big,open:DjLight.state().open,hid:document.querySelector('.dj-big').hidden,rot:document.querySelector('.dj-kn[data-d="0"][data-b="2"]').parentNode.style.getPropertyValue('--r')}));
+T('Escape (Android-Zurück) schließt nur das Fenster, der DJ-Bildschirm bleibt',!esc.big&&esc.open&&esc.hid,esc);
+await pg.waitForTimeout(300);const rot2=await pg.evaluate(()=>document.querySelector('.dj-kn[data-d="0"][data-b="2"]').parentNode.style.getPropertyValue('--r'));
+T('Der Knopf im Mischpult dreht sich mit dem Schieber (Höhen A −100 → −135°)',rot2==='-135deg',rot2);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-kn[data-d="0"][data-b="2"]');k.value=0;k.dispatchEvent(new Event('input',{bubbles:true}));const g=document.querySelector('.dj-kn[data-d="1"][data-b="3"]');g.value=0;g.dispatchEvent(new Event('input',{bubbles:true}))});
+await pg.click('[data-dj=big]');await pg.waitForTimeout(200);await pg.setViewportSize({width:448,height:990});await pg.waitForTimeout(500);
+T('Hochformat: das Fenster schließt sich von selbst, „Regler“-Knopf unsichtbar',await pg.evaluate(()=>!DjLight.state().big&&document.querySelector('.dj-big').hidden&&!document.querySelector('.dj-bigb').offsetParent));
+await pg.setViewportSize({width:852,height:393});await pg.waitForTimeout(500);
+await pg.click('[data-dj=big]');await pg.waitForTimeout(200);await pg.click('[data-dj=bigx]');await pg.waitForTimeout(200);
+T('„Fertig“ schließt das Fenster',await pg.evaluate(()=>!DjLight.state().big&&document.querySelector('.dj-big').hidden));
 /* 1.65: Positions-Ring sichtbar (Maske) in allen Looks */
 const ringOk=await pg.evaluate(async()=>{const out=[];for(let k=0;k<4;k++){const r=document.querySelector('.dj-deck[data-d="0"] .dj-ring'),c=getComputedStyle(r);out.push({bg:c.backgroundImage.indexOf('conic')===0,mask:/farthest-side/.test(c.webkitMaskImage||c.maskImage||'')});document.querySelector('.dj-look').click();await new Promise(r=>setTimeout(r,60))}return out});
 T('Positions-Ring: Verlauf gültig und Maske am Plattenrand in allen 4 Looks',ringOk.length===4&&ringOk.every(x=>x.bg&&x.mask),ringOk);

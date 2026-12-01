@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.68 – in Arbeit
+## Version 1.69 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- DJ-Pult großes Regler-Fenster (1.68): „Regler“ oben antippen – lassen sich Gain, Höhen, Mitte, Bass jetzt gut einstellen? Sind die Schieber breit/hoch genug, der Wert-Knopf (dB) verständlich? Läuft der Ton beim Verstellen weiter, ohne Knacken? Schließt „Fertig“ und die Zurück-Taste nur das Fenster?
 - DJ-Pult Gain, Loop, Cue (1.67): Gain-Knopf (G) links neben der Platte: gleicht er einen leiseren Titel aus? Loop: Titel mit klarem Takt laden, starten, „Loop“ antippen – wiederholt er genau die nächsten Schläge? Länge mit der Zahl darunter wechseln (2/4/6/8/16): passt es zum Takt, hörst du einen Knacks am Sprung? Cue: setzen, weiterlaufen lassen, nochmal tippen – springt er zurück? Lang drücken löscht.
 - DJ-Pult Klang-Knöpfe (1.66): Pult-Ansicht, ein Deck läuft. Bass-Knopf (unten) nach links: verschwindet der Bass hörbar? Höhen (oben) anheben/absenken? Doppeltipp = Mitte? Sind die Knöpfe gut zu greifen, und reicht der Platz für den Kanal-Schieber darunter? Klingt es beim Überblenden sauber (ohne Knacken beim Drehen)?
 - DJ-Pult Looks (1.65): in der Pult-Ansicht oben „Look“ antippen – Metall, Stahl, Vintage, Glanz. Wie nah kommen sie deinen Vorlagen, was fehlt (Farben, Texturen)? Ist der Positions-Ring um die Platte gut zu sehen? Bleibt der Look nach Schließen/Öffnen erhalten?

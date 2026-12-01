@@ -106,7 +106,7 @@
 }
 
 /* ===== DJ-Pult-Optik (Labor „dj-pult“) – nur im Querformat, sonst bleibt alles wie oben ===== */
-#dj-root .dj-plat,#dj-root .dj-vu,#dj-root .dj-vt,#dj-root .dj-wm,#dj-root .dj-lc{display:none}
+#dj-root .dj-plat,#dj-root .dj-vu,#dj-root .dj-vt,#dj-root .dj-wm,#dj-root .dj-lc,#dj-root .dj-bigb{display:none}
 @media (orientation:landscape) and (min-width:640px) and (min-height:330px){
   #dj-root.dj-pult{--chrome:linear-gradient(90deg,#f3f5fa 0 10%,#a9afbb 10% 44%,#5c616c 44% 56%,#b4bac6 56% 90%,#767b86 90%);--grain:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);--bgx:repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 1px,transparent 1px 7px),radial-gradient(90% 55% at 0% 0%,rgb(var(--daw-accent)/.14),transparent 70%),radial-gradient(90% 55% at 100% 100%,rgb(var(--dj-b)/.13),transparent 70%),linear-gradient(180deg,#2a2d34,#15171c 60%,#0f1115);--mixbg:linear-gradient(180deg,#2d3037,#17191e);--deckend:rgba(14,16,21,.78);--tint:.16;--edge:rgba(255,255,255,.16);--vin1:#23262f;--vin2:#0c0d12;--vin3:#181a21;--wmc:rgba(255,255,255,.45);--hthumb:linear-gradient(180deg,#f3f5fa,#a9afbb 45%,#5c616c 50%,#b4bac6 55%,#767b86);--led:linear-gradient(to top,#33d17a 0 62%,#ffd24a 62% 88%,#ff5a4a 88%);--vbbg:rgba(255,255,255,.06);--scale:rgba(255,255,255,.3);--ring:rgba(255,255,255,.12);display:grid;grid-template-columns:minmax(0,1fr) clamp(180px,25vw,250px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;row-gap:6px;background:var(--bgx)}
   #dj-root.dj-pult .dj-h{grid-column:1/-1}
@@ -177,7 +177,7 @@
 }
 #dj-root .dj-look{display:none}
 @media (orientation:landscape) and (min-width:640px) and (min-height:330px){
-  #dj-root.dj-pult .dj-look{display:inline-block}
+  #dj-root.dj-pult .dj-look,#dj-root.dj-pult .dj-bigb{display:inline-block}
   /* Look 2 „Stahl“ (Vorlage 1): dunkel gebürsteter Stahl, Glas-Karten, bernsteinfarbene Leuchtbalken, geriffelte Griffe */
   #dj-root.dj-pult[data-skin="1"]{--chrome:linear-gradient(90deg,#d8dbe1 0 8%,#8d919a 8% 44%,#3a3d44 44% 56%,#9a9ea7 56% 92%,#62656d 92%);--hthumb:repeating-linear-gradient(90deg,#9a9da5 0 1px,#34363c 1px 3px);--grain:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);--bgx:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(115deg,#0b0c0f 0,#2b2d33 30%,#16171b 58%,#0a0b0d 100%);--mixbg:linear-gradient(180deg,#2c2e34,#14151a);--deckend:rgba(9,10,13,.9);--tint:.07;--edge:rgba(255,255,255,.22);--vin1:#2c2d33;--vin2:#060607;--vin3:#17181c;--wmc:rgba(255,255,255,.55);--led:linear-gradient(to top,#ffb02e 0 70%,#ffe08a 70% 92%,#ff6a4a 92%);--vbbg:rgba(255,255,255,.05)}
   #dj-root.dj-pult[data-skin="1"] .dj-deck{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgb(var(--c)/.18),0 10px 28px rgba(0,0,0,.6)}
@@ -203,5 +203,23 @@
   #dj-root.dj-pult[data-skin="3"] .dj-mix .dj-mh b{filter:brightness(.85)}
   #dj-root.dj-pult[data-skin="3"] .dj-wm{background:rgba(20,22,28,.85);color:rgba(255,255,255,.7);border-radius:6px;padding:4px 0;text-shadow:none}
 }
+/* Großes Regler-Fenster (Gain & Klang je Deck als breite senkrechte Schieber) – nur in der Pult-Ansicht erreichbar */
+#dj-root .dj-big{position:absolute;inset:0;z-index:5;background:rgba(8,9,12,.95);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 6px) calc(var(--sar,0px) + 14px) 10px calc(var(--sal,0px) + 14px)}
+#dj-root .dj-big:not([hidden]){display:flex}
+#dj-root .dj-bgh{display:flex;align-items:center;justify-content:space-between}
+#dj-root .dj-bgh b{font-size:18px}
+#dj-root .dj-bgs{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dj-root .dj-bg{--c:var(--daw-accent);display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:20px;border:1px solid rgb(var(--c)/.45);background:linear-gradient(160deg,rgb(var(--c)/.2),rgba(14,16,21,.85));padding:8px 10px 10px}
+#dj-root .dj-bg[data-d="1"]{--c:var(--dj-b)}
+#dj-root .dj-bg h4{margin:0 0 4px;font-size:14px;font-weight:800;color:rgb(var(--c))}
+#dj-root .dj-bgr{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#dj-root .dj-bgc{display:flex;flex-direction:column;align-items:center;min-height:0;gap:5px}
+#dj-root .dj-bgw{position:relative;flex:1;width:100%;min-height:0;container-type:size;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.22) 0 1px,transparent 1px 12.5%) center/46px 100% no-repeat}
+#dj-root .dj-bk{-webkit-appearance:none;appearance:none;position:absolute;left:50%;top:50%;width:calc(100cqh - 8px);height:64px;margin:0;background:transparent;transform:translate(-50%,-50%) rotate(-90deg);cursor:pointer;touch-action:none}
+#dj-root .dj-bk::-webkit-slider-runnable-track{height:9px;border-radius:5px;background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.6) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(#050608,#1a1c22);box-shadow:inset 0 1px 3px #000,0 0 0 1px rgba(255,255,255,.14)}
+#dj-root .dj-bk::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:34px;height:58px;margin-top:-25px;border-radius:9px;border:1px solid rgba(255,255,255,.55);background:linear-gradient(90deg,transparent 46%,rgb(var(--c)) 46% 54%,transparent 54%),linear-gradient(180deg,#f3f5fa,#a9afbb 45%,#5c616c 50%,#b4bac6 55%,#767b86);box-shadow:0 3px 10px rgba(0,0,0,.7)}
+#dj-root .dj-bgv{min-width:58px;min-height:34px;padding:0 6px;border-radius:17px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e9ecf7;font:800 12px/1 system-ui,sans-serif;cursor:pointer}
+#dj-root .dj-bgv.dj-nz{background:rgb(var(--c));color:#10131c;border-color:transparent}
+#dj-root .dj-bgl{font-size:12px;font-weight:700;color:#c9d0f5}
 @keyframes dj-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#dj-root .dj-disc{animation:none!important}}
