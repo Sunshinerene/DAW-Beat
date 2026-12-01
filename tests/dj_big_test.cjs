@@ -8,7 +8,7 @@ function bigWav(secs){const sr=8000,n=secs*sr,b=Buffer.alloc(44+n*2);b.write('RI
   for(let i=0;i<n;i++){const t=i/n,a=t<1/3?0.1:t<2/3?0.9:0.3;b.writeInt16LE(Math.round(Math.sin(2*Math.PI*220*i/sr)*20000*a),44+i*2)}return b}
 let PORT=0;
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));PORT=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.60"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.61"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1500);
 await pg.evaluate(()=>Player.open());await pg.waitForTimeout(400);
 await pg.evaluate(()=>Labor.set('dj-light',true));await pg.waitForTimeout(700);

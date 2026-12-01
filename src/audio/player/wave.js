@@ -57,19 +57,51 @@
   }
 
   /* ---------- Wellenform berechnen (nur kleine/mittlere Dateien) ---------- */
+  /* Tempo-Erkennung (Labor „DJ-light“): aus einem Ausschnitt (Mono, beliebige Rate) die Schläge pro Minute schätzen – Bass tiefpassen, Energie-Zuwachs bilden,
+     Autokorrelation mit Kamm (Vielfache des Taktes stützen sich), Bereich 70–180, leichte Vorliebe für 90–150. Gibt {bpm, conf} oder null (kein klarer Takt). */
+  function detectBpm(x, sr) {
+    const HOP = Math.max(16, Math.round(sr / 172)), fs = sr / HOP, n = Math.floor(x.length / HOP); if (n < fs * 12) return null;
+    const a = 1 - Math.exp(-2 * Math.PI * 150 / sr), WN = Math.max(HOP * 2, Math.round(sr * 0.046)), C = new Float64Array(n * HOP + 1), env = new Float32Array(n); let y = 0;   /* Tiefpass, Energie über ~46 ms gleitend gemittelt (glättet das Flimmern tiefer Töne weg) */
+    for (let i = 0; i < n * HOP; i++) { y += a * (x[i] - y); C[i + 1] = C[i] + y * y; }
+    for (let i = 0; i < n; i++) { const e = (i + 1) * HOP, b = Math.max(0, e - WN); env[i] = Math.log(1 + 1000 * (C[e] - C[b]) / (e - b)); }
+    const o = new Float32Array(n); let mean = 0; for (let i = 1; i < n; i++) { o[i] = Math.max(0, env[i] - env[i - 1]); mean += o[i]; } mean /= n; for (let i = 0; i < n; i++) o[i] -= mean;
+    const r0 = o.reduce((q, v) => q + v * v, 0) / n; if (!(r0 > 1e-3)) return null;   /* kaum Schwankung im Bass (Dauerton, Stille) */
+    const lmin = Math.floor(fs * 60 / 180) - 1, lmax = Math.ceil(fs * 60 / 70) + 1, R = new Float32Array(lmax * 4 + 3);
+    for (let L = 1; L < R.length && L < n / 2; L++) { let sum = 0; for (let i = 0; i + L < n; i++) sum += o[i] * o[i + L]; R[L] = sum / (n - L); }
+    const S = L => R[L] + 0.5 * R[2 * L] + 0.25 * R[4 * L], W = L => { const b = 60 * fs / L; return 0.7 + 0.3 * Math.exp(-Math.pow((b - 125) / 45, 2)); };
+    let bl = 0, bs = -1e9; for (let L = lmin; L <= lmax; L++) { const v = S(L) * W(L); if (v > bs) { bs = v; bl = L; } }
+    if (!bl) return null; const conf = S(bl) / (r0 * 1.75); if (conf < 0.06) return null;
+    let L = bl; const y0 = S(bl - 1), y1 = S(bl), y2 = S(bl + 1), den = y0 - 2 * y1 + y2; if (den < 0) L = bl + 0.5 * (y0 - y2) / den;
+    return { bpm: Math.round(600 * fs / L) / 10, conf: Math.round(conf * 100) / 100 };
+  }
+  const SEC_WIN = 45;   /* so viele Sekunden aus dem Stück (ab ca. 40 %, hinter der Einleitung) für die Tempo-Erkennung */
+  function bpmOfBuffer(ab) {
+    const n = ab.length, sr = ab.sampleRate, len = Math.min(n, SEC_WIN * sr), a = Math.max(0, Math.min(n - len, Math.floor(n * 0.4))), x = new Float32Array(len), cn = ab.numberOfChannels;
+    for (let c = 0; c < cn; c++) { const d = ab.getChannelData(c); for (let i = 0; i < len; i++) x[i] += d[a + i] / cn; }
+    return detectBpm(x, sr);
+  }
+  async function bpmOfSlice(b, dur, wav) {   /* großes Stück: nur einen Ausschnitt aus der Mitte lesen und dekodieren */
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) return null;
+    try {
+      if (wav) { const sr = wav.sr, fr = 2 * wav.ch, len = Math.min(Math.floor(wav.dlen / fr), SEC_WIN * sr), a = wav.dpos + Math.floor(Math.max(0, Math.min(wav.dlen / fr - len, wav.dlen / fr * 0.4)) ) * fr, dv = new DataView(await b.slice(a, a + len * fr).arrayBuffer()), x = new Float32Array(len);
+        for (let i = 0; i < len; i++) { let v = 0; for (let c = 0; c < wav.ch; c++) v += dv.getInt16(i * fr + c * 2, true); x[i] = v / wav.ch / 32768; } return detectBpm(x, sr); }
+      const bps = dur > 0 && isFinite(dur) ? b.size / dur : 16000, len = Math.min(b.size, Math.round(bps * SEC_WIN * 1.1)), a = Math.max(0, Math.min(b.size - len, Math.floor(b.size * 0.4)));
+      return bpmOfBuffer(await new OC(1, 1, 11025).decodeAudioData(await b.slice(a, a + len).arrayBuffer()));
+    } catch (_) { return null; }
+  }
   /* Sehr große Dateien (DJ-Sets von über einer Stunde): nicht komplett dekodieren, sondern aus 360 kleinen Stichproben (je ~64 KB) über die ganze Länge
      eine Übersicht bauen. WAV (PCM 16 Bit) wird direkt gelesen, MP3/OGG & Co. stückweise dekodiert; schlägt die Hälfte der Stücke fehl (z. B. M4A), gibt es keine Spur. */
-  async function sparsePeaks(b, onPart) {
+  async function sparsePeaks(b, onPart, o) {
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC || !b || !b.size) return null;
-    const out = new Float32Array(BINS), got = new Uint8Array(BINS); let mx = 0, ok = 0;
+    const out = new Float32Array(BINS), got = new Uint8Array(BINS); let mx = 0, ok = 0, wavI = null;
     const part = i => { if (onPart && i % 24 === 23) { try { const c = new Float32Array(BINS); for (let j = 0; j < BINS; j++) c[j] = mx > 0 ? Math.pow(out[j] / mx, 0.75) : 0; onPart(c, (i + 1) / BINS); } catch (_) {} } };
     try {
       const head = new DataView(await b.slice(0, 4096).arrayBuffer()), tag = o => String.fromCharCode(head.getUint8(o), head.getUint8(o + 1), head.getUint8(o + 2), head.getUint8(o + 3));
       if (head.byteLength > 44 && tag(0) === 'RIFF' && tag(8) === 'WAVE') {
-        let o = 12, ch = 0, bits = 0, fmt = 0, dpos = 0, dlen = 0;
-        while (o + 8 <= head.byteLength) { const id = tag(o), n = head.getUint32(o + 4, true); if (id === 'fmt ') { fmt = head.getUint16(o + 8, true); ch = head.getUint16(o + 10, true); bits = head.getUint16(o + 22, true); } else if (id === 'data') { dpos = o + 8; dlen = Math.min(n, b.size - dpos); break; } o += 8 + n + (n & 1); }
+        let o = 12, ch = 0, bits = 0, fmt = 0, dpos = 0, dlen = 0, sr = 0;
+        while (o + 8 <= head.byteLength) { const id = tag(o), n = head.getUint32(o + 4, true); if (id === 'fmt ') { fmt = head.getUint16(o + 8, true); ch = head.getUint16(o + 10, true); sr = head.getUint32(o + 12, true); bits = head.getUint16(o + 22, true); } else if (id === 'data') { dpos = o + 8; dlen = Math.min(n, b.size - dpos); break; } o += 8 + n + (n & 1); }
         if ((fmt !== 1 && fmt !== 0xFFFE) || bits !== 16 || !ch || !dpos || dlen < 4096) return null;
-        const frame = 2 * ch, SL = 8192;   /* je Stichprobe 8192 Bytes ≙ wenige Millisekunden */
+        wavI = { sr, ch, dpos, dlen }; const frame = 2 * ch, SL = 8192;   /* je Stichprobe 8192 Bytes ≙ wenige Millisekunden */
         for (let i = 0; i < BINS; i++) {
           const a = dpos + Math.floor((dlen - SL) * (i + 0.5) / BINS / frame) * frame, dv = new DataView(await b.slice(a, a + SL).arrayBuffer()); let m = 0;
           for (let j = 0; j + 1 < dv.byteLength; j += 2) { const v = Math.abs(dv.getInt16(j, true)); if (v > m) m = v; }
@@ -90,6 +122,7 @@
         }
       }
     } catch (_) { return null; }
+    if (o && o.bpmOut) o.bpmOut.r = await bpmOfSlice(b, o.dur, wavI);
     if (ok < BINS / 2 || mx <= 0) return null;
     for (let i = 0; i < BINS; i++) if (!got[i]) {   /* Lücken aus den Nachbarn füllen */
       let l = i - 1, r = i + 1; while (l >= 0 && !got[l]) l--; while (r < BINS && !got[r]) r++;
@@ -98,11 +131,12 @@
     for (let i = 0; i < BINS; i++) out[i] = Math.pow(out[i] / mx, 0.75);
     return out;
   }
-  async function decodePeaks(b, o) {   /* Datei → 360 Spitzenwerte (0–1) oder null; o.big: auch sehr große Dateien (Stichproben), o.force: immer so, o.onPart: Zwischenstände */
+  async function decodePeaks(b, o) {   /* Datei → 360 Spitzenwerte (0–1) oder null; o.big: auch sehr große Dateien (Stichproben), o.force: immer so, o.onPart: Zwischenstände, o.bpmOut: Objekt, das .r = {bpm,conf} bekommt (o.dur: Länge in s) */
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC || !b) return null;
-    if (o && o.force || b.size > MAXMB * 1048576) return o && (o.big || o.force) ? sparsePeaks(b, o.onPart) : null;
+    if (o && o.force || b.size > MAXMB * 1048576) return o && (o.big || o.force) ? sparsePeaks(b, o.onPart, o) : null;
     try {
       const ab = await new OC(1, 1, 11025).decodeAudioData(await b.arrayBuffer());
+      if (o && o.bpmOut) { try { o.bpmOut.r = bpmOfBuffer(ab); } catch (_) {} }
       const n = ab.length, out = new Float32Array(BINS), per = n / BINS; let mx = 0;
       for (let ch = 0; ch < ab.numberOfChannels; ch++) {
         const d = ab.getChannelData(ch);
@@ -164,5 +198,5 @@
   Labor.register({ id: 'wave-seek', title: 'Wellenform-Leiste & Marker', status: 'beta',
     desc: 'Die Positionsleiste im Player zeigt die Wellenform des Titels (bei Dateien bis 48 MB). Mit der Flagge setzt du Marker an der aktuellen Stelle – Tippen springt hin, langes Drücken löscht. Marker werden je Titel gemerkt.',
     onChange: setOn });
-  window.WaveSeek = { peaksOf: decodePeaks, state: () => ({ on: st.on, key: st.key, marks: list().slice(), peaks: !!(st.peaks.get(st.key) && st.peaks.get(st.key).p), hooked: !!st.wrap }), _step: step, _peaks: () => { const k = st.peaks.get(st.key); return k && k.p ? Array.from(k.p) : null; } };
+  window.WaveSeek = { peaksOf: decodePeaks, detectBpm, state: () => ({ on: st.on, key: st.key, marks: list().slice(), peaks: !!(st.peaks.get(st.key) && st.peaks.get(st.key).p), hooked: !!st.wrap }), _step: step, _peaks: () => { const k = st.peaks.get(st.key); return k && k.p ? Array.from(k.p) : null; } };
 })();

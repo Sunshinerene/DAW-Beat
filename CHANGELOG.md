@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.61 · 2026-12-01 · DJ-light: Tempo-Schieber, BPM und Sync
+- Neu: **Tempo-Schieber** je Deck (**±8 %**, die Tonhöhe bleibt gleich). Nahe der Mitte rastet er auf ±0 ein, der Wert-Knopf daneben (zum Beispiel „+2,5 %“) setzt ihn mit einem Tipp zurück. Der Schieber bleibt beim Laden eines neuen Titels stehen und gilt für ihn weiter.
+- Neu: **BPM-Anzeige** auf jedem Deck: Beim Laden schätzt die App das Tempo aus einem Ausschnitt des Titels (rund 45 Sekunden aus der Mitte, bei sehr großen Dateien nur dieser Ausschnitt). Die Anzeige rechnet den Tempo-Schieber mit ein. Bei Titeln ohne klaren Takt (Dauerton, Ambient) steht „–“. Die Erkennung ist eine Schätzung; bei manchen Titeln liegt sie um die Hälfte oder das Doppelte daneben – Sync berücksichtigt das.
+- Neu: **Sync** gleicht das Tempo dieses Decks an das andere an (nur das Tempo, der Takt-Anfang wird nicht verschoben – das Einsetzen auf den Schlag machst du weiter mit Ohr und Cue). Ist der Unterschied größer als ±8 %, sagt die App das, statt etwas Falsches einzustellen.
+- Hinweis: Alles gilt nur im DJ-Bildschirm (Labor „DJ-light“). Nur Live-Update nötig, keine neue APK.
+
 ## 1.60 · 2026-12-01 · DJ-light: große Dateien, Feinschliff, Ränder
 - Neu: **Spur auch für sehr große Dateien** im DJ-Bildschirm (zum Beispiel DJ-Sets von über einer Stunde). Statt die ganze Datei zu dekodieren, liest die App 360 kleine Stichproben quer durch die Datei und baut daraus die Wellenform – sie füllt sich beim Laden von links nach rechts. WAV wird direkt gelesen, MP3 und OGG stückweise dekodiert; bei Formaten, die sich so nicht lesen lassen (zum Beispiel M4A), bleibt es bei ruhigen Balken. Die Wellenform-Leiste im Player bleibt unverändert.
 - Neu: **DJ-Bildschirm schöner**: Deck A in Orange, Deck B in Eisblau mit leuchtendem Rand und kleiner Pegelanzeige, wenn es läuft; größere Spur mit abgerundeten Balken, Mittellinie und Abspielmarke; große Zeitanzeige; runde Play-Knöpfe; Überblendregler mit Farbverlauf von A nach B, Mittenmarke, griffigem Schieber und Anzeige, wie laut A und B gerade sind. Lange Titel dürfen zwei Zeilen belegen.

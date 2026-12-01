@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.61 – in Arbeit
+## Version 1.62 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- DJ-light, Tempo (1.61): zwei Titel laden – stimmt die BPM-Anzeige ungefähr (oder liegt sie um die Hälfte/das Doppelte daneben)? Tempo-Schieber ziehen: bleibt die Tonhöhe, klingt es sauber? „Sync“ auf dem zweiten Deck: laufen die Beats danach gleich schnell (zum Takt-Anfang selbst anlegen)? Passt die Tempo-Zeile im Querformat?
 - DJ-light, große Dateien und Optik (1.60): zwei lange Sets laden – füllt sich die Spur von links nach rechts und lässt sich darin spulen? Sitzt der DJ-Bildschirm jetzt bündig am rechten Rand (hoch und quer, auch Sunny-Vollbild)? Gefällt die neue Optik, was fehlt noch?
 - DJ-light (1.59): Optionen → Labor → „DJ-light: zwei Decks“ einschalten, im Player „DJ“ neben „Anzeige". Titel auf beide Decks laden, beide starten, mit dem Regler überblenden – klingt es sauber, ohne Aussetzer, auch mit gesperrtem Bildschirm? Läuft es auf dem Pixel mit zwei großen Dateien flüssig? Hochkant und quer prüfen.
 - Playlists (1.58): Optionen → Labor → „Playlists speichern & teilen“ einschalten, im Player „Playlists“ im Listenkopf. Liste speichern, umsortieren/neu laden, wieder laden (Reihenfolge stimmt?). Code teilen und auf einem anderen Gerät mit derselben Musik übernehmen – werden die Titel gefunden, und wie ist es mit fehlenden Titeln?
@@ -31,4 +32,4 @@
 
 ### Ideen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)
-- DJ-light, nächste Stufen: Tempo-Schieber (±8 %), BPM-Anzeige und Sync (1.61), dann Nudge, Sprungmarken und Automix (1.62)
+- DJ-light, nächste Stufen: Nudge, Sprungmarken und Automix (1.62); danach eventuell eine „DJ-Pult-Optik“ im Querformat (zwei Platten, Mischpult in der Mitte, Skizze liegt vor)
