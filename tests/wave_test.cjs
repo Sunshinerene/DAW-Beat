@@ -6,7 +6,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 /* erste Hälfte leise, zweite laut – so erkennt man die Wellenform */
 const quietLoud=(sec)=>{const sr=8000,n=Math.round(sr*sec),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++){const a=i<n/2?2500:26000;b.writeInt16LE(Math.round(a*Math.sin(2*Math.PI*330*i/sr)),44+i*2)}return b};
 let PORT=0;
-const open=async(browser,ctx0)=>{const ctx=ctx0||await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.64"}')}catch(e){}});
+const open=async(browser,ctx0)=>{const ctx=ctx0||await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.65"}')}catch(e){}});
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1200);
  await pg.evaluate(()=>Player.open());await pg.waitForTimeout(400);
  await pg.setInputFiles('#pl-file',[{name:'w.wav',mimeType:'audio/wav',buffer:quietLoud(40)}]);await pg.waitForTimeout(1200);

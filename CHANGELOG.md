@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.65 · 2026-12-01 · DJ-Pult: vier Looks nach deinen Vorlagen
+- Neu: **Look-Auswahl** in der Pult-Ansicht: oben neben „Automix“ wechselt der Knopf **„Look“** zwischen vier Oberflächen nach deinen Vorlagen – **Metall** (wie bisher), **Stahl** (dunkel gebürstet, Glas-Karten, bernsteinfarbene Leuchtbalken, geriffelte Griffe), **Vintage** (bemaltes, zerkratztes Blech in Orange und Blau, helles Mischpult, cremefarbene Griffe) und **Glanz** (leuchtende Plattenränder, Aluminium-Mischpult mit Schriftzug-Leiste). Die Wahl bleibt erhalten; die Bedienung ist bei allen gleich.
+- Neu: **Positions-Ring um die Platte**: Der Ring zeigt jetzt tatsächlich, wo im Titel du bist (er war seit 1.63 wegen eines Darstellungsfehlers unsichtbar).
+- Neu: Der **waagerechte Tempo-Schieber** ist in der Pult-Ansicht wieder da (wie in den Vorlagen), im Gleichlauf mit dem senkrechten.
+- Hinweis: Nicht dabei sind die Klang-Knöpfe (Höhen/Mitte/Bass) und die Zusatz-Tasten links neben der Platte aus der Glanz-Vorlage – das ist der nächste Schritt. Das sind Nachbauten per Farben und Texturen, keine Fotos; Vorlagen sind Anhaltspunkte, kein Pixel-Abbild. Der Knopf erscheint nur in der Pult-Ansicht (Querformat, Labor „DJ-Pult-Optik“ an). Nur Live-Update nötig, keine neue APK.
+
 ## 1.64 · 2026-12-01 · DJ-Pult-Optik nach Vorlage: senkrechte Regler und Kanal-Lautstärke
 - Neu: **Pult-Optik nach deiner Vorlage** (Labor „DJ-Pult-Optik“): gebürstetes Metall als Hintergrund, Schallplatten mit Rillen und Glanz, Chrom-Griffe an allen Reglern, Deck A orange, Deck B eisblau, über dem Überblendregler der Schriftzug „Sunshine@R“.
 - Neu: **Senkrechter Tempo-Schieber** neben jeder Platte (±8 %, oben schneller, unten langsamer, Tonhöhe bleibt) – er bleibt mit dem bisherigen Tempo-Wert im Gleichlauf, Sync und der Wert-Knopf wirken wie bisher.
