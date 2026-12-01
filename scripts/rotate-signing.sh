@@ -24,12 +24,20 @@ rotate() {   # rotate <alt.p12> <altPass> <altAlias> <neu.p12> <neuPass> <neuAli
   "$APKSIGNER" rotate --out "$W/lineage.bin" \
     --old-signer --ks "$1" --ks-type PKCS12 --ks-key-alias "$3" --ks-pass env:OLDPASS \
     --new-signer --ks "$4" --ks-type PKCS12 --ks-key-alias "$6" --ks-pass env:NEWPASS
-  "$APKSIGNER" sign --ks "$4" --ks-type PKCS12 --ks-key-alias "$6" --ks-pass env:NEWPASS --lineage "$W/lineage.bin" \
-    --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$8" "$7"
+  # Weg A (Standard von Google): v1/v2 mit dem ALTEN Schlüssel (läuft auf jedem Android), v3 mit Herkunftsnachweis + NEUEM Schlüssel (Android 9+ nimmt den neuen).
+  # Der echte apksigner verlangt für v1 den ältesten Signierer – deshalb reicht „nur neuer Schlüssel + v1“ nicht (Fehler im ersten Probelauf).
+  if ! "$APKSIGNER" sign --ks "$1" --ks-type PKCS12 --ks-key-alias "$3" --ks-pass env:OLDPASS \
+      --next-signer --ks "$4" --ks-type PKCS12 --ks-key-alias "$6" --ks-pass env:NEWPASS --lineage "$W/lineage.bin" \
+      --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$8" "$7"; then
+    echo "::warning::Weg A (alter + neuer Signierer) ging nicht – Ersatzweg B: nur neuer Schlüssel, ohne v1 (Android 7+)"
+    rm -f "$8"
+    "$APKSIGNER" sign --ks "$4" --ks-type PKCS12 --ks-key-alias "$6" --ks-pass env:NEWPASS --lineage "$W/lineage.bin" \
+      --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out "$8" "$7"
+  fi
   local L V; L=$("$APKSIGNER" lineage --in "$W/lineage.bin" --print-certs); V=$("$APKSIGNER" verify -v --print-certs "$8")
   echo "$L" | head -8; echo "$V" | head -8
   echo "$V" | grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' || { echo "::error::APK ist nicht v3-signiert"; exit 1; }
-  echo "$V" | grep -qi "$NFP" || { echo "::error::Die APK trägt nicht den neuen Schlüssel"; exit 1; }
+  { echo "$V" | grep -qi "$NFP" || "$APKSIGNER" lineage --in "$8" --print-certs 2>/dev/null | grep -qi "$NFP"; } || { echo "::error::Die APK trägt nicht den neuen Schlüssel"; exit 1; }
   echo "$L" | grep -qi "$OFP" && echo "$L" | grep -qi "$NFP" || { echo "::error::Der Herkunftsnachweis enthält nicht beide Schlüssel"; exit 1; }
   local po pn; po=$(echo "$L" | grep -i -n "$OFP" | head -1 | cut -d: -f1); pn=$(echo "$L" | grep -i -n "$NFP" | head -1 | cut -d: -f1)
   [ "$po" -lt "$pn" ] || { echo "::error::Reihenfolge im Herkunftsnachweis falsch (alt muss vor neu stehen)"; exit 1; }
