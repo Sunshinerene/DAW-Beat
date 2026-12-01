@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.69 · 2026-12-01 · Signatur: neuer Schlüssel für die Beta-App (Vorbereitung)
+- Neu: Der Build kann die App jetzt mit einem **neuen, geheimen Schlüssel** signieren und legt dazu einen **Herkunftsnachweis zum bisherigen Schlüssel** bei (Android-Schlüsselwechsel, Signaturschema v3). Dein Android akzeptiert das Update über die installierte App, **die Daten bleiben erhalten**.
+- Neu: Ein **Selbsttest** mit Wegwerf-Schlüsseln läuft bei jedem Build mit und prüft, dass der Schlüsselwechsel technisch funktioniert – ohne dass dafür etwas hinterlegt sein muss.
+- Neu: Der Wechsel passiert erst, wenn die drei neuen Geheimnisse im Repo eingetragen sind (ANDROID_KEYSTORE2_B64, ANDROID_KEYSTORE2_PASS, ANDROID_KEY2_ALIAS). Fehlen sie, bleibt alles wie bisher; passt etwas nicht, bricht der Build ab, statt eine APK mit falscher Signatur auszuliefern.
+- Hinweis: Das ist die **Generalprobe an der Beta-App** für den späteren Wechsel im Haupt-Repo. Da sich die App-Hülle ändert, meldet die App „neue App-Version nötig“ – die neue APK installierst du einmal über die bisherige. Sichere vorher die Daten (Optionen → Sicherung), für den Fall, dass Android das Update ablehnt.
+
 ## 1.68 · 2026-12-01 · DJ-Pult: Regler groß einstellen
 - Neu: **Knopf „Regler“** oben in der Pult-Ansicht (neben „Look“): öffnet ein **großes Fenster** mit breiten senkrechten Schiebern für **Gain, Höhen, Mitte und Bass** beider Decks – viel leichter zu greifen als die kleinen Drehknöpfe im Mischpult.
 - Neu: Unter jedem Schieber zeigt ein Wert-Knopf den Wert in dB (leuchtet in der Deck-Farbe, solange er verstellt ist); antippen setzt auf 0 dB zurück, ebenso ein Doppeltipp auf den Schieber. Kleine Ausschläge rasten in der Mitte ein.

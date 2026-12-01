@@ -814,3 +814,4 @@ const SW_JS = "/* Sunshine@R · Live-Update-Dienst (Service Worker)\n   Liefert 
   else log('Keine index.html in www/dist/public gefunden – sw.js übersprungen (Live-Updates bleiben aus).');
 }
 log('fertig.');
+// 1.69: Signatur-Rotation läuft im Workflow (scripts/rotate-signing.sh) – diese Zeile ändert die Hülle, damit die App „neue App-Version“ meldet und die rotierte APK angeboten wird.
