@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.67 · 2026-12-01 · DJ-Pult: Gain, Loop und Cue
+- Neu: **Gain-Knopf** je Deck (±12 dB), links neben der Platte: gleicht aus, wenn ein Titel leiser aufgenommen ist als der andere. Doppeltipp = 0 dB.
+- Neu: **Loop-Taste** je Deck: wiederholt die nächsten Schläge ab dem Punkt, an dem du sie einschaltest. Darunter wählst du die **Länge in Schlägen** – bei jedem Tipp **2 → 4 → 6 → 8 → 16**; auch im laufenden Loop. Die Länge kommt aus der geschätzten BPM; ohne erkannten Takt bleibt der Loop aus. Spulst du weit aus der Schleife heraus, schaltet sie sich ab.
+- Neu: **Cue-Taste** je Deck: der erste Tipp setzt einen Cue-Punkt an der aktuellen Stelle, jeder weitere springt dorthin zurück; langes Drücken löscht ihn. Bei einem neuen Titel sind Loop und Cue zurückgesetzt.
+- Hinweis: Der Loop springt per Zeitmarke zurück und ist daher **nicht sample-genau** (kleine Hörbarkeit beim Sprung möglich); bei einer falsch erkannten BPM (Hälfte/Doppeltes) passt die Länge nicht zum Takt. Gain wirkt wie Klang und Kanal-Schieber nur in der Pult-Ansicht. Nur Live-Update nötig, keine neue APK.
+
 ## 1.66 · 2026-12-01 · DJ-Pult: Klang-Knöpfe je Deck (Höhen, Mitte, Bass)
 - Neu: **Klang-Knöpfe** im Mischpult, drei je Deck (oben **Höhen**, in der Mitte **Mitte**, unten **Bass**): nach links absenken (ganz links = Bass/Mitte/Höhen fast weg, −26 dB), nach rechts anheben (bis +9 dB). Ein Doppeltipp stellt den Knopf zurück auf Mitte, kleine Ausschläge rasten in der Mitte ein. Der Knopf dreht sich mit; die Anzeige leuchtet orange (Deck A) oder blau (Deck B), solange er verstellt ist.
 - Neu: Jedes Deck hat dafür **eigene Filter** in der Klang-Kette (vor deinem Equalizer und dem Limiter). So kannst du zum Beispiel beim Überblenden den Bass des einen Decks wegnehmen, während der andere kommt.

@@ -4,16 +4,16 @@
    Beide Decks laufen über den Klang-Graph des Players (Equalizer + Schutz-Limiter wirken auf den ganzen Mix).
    Tempo-Schieber ±8 % (Tonhöhe bleibt), BPM-Anzeige je Deck (aus einem Ausschnitt geschätzt) und Sync (gleicht nur das Tempo an, nicht den Takt-Anfang).
    Nudge: die Tasten „−/+“ halten = kurz etwas langsamer/schneller (zum Anlegen auf den Schlag). Marker: dieselben Flaggen wie in der Wellenform-Leiste des Players (gleicher Speicher),
-   hier als Sprungpunkte (setzen, vorige/nächste Marke). Pult-Optik (eigene Labor-Idee „dj-pult“): im Querformat zwei runde Platten links/rechts mit dem Mischpult in der Mitte (Pegelanzeigen, Überblendregler); Platte antippen = Start/Pause, seitlich ziehen = Nudge; senkrechter Tempo-Schieber, Kanal-Lautstärke und Klang-Knöpfe (Höhen/Mitte/Bass, je Deck eigene Filter in sound.js) – Lautstärke und Klang nur in dieser Ansicht wirksam.
+   hier als Sprungpunkte (setzen, vorige/nächste Marke). Pult-Optik (eigene Labor-Idee „dj-pult“): im Querformat zwei runde Platten links/rechts mit dem Mischpult in der Mitte (Pegelanzeigen, Überblendregler); Platte antippen = Start/Pause, seitlich ziehen = Nudge; senkrechter Tempo-Schieber, Kanal-Lautstärke, Klang-Knöpfe (Höhen/Mitte/Bass, je Deck eigene Filter in sound.js), Gain, Loop (2/4/6/8/16 Schläge) und Cue je Deck – Lautstärke, Klang und Gain nur in dieser Ansicht wirksam.
    Automix: ist es an, blendet ein Deck kurz vor dem Ende selbst zum anderen über (Tempo wird – wenn möglich – angeglichen) und lädt den nächsten Titel der Player-Liste.
    Schließen pausiert beide Decks (die geladenen Titel bleiben). Aus = genau wie ohne Labor (kein Knopf). */
 (function () {
   'use strict';
-  const AXS = 8, ND = 0.04, st = { on: false, root: null, d: [null, null], fade: 0, tick: null, pick: null, auto: false, ax: null, axT: null, axSec: AXS };
+  const AXS = 8, ND = 0.04, st = { on: false, root: null, d: [null, null], fade: 0, tick: null, pick: null, auto: false, ax: null, axT: null, axSec: AXS, lt: null };
   const esc = SunUtil.esc, say = SunUtil.say;
   const P = () => window.Player || null, S = () => window.PlSound || null;
   const fmt = s => isFinite(s) && s >= 0 ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '–:––';
-  const mkDeck = () => ({ el: new Audio(), url: null, id: null, title: '', sub: '', dur: NaN, peaks: null, pv: 1, bpm: 0, bpmBusy: false, tempo: 0, vol: 1000, eq: [0, 0, 0], nudge: 0, key: null, mk: '', loading: false, sig: '', drag: false, att: false });
+  const mkDeck = () => ({ el: new Audio(), url: null, id: null, title: '', sub: '', dur: NaN, peaks: null, pv: 1, bpm: 0, bpmBusy: false, tempo: 0, vol: 1000, eq: [0, 0, 0, 0], loop: false, lb: 4, ls: 0, le: 0, cue: null, nudge: 0, key: null, mk: '', loading: false, sig: '', drag: false, att: false });
   const SV = (b, w) => '<svg viewBox="0 0 24 24" width="' + (w || 18) + '" height="' + (w || 18) + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
   const CH = dir => SV(dir < 0 ? '<path d="M12 6l-6 6 6 6"/><path d="M19 6l-6 6 6 6"/>' : '<path d="M12 6l6 6-6 6"/><path d="M5 6l6 6-6 6"/>');
   const FLG = dir => dir ? SV(dir < 0 ? '<path d="M15 6l-6 6 6 6"/>' : '<path d="M9 6l6 6-6 6"/>', 16) : SV('<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', 16);
@@ -86,7 +86,7 @@
     d.att = true; return true;
   }
   const eqDb = v => v < 0 ? v * 0.26 : v * 0.09;   /* −100 … +100 % → −26 … +9 dB (unten fast „weg“, oben mäßige Anhebung) */
-  function applyEq() { const s = S(); if (!s || !s.eq) return; const pu = pultActive(); st.d.forEach(d => { if (d && d.att) s.eq(d.el, pu ? d.eq.map(eqDb) : [0, 0, 0]); }); }
+  function applyEq() { const s = S(); if (!s || !s.eq) return; const pu = pultActive(); st.d.forEach(d => { if (d && d.att) { s.eq(d.el, pu ? d.eq.slice(0, 3).map(eqDb) : [0, 0, 0]); if (s.trim) s.trim(d.el, pu ? d.eq[3] * 0.12 : 0); } }); }   /* d.eq[3] = Gain −100…+100 % → ±12 dB */
   function applyFader(now) {
     const s = S(); if (!s) return; const g = gains(st.fade / 1000), pu = pultActive();
     st.d.forEach((d, i) => { if (d && d.att) { const v = g[i] * (pu ? Math.pow(d.vol / 1000, 2) : 1); if (now) s.level(d.el, v); else s.ramp(d.el, v, 0.03); } });
@@ -97,7 +97,7 @@
   async function loadDeck(i, id) {
     const d = st.d[i], pl = P(); if (!d || !pl) return; const t = pl.list().find(x => x.id === id); if (!t) return;
     if (!attach(d)) { say('DJ braucht die Klang-Funktion (Web Audio) – auf diesem Gerät nicht möglich.', 'warn'); return; }
-    d.loading = true; d.title = t.title; d.sub = t.sub || t.artist || ''; d.key = t.key; d.nudge = 0; d.dur = NaN; d.peaks = null; d.pv = 1; d.bpm = 0; d.bpmBusy = false; d.sig = ''; try { d.el.pause(); } catch (_) {} paint();
+    d.loading = true; d.title = t.title; d.sub = t.sub || t.artist || ''; d.key = t.key; d.nudge = 0; d.dur = NaN; d.peaks = null; d.pv = 1; d.bpm = 0; d.bpmBusy = false; d.sig = ''; d.loop = false; d.cue = null; loopsChk(); try { d.el.pause(); } catch (_) {} paint();
     const b = await pl.trackBlob(id);
     if (!b) { d.loading = false; d.title = ''; say('„' + t.title + '“ lässt sich nicht öffnen.', 'warn'); paint(); return; }
     if (d.url) { try { URL.revokeObjectURL(d.url); } catch (_) {} }
@@ -120,6 +120,20 @@
     else d.el.pause();
     paint();
   }
+  /* Loop (nur Pult-Ansicht): wiederholt 2/4/6/8/16 Schläge ab dem Punkt, an dem man sie einschaltet (Länge aus der geschätzten BPM, nicht sample-genau – Seek-Sprung per Takt alle 15 ms) */
+  const LB = [2, 4, 6, 8, 16];
+  function loopsChk() { const any = st.d.some(d => d && d.loop); if (any && !st.lt) st.lt = setInterval(loopTick, 15); else if (!any && st.lt) { clearInterval(st.lt); st.lt = null; } }
+  function loopTick() { st.d.forEach(d => { if (!d || !d.loop || d.el.paused) return; const t = d.el.currentTime; if (t >= d.le - 0.015) { if (t > d.le + 0.35) { d.loop = false; d.sig = ''; loopsChk(); return; } try { d.el.currentTime = d.ls + Math.max(0, t - d.le); } catch (_) {} } }); }
+  function loopSet(d) { d.le = d.ls + d.lb * 60 / d.bpm; }
+  function loopToggle(i) {
+    const d = st.d[i]; if (!d || !d.id) return;
+    if (d.loop) { d.loop = false; loopsChk(); d.sig = ''; paint(); return; }
+    if (!(d.bpm > 0)) { say(d.bpmBusy ? 'Loop: die BPM wird noch erkannt …' : 'Loop braucht einen erkannten Takt – bei diesem Titel wurde keiner gefunden.', 'warn'); return; }
+    d.ls = d.el.currentTime || 0; loopSet(d); if (d.dur > 0 && d.le > d.dur) { d.ls = Math.max(0, d.dur - d.lb * 60 / d.bpm); loopSet(d); }
+    d.loop = true; loopsChk(); d.sig = ''; paint();
+  }
+  function loopLen(i) { const d = st.d[i]; if (!d) return; d.lb = LB[(LB.indexOf(d.lb) + 1) % LB.length]; if (d.loop) loopSet(d); d.sig = ''; paint(); say('Deck ' + 'AB'[i] + ': Loop ' + d.lb + ' Schläge' + (d.bpm > 0 ? ' (' + (d.lb * 60 / d.bpm / rateOf(d)).toFixed(1) + ' s)' : '') + '.'); }
+  function cuePoint(i) { const d = st.d[i]; if (!d || !d.id) return; if (d.cue == null) { d.cue = d.el.currentTime || 0; say('Cue gesetzt bei ' + fmt(d.cue) + '.'); } else { try { d.el.currentTime = d.cue; } catch (_) {} } d.sig = ''; paint(); }
   const cue = i => { const d = st.d[i]; if (d && d.id) { try { d.el.currentTime = 0; } catch (_) {} paint(); } };
   const pauseAll = () => { axStop(); st.d.forEach(d => { if (d) { try { d.el.pause(); } catch (_) {} } }); };
   function freeDeck(d) { if (!d) return; try { d.el.pause(); d.el.removeAttribute('src'); d.el.load(); } catch (_) {} if (d.url) { try { URL.revokeObjectURL(d.url); } catch (_) {} d.url = null; } }
@@ -171,6 +185,7 @@
       sec.style.setProperty('--p', (d.dur > 0 ? Math.min(100, d.el.currentTime / d.dur * 100) : 0).toFixed(2)); sec.style.setProperty('--spin', (1.8 / Math.max(0.5, d.el.playbackRate)).toFixed(3) + 's');
       sec.classList.toggle('dj-live', playing); drawWave(i);
     });
+    st.d.forEach((d, i) => { const sec = st.root.querySelector('.dj-deck[data-d="' + i + '"]'); if (!sec) return; const lt = sec.querySelector('.dj-lpt'), ln = sec.querySelector('.dj-lpn'), cb = sec.querySelector('.dj-cuek'); if (!lt) return; lt.classList.toggle('dj-on', !!d.loop); lt.setAttribute('aria-pressed', d.loop ? 'true' : 'false'); ln.textContent = d.lb; ln.setAttribute('aria-label', 'Loop-Länge: ' + d.lb + ' Schläge (tippen = nächste Länge)'); cb.classList.toggle('dj-on', d.cue != null); cb.title = d.cue != null ? 'Cue bei ' + fmt(d.cue) : 'Cue-Punkt setzen'; });
     st.root.querySelectorAll('.dj-kn').forEach(c => { const d = st.d[+c.dataset.d]; if (!d) return; const v = d.eq[+c.dataset.b]; if (!c.matches(':active') && +c.value !== v) c.value = v; c.parentNode.style.setProperty('--r', (v * 1.35).toFixed(0) + 'deg'); c.parentNode.classList.toggle('dj-knz', v === 0); });
     st.root.querySelectorAll('.dj-cv').forEach(c => { const d = st.d[+c.dataset.d]; if (d && !c.matches(':active') && +c.value !== d.vol) c.value = d.vol; });
     const ch = st.root.querySelector('.dj-chip'); if (ch) { ch.setAttribute('aria-pressed', st.auto ? 'true' : 'false'); ch.classList.toggle('dj-on', st.auto); }
@@ -216,13 +231,15 @@
     const deck = i => '<section class="dj-deck" data-d="' + i + '" aria-label="Deck ' + 'AB'[i] + '"><div class="dj-top"><span class="dj-tag">' + 'AB'[i] + '</span><div class="dj-info"><b class="dj-t"></b><small class="dj-s"></small></div><span class="dj-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>' +
       '<div class="dj-plat" data-d="' + i + '" aria-hidden="true"><i class="dj-ring"></i><i class="dj-disc"></i></div>' +
       '<div class="dj-vt"><input type="range" class="dj-trv" min="-80" max="80" step="1" value="0" aria-label="Tempo Deck ' + 'AB'[i] + ': oben schneller, unten langsamer, Tonhöhe bleibt"></div>' +
+      '<div class="dj-lc">' + knob(i, 'G', 'Gain', 3, 'nach links leiser, nach rechts lauter (±12 dB)') + '<div class="dj-lp"><button type="button" class="dj-lpt" data-dj="loop" data-d="' + i + '" aria-pressed="false" aria-label="Loop an/aus">Loop</button><button type="button" class="dj-lpn" data-dj="lpn" data-d="' + i + '" aria-label="Loop-Länge in Schlägen wechseln">4</button></div><button type="button" class="dj-cuek" data-dj="cuep" data-d="' + i + '" aria-label="Cue-Punkt setzen; danach dorthin springen; lang drücken löscht ihn">Cue</button></div>' +
       '<div class="dj-wave"><canvas aria-hidden="true"></canvas><input type="range" class="dj-seek" min="0" max="1000" value="0" aria-label="Position Deck ' + 'AB'[i] + '"></div>' +
       '<div class="dj-times"><span class="dj-c">0:00</span><span class="dj-bpm" title="Schläge pro Minute (geschätzt, mit Tempo-Schieber)"><b class="dj-bv">–</b> BPM</span><span class="dj-dd">–:––</span></div>' +
       '<div class="dj-row2"><div class="dj-btns"><button type="button" class="dj-btn dj-ld" data-dj="load" data-d="' + i + '">Titel wählen</button><button type="button" class="dj-btn dj-ic" data-dj="cue" data-d="' + i + '" aria-label="Zum Anfang">' + pl.svg('prev', 22) + '</button><button type="button" class="dj-btn dj-pp" data-dj="pp" data-d="' + i + '"></button></div></div>' +
       '<div class="dj-tp"><button type="button" class="dj-btn dj-nd" data-dj="nd" data-n="-1" data-d="' + i + '" aria-label="Nudge: halten = kurz langsamer">' + CH(-1) + '</button><input type="range" class="dj-tr" min="-80" max="80" step="1" value="0" aria-label="Tempo Deck ' + 'AB'[i] + ': links langsamer, rechts schneller, Tonhöhe bleibt"><button type="button" class="dj-btn dj-nd" data-dj="nd" data-n="1" data-d="' + i + '" aria-label="Nudge: halten = kurz schneller">' + CH(1) + '</button><button type="button" class="dj-btn dj-tv" data-dj="t0" data-d="' + i + '" aria-label="Tempo auf null zurück">±0,0 %</button><button type="button" class="dj-btn dj-sy" data-dj="sync" data-d="' + i + '" aria-label="Tempo an das andere Deck angleichen">Sync</button></div>' +
       '<div class="dj-mk"><button type="button" class="dj-btn dj-mb" data-dj="mprev" data-d="' + i + '" aria-label="Zur vorigen Marke">' + FLG(-1) + '</button><button type="button" class="dj-btn dj-ms" data-dj="mset" data-d="' + i + '" aria-label="Marker an dieser Stelle setzen oder entfernen">' + FLG(0) + 'Marker</button><button type="button" class="dj-btn dj-mb" data-dj="mnext" data-d="' + i + '" aria-label="Zur nächsten Marke">' + FLG(1) + '</button></div></section>';
     const KN = [['H', 'Höhen', 2], ['M', 'Mitte', 1], ['B', 'Bass', 0]];   /* oben → unten; d.eq = [Bass, Mitte, Höhen] wie die Filter in sound.js */
-    const kns = i => '<div class="dj-kns">' + KN.map(k => '<span class="dj-knw" data-l="' + k[0] + '"><i class="dj-kni"></i><input type="range" class="dj-kn" data-d="' + i + '" data-b="' + k[2] + '" min="-100" max="100" step="1" value="0" aria-label="' + k[1] + ' Deck ' + 'AB'[i] + ': nach links absenken, nach rechts anheben, Doppeltipp = Mitte"></span>').join('') + '</div>';
+    const knob = (i, l, name, b, how) => '<span class="dj-knw" data-l="' + l + '"><i class="dj-kni"></i><input type="range" class="dj-kn" data-d="' + i + '" data-b="' + b + '" min="-100" max="100" step="1" value="0" aria-label="' + name + ' Deck ' + 'AB'[i] + ': ' + how + ', Doppeltipp = Mitte"></span>';
+    const kns = i => '<div class="dj-kns">' + KN.map(k => knob(i, k[0], k[1], k[2], 'nach links absenken, nach rechts anheben')).join('') + '</div>';
     const el = document.createElement('div'); el.id = 'dj-root'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'DJ');
     el.innerHTML = '<div class="dj-h"><div class="dj-hh"><b>DJ</b><span class="dj-hint">Beide Decks laufen über deinen Klang.</span></div><button type="button" class="dj-chip dj-look" data-dj="look" title="Look der Pult-Ansicht wechseln">Look</button><button type="button" class="dj-chip" data-dj="auto" aria-pressed="false" title="Automix: blendet kurz vor dem Ende selbst zum anderen Deck über und lädt den nächsten Titel">Automix</button><button type="button" class="dj-x" data-dj="close" aria-label="DJ schließen">' + pl.svg('xx', 22) + '</button></div>' +
       '<div class="dj-decks">' + deck(0) + deck(1) + '</div>' +
@@ -233,7 +250,7 @@
       const pk = e.target.closest('[data-dj-pick]'); if (pk) { const i = st.pick; closePick(); if (i != null) loadDeck(i, +pk.dataset.djPick); return; }
       const b = e.target.closest('[data-dj]'); if (!b) { if (e.target.classList.contains('dj-pick')) closePick(); return; }
       const k = b.dataset.dj, i = +b.dataset.d;
-      if (k === 'close') close(); else if (k === 'load') showPick(i); else if (k === 'pp') toggle(i); else if (k === 'cue') cue(i); else if (k === 'sync') sync(i); else if (k === 'mset') markSet(i); else if (k === 'mprev') markJump(i, -1); else if (k === 'mnext') markJump(i, 1); else if (k === 'auto') { st.auto = !st.auto; if (!st.auto) axStop(); paint(); say(st.auto ? 'Automix an: ' + st.axSec + ' s vor dem Ende wird zum anderen Deck übergeblendet.' : 'Automix aus.'); } else if (k === 'look') { try { SunStore.save(SKEY, (skinGet() + 1) % SKINS.length); } catch (_) {} skinApply(); } else if (k === 't0') setTempo(i, 0); else if (k === 'pickx') closePick();
+      if (k === 'close') close(); else if (k === 'load') showPick(i); else if (k === 'pp') toggle(i); else if (k === 'cue') cue(i); else if (k === 'sync') sync(i); else if (k === 'mset') markSet(i); else if (k === 'mprev') markJump(i, -1); else if (k === 'mnext') markJump(i, 1); else if (k === 'auto') { st.auto = !st.auto; if (!st.auto) axStop(); paint(); say(st.auto ? 'Automix an: ' + st.axSec + ' s vor dem Ende wird zum anderen Deck übergeblendet.' : 'Automix aus.'); } else if (k === 'loop') loopToggle(i); else if (k === 'lpn') loopLen(i); else if (k === 'cuep') { if (cueLong) cueLong = false; else cuePoint(i); } else if (k === 'look') { try { SunStore.save(SKEY, (skinGet() + 1) % SKINS.length); } catch (_) {} skinApply(); } else if (k === 't0') setTempo(i, 0); else if (k === 'pickx') closePick();
     });
     el.addEventListener('input', e => {
       if (e.target.id === 'dj-fader') { if (st.ax) axStop(); st.fade = +e.target.value; applyFader(false); paint(); return; }
@@ -243,6 +260,9 @@
       const sk = e.target.closest && e.target.closest('.dj-seek'); if (sk) { const d = st.d[+sk.closest('.dj-deck').dataset.d]; d.drag = true; }
     });
     el.addEventListener('change', e => { const tr = e.target.closest && e.target.closest('.dj-tr,.dj-trv'); if (tr) { st.d[+tr.closest('.dj-deck').dataset.d].tdrag = false; paint(); return; } const sk = e.target.closest && e.target.closest('.dj-seek'); if (sk) { const d = st.d[+sk.closest('.dj-deck').dataset.d]; d.drag = false; if (d.dur > 0) { try { d.el.currentTime = d.dur * sk.value / 1000; } catch (_) {} } paint(); } });
+    let cueLong = false, cueT = null;   /* Cue: lang drücken (0,6 s) löscht den Cue-Punkt */
+    el.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('[data-dj="cuep"]'); if (!b) return; cueLong = false; clearTimeout(cueT); cueT = setTimeout(() => { const d = st.d[+b.dataset.d]; if (d && d.cue != null) { d.cue = null; cueLong = true; d.sig = ''; paint(); say('Cue gelöscht.'); } }, 600); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, () => clearTimeout(cueT)));
     let kt = 0, kk = null;   /* Klang-Knopf: Doppeltipp = zurück auf Mitte */
     el.addEventListener('pointerdown', e => { const k = e.target.closest && e.target.closest('.dj-kn'); if (!k) return; const n = Date.now(); if (kk === k && n - kt < 350) { const d = st.d[+k.dataset.d]; if (d) { d.eq[+k.dataset.b] = 0; k.value = 0; k.parentNode.style.setProperty('--r', '0deg'); k.parentNode.classList.add('dj-knz'); applyEq(); } kt = 0; kk = null; return; } kt = n; kk = k; });
     let pj = null;   /* Platte: Tipp = Start/Pause, seitlich ziehen = Nudge (kurz schneller/langsamer, je weiter gezogen desto stärker) */
@@ -260,21 +280,21 @@
   const onKey = e => { if (e.key === 'Escape' && st.root) { e.stopPropagation(); if (st.pick != null) closePick(); else close(); } };
   function close() {
     if (!st.root) return; pauseAll(); st.d.forEach(d => { if (d) { d.nudge = 0; applyTempo(d); } }); document.removeEventListener('keydown', onKey, true);
-    vuStop(); window.removeEventListener('resize', onRs); try { st.root.remove(); } catch (_) {} st.root = null; st.pick = null;
+    vuStop(); st.d.forEach(d => { if (d) d.loop = false; }); loopsChk(); window.removeEventListener('resize', onRs); try { st.root.remove(); } catch (_) {} st.root = null; st.pick = null;
   }
   function setOn(on) {
     on = !!on; if (on === st.on && (!on || st.tick)) return; st.on = on;
     if (on) { if (!st.tick) st.tick = SunTick.every(250, step, { hidden: true }); step(); }
     else {
       close(); axStop(); st.auto = false; if (st.tick) { SunTick.stop(st.tick); st.tick = null; }
-      st.d.forEach(freeDeck); st.d = [null, null]; const b = document.querySelector('[data-pl-dj]'); if (b) b.remove();
+      st.d.forEach(d => { if (d) d.loop = false; }); loopsChk(); st.d.forEach(freeDeck); st.d = [null, null]; const b = document.querySelector('[data-pl-dj]'); if (b) b.remove();
     }
   }
   Labor.register({ id: 'dj-light', title: 'DJ-light: zwei Decks', status: 'beta',
     desc: 'Im Player erscheint neben „Anzeige“ der Knopf „DJ“: ein Bildschirm mit zwei Decks. Du lädst je einen Titel aus deiner Liste, startest sie und blendest mit dem Regler gleichleistig von A nach B über. Beide Decks laufen über deinen Klang (Equalizer, Limiter). Jedes Deck hat einen Tempo-Schieber (±8 %, die Tonhöhe bleibt), eine BPM-Anzeige (geschätzt) und „Sync“ (gleicht nur das Tempo an, nicht den Takt-Anfang). Dazu „Nudge“ (Taste halten = kurz schneller/langsamer, zum Anlegen auf den Schlag), Marker als Sprungpunkte (dieselben Flaggen wie in der Wellenform-Leiste) und „Automix“ (blendet kurz vor dem Ende selbst zum anderen Deck über und lädt den nächsten Titel der Liste). Braucht die Klang-Funktion. Schließen pausiert beide Decks.',
     onChange: setOn });
   Labor.register({ id: 'dj-pult', title: 'DJ-Pult-Optik (Querformat)', status: 'beta',
-    desc: 'Gehört zu „DJ-light“. Im Querformat sieht der DJ-Bildschirm aus wie ein Pult: links und rechts je eine runde Platte (dreht sich beim Spielen, der Ring zeigt die Position; antippen = Start/Pause, seitlich ziehen = Nudge), in der Mitte das Mischpult mit je drei Klang-Knöpfen (Höhen, Mitte, Bass) und einem Kanal-Schieber (Lautstärke) je Deck, Pegelanzeigen mit Spitzenmarke und dem Überblendregler; neben jeder Platte ein senkrechter Tempo-Schieber. Oben wechselt „Look“ zwischen vier Oberflächen (Metall, Stahl, Vintage, Glanz). Im Hochformat bleibt alles wie bisher. Aus = der bisherige DJ-Bildschirm.',
+    desc: 'Gehört zu „DJ-light“. Im Querformat sieht der DJ-Bildschirm aus wie ein Pult: links und rechts je eine runde Platte (dreht sich beim Spielen, der Ring zeigt die Position; antippen = Start/Pause, seitlich ziehen = Nudge), in der Mitte das Mischpult mit je drei Klang-Knöpfen (Höhen, Mitte, Bass) und einem Kanal-Schieber (Lautstärke) je Deck, Pegelanzeigen mit Spitzenmarke und dem Überblendregler; neben jeder Platte ein senkrechter Tempo-Schieber. Links neben der Platte Gain (±12 dB), Loop (2/4/6/8/16 Schläge) und Cue. Oben wechselt „Look“ zwischen vier Oberflächen (Metall, Stahl, Vintage, Glanz). Im Hochformat bleibt alles wie bisher. Aus = der bisherige DJ-Bildschirm.',
     onChange: setPult });
-  window.DjLight = { open, close, _ax: s => { st.axSec = Math.max(1, +s || AXS); }, state: () => ({ pult: pultOn(), skin: skinGet(), skins: SKINS.length, on: st.on, open: !!st.root, fade: st.fade, auto: st.auto, mixing: !!st.ax, decks: st.d.map(d => d ? { id: d.id, title: d.title, dur: d.dur, playing: !d.el.paused, t: d.el.currentTime, peaks: !!d.peaks, bpm: d.bpm, tempo: d.tempo, nudge: d.nudge, vol: d.vol, eq: d.eq.slice(), eqdb: S() && d.att && S().eqOf ? S().eqOf(d.el) : null, marks: marks(d), rate: d.el.playbackRate, pitch: d.el.preservesPitch, gain: S() && d.att ? S().gainOf(d.el) : null } : null) }) };
+  window.DjLight = { open, close, _ax: s => { st.axSec = Math.max(1, +s || AXS); }, state: () => ({ pult: pultOn(), skin: skinGet(), skins: SKINS.length, on: st.on, open: !!st.root, fade: st.fade, auto: st.auto, mixing: !!st.ax, decks: st.d.map(d => d ? { id: d.id, title: d.title, dur: d.dur, playing: !d.el.paused, t: d.el.currentTime, peaks: !!d.peaks, bpm: d.bpm, tempo: d.tempo, nudge: d.nudge, vol: d.vol, eq: d.eq.slice(), loop: d.loop, lb: d.lb, ls: d.ls, le: d.le, cue: d.cue, trimdb: S() && d.att && S().trimOf ? S().trimOf(d.el) : null, eqdb: S() && d.att && S().eqOf ? S().eqOf(d.el) : null, marks: marks(d), rate: d.el.playbackRate, pitch: d.el.preservesPitch, gain: S() && d.att ? S().gainOf(d.el) : null } : null) }) };
 })();
