@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.63 · 2026-12-01 · DJ-Pult-Optik (Labor-Idee) und Pegelanzeigen
+- Neu: Labor-Idee **„DJ-Pult-Optik (Querformat)“** – standardmäßig aus; dann bleibt der DJ-Bildschirm genau wie bisher. Eingeschaltet sieht er im Querformat aus wie ein Pult: links und rechts je eine **runde Platte** (dreht sich, solange das Deck spielt, schneller oder langsamer mit dem Tempo-Schieber; der Ring zeigt die Position im Titel, in der Mitte stehen Zeit und BPM), in der Mitte das **Mischpult** mit dem Überblendregler. Im Hochformat bleibt alles wie bisher.
+- Neu: **Platte bedienen**: antippen = Start/Pause, seitlich ziehen = Nudge (je weiter gezogen, desto stärker kurz schneller oder langsamer; loslassen = wieder normal).
+- Neu: **Pegelanzeigen** je Deck im Mischpult (zwei Leuchtbalken). Sie zeigen den Pegel hinter dem Überblendregler – wandert der Regler zu B, sinkt A.
+- Hinweis: Regler für Klang je Deck (Höhen/Mitte/Bass) und Lautstärke je Deck sind noch nicht dabei. Nur Live-Update nötig, keine neue APK.
+
 ## 1.62 · 2026-12-01 · DJ-light: Nudge, Marker, Automix
 - Neu: **Nudge** je Deck: die Tasten „«“ und „»“ neben dem Tempo-Schieber – halten, und das Deck läuft kurz etwas langsamer oder schneller (4 %), loslassen, und es läuft wieder im eingestellten Tempo. So legst du einen Titel auf den Schlag des anderen, wenn Sync nur das Tempo angleicht.
 - Neu: **Marker als Sprungpunkte**: Unter jedem Deck setzt „Marker“ eine Flagge an der aktuellen Stelle (nochmal an derselben Stelle = entfernen), die Pfeile links und rechts springen zur vorigen und nächsten Marke (vor der ersten zum Anfang). Die Flaggen erscheinen gelb in der Wellenform und sind **dieselben wie im Player** (gleicher Speicher, bis 16 je Titel) – was du dort gesetzt hast, findest du im DJ-Bildschirm wieder und umgekehrt.

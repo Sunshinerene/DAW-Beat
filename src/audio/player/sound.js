@@ -153,7 +153,8 @@
     PRESETS, BAND_NAMES, FREQS, FR_RANGE, MAXDB, setFreqs, freqs: () => E.freqs.slice(), byId, ensure, resume, wake, attach, paint, coverData,
     bind(au) { E.au = au; },
     /* Überblenden (Labor „crossfade“): zweites Audio-Element mit eigenem Pegel im selben Klang-Graph */
-    attach2(el) { if (!E.ok || !el) return false; if (E.nodes.has(el)) return true; try { const s = E.ctx.createMediaElementSource(el), g = E.ctx.createGain(); s.connect(g); g.connect(E.f[0]); E.nodes.set(el, { src: s, g }); return true; } catch (_) { return false; } },
+    attach2(el) { if (!E.ok || !el) return false; if (E.nodes.has(el)) return true; try { const s = E.ctx.createMediaElementSource(el), g = E.ctx.createGain(); s.connect(g); g.connect(E.f[0]); let an = null, mb = null; try { an = E.ctx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = 0; g.connect(an); mb = new Uint8Array(an.fftSize); } catch (_) { an = null; } E.nodes.set(el, { src: s, g, an, mb }); return true; } catch (_) { return false; } },
+    meter(el) { const x = E.nodes.get(el); if (!x || !x.an) return 0; try { x.an.getByteTimeDomainData(x.mb); } catch (_) { return 0; } let m = 0; for (let i = 0; i < x.mb.length; i++) { const a = Math.abs(x.mb[i] - 128); if (a > m) m = a; } return m / 128; },   /* Pegel 0–1 des Decks (nach dem Überblendregler) – für die Anzeige im DJ-Pult */
     setCurrent(el) { E.au = el; },
     ramp(el, v, tc) { const x = E.nodes.get(el); if (!x || !E.ok) return false; try { x.g.gain.cancelScheduledValues(0); x.g.gain.setTargetAtTime(clamp(+v || 0, 0, 1), E.ctx.currentTime, tc || 0.03); return true; } catch (_) { return false; } },
     gainOf(el) { const x = E.nodes.get(el); return x ? x.g.gain.value : null; },

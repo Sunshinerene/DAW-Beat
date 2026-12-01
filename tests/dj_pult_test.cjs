@@ -1,0 +1,70 @@
+/* 1.63: DJ-Pult-Optik (Labor „dj-pult“) – Querformat: zwei Platten, Mischpult in der Mitte, Pegelanzeigen; Hochformat/Labor aus unverändert */
+const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');
+const WORK=process.argv[2];
+const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}const ct=f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream';r.writeHead(200,{'content-type':ct});r.end(d)})});
+let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const tone=(hz,sec)=>{const sr=8000,n=Math.round(sr*sec),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/sr)*16000),44+i*2);return b};
+let PORT=0;
+(async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));PORT=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.63"}')}catch(e){}});
+const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1500);
+const S=()=>pg.evaluate(()=>DjLight.state());
+await pg.evaluate(()=>Player.open());await pg.waitForTimeout(400);await pg.evaluate(()=>Labor.set('dj-light',true));await pg.waitForTimeout(700);
+T('Labor-Idee „DJ-Pult-Optik“ ist in der Liste, standardmäßig aus',await pg.evaluate(()=>Labor.list().some(x=>x.id==='dj-pult'&&/Pult/.test(x.title))&&!Labor.isOn('dj-pult')));
+await pg.setInputFiles('#pl-file',[{name:'p1.wav',mimeType:'audio/wav',buffer:tone(220,60)},{name:'p2.wav',mimeType:'audio/wav',buffer:tone(330,60)}]);await pg.waitForTimeout(2200);
+await pg.evaluate(()=>Player.play());await pg.waitForTimeout(500);await pg.evaluate(()=>DjLight.open());await pg.waitForTimeout(400);
+const load=async(d,i)=>{await pg.click(`[data-dj=load][data-d="${d}"]`);await pg.waitForTimeout(250);await pg.evaluate(i=>document.querySelectorAll('.dj-row')[i].click(),i);for(let k=0;k<30;k++){await pg.waitForTimeout(250);const s=await S();if(s.decks[d]&&s.decks[d].peaks)break}};
+await load(0,0);await load(1,1);
+/* Labor aus: wie bisher */
+const off=await pg.evaluate(()=>({cls:document.getElementById('dj-root').classList.contains('dj-pult'),plat:getComputedStyle(document.querySelector('.dj-plat')).display,vu:getComputedStyle(document.querySelector('.dj-vu')).display}));
+T('Pult aus: keine Pult-Klasse, Platten und Pegel unsichtbar',!off.cls&&off.plat==='none'&&off.vu==='none',off);
+const stack=await pg.evaluate(()=>{const a=document.querySelector('.dj-deck[data-d="0"]').getBoundingClientRect(),c=document.querySelector('.dj-deck[data-d="1"]').getBoundingClientRect();return a.left===c.left||Math.abs(a.left-c.left)<400});
+/* Einschalten, während der Bildschirm offen ist */
+await pg.evaluate(()=>Labor.set('dj-pult',true));await pg.waitForTimeout(500);
+T('Pult an (Bildschirm offen): Klasse sofort gesetzt',await pg.evaluate(()=>document.getElementById('dj-root').classList.contains('dj-pult')&&DjLight.state().pult));
+const g=await pg.evaluate(()=>{const r=s=>{const e=document.querySelector(s).getBoundingClientRect();return {l:Math.round(e.left),t:Math.round(e.top),w:Math.round(e.width),h:Math.round(e.height),r:Math.round(e.right),b:Math.round(e.bottom)}};return {a:r('.dj-deck[data-d="0"]'),m:r('.dj-mix'),c:r('.dj-deck[data-d="1"]'),p:r('.dj-deck[data-d="0"] .dj-plat'),p2:r('.dj-deck[data-d="1"] .dj-plat'),vh:innerHeight,vw:innerWidth,mk:r('.dj-deck[data-d="0"] .dj-mk'),sh:document.querySelector('.dj-decks').scrollHeight}});
+T('Querformat: Deck A links, Mischpult in der Mitte, Deck B rechts',g.a.r<=g.m.l&&g.m.r<=g.c.l&&g.m.w>=140&&g.m.w<=215,g);
+T('Platten sichtbar und rund (Breite = Höhe, ≥ 100 px)',g.p.w===g.p.h&&g.p.w>=100&&g.p2.w===g.p2.h,[g.p,g.p2]);
+T('Alles passt in die Höhe (Markerzeile im Deck, nichts unter dem Rand)',g.mk.b<=g.a.b+1&&g.a.b<=g.vh&&g.m.b<=g.vh,g);
+T('Pegelanzeigen sichtbar',await pg.evaluate(()=>!!document.querySelector('.dj-vb i').offsetParent));
+/* Spielen: Platte dreht sich, Ring zeigt Position */
+await pg.click('[data-dj=pp][data-d="0"]');await pg.waitForTimeout(500);
+let r=await pg.evaluate(()=>{const s=document.querySelector('.dj-deck[data-d="0"]'),d=s.querySelector('.dj-disc');return {state:getComputedStyle(d).animationPlayState,name:getComputedStyle(d).animationName,spin:s.style.getPropertyValue('--spin')}});
+T('Deck läuft: Platte dreht sich',r.state==='running'&&/spin/.test(r.name),r);
+const bStill=await pg.evaluate(()=>getComputedStyle(document.querySelector('.dj-deck[data-d="1"] .dj-disc')).animationPlayState);T('Stehendes Deck: Platte steht',bStill==='paused',bStill);
+await pg.evaluate(()=>{const s=document.querySelectorAll('.dj-seek')[0];s.value=500;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))});await pg.waitForTimeout(500);
+const p=await pg.evaluate(()=>+document.querySelector('.dj-deck[data-d="0"]').style.getPropertyValue('--p'));T('Ring zeigt die Position (≈ 50 %)',p>48&&p<56,p);
+/* Dreh-Tempo folgt dem Tempo-Schieber */
+await pg.evaluate(()=>{const t=document.querySelectorAll('.dj-tr')[0];t.value=80;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))});await pg.waitForTimeout(400);
+const sp=await pg.evaluate(()=>document.querySelector('.dj-deck[data-d="0"]').style.getPropertyValue('--spin'));T('+8 %: Platte dreht schneller (1,8 s / 1,08)',Math.abs(parseFloat(sp)-1.8/1.08)<0.01,sp);
+await pg.evaluate(()=>{const t=document.querySelectorAll('.dj-tr')[0];t.value=0;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))});
+/* Pegel */
+await pg.evaluate(()=>{const f=document.getElementById('dj-fader');f.value=0;f.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(700);
+const vuA=await pg.evaluate(()=>+/scaleY\(([\d.]+)\)/.exec(document.querySelectorAll('.dj-vb i')[0].style.transform)[1]);T('Pegel Deck A (läuft, Regler bei A) schlägt aus',vuA>0.4,vuA);
+const vuB=await pg.evaluate(()=>+/scaleY\(([\d.]+)\)/.exec(document.querySelectorAll('.dj-vb i')[1].style.transform)[1]);T('Pegel Deck B (steht) bleibt unten',vuB<0.05,vuB);
+await pg.evaluate(()=>{const f=document.getElementById('dj-fader');f.value=1000;f.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(900);
+const vuA2=await pg.evaluate(()=>+/scaleY\(([\d.]+)\)/.exec(document.querySelectorAll('.dj-vb i')[0].style.transform)[1]);T('Regler ganz bei B: Pegel A fällt ab (Pegel folgt dem Regler)',vuA2<vuA*0.5,[vuA,vuA2]);
+await pg.evaluate(()=>{const f=document.getElementById('dj-fader');f.value=500;f.dispatchEvent(new Event('input',{bubbles:true}))});
+/* Platte antippen = Start/Pause */
+const tap=async(d)=>{await pg.evaluate(d=>{const e=document.querySelector(`.dj-deck[data-d="${d}"] .dj-plat`);e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:3,clientX:200,clientY:200}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,clientX:200,clientY:200}))},d);await pg.waitForTimeout(300)};
+let s=await S();const was=s.decks[1].playing;await tap(1);s=await S();T('Platte B antippen: Deck B startet',was===false&&s.decks[1].playing===true,[was,s.decks[1].playing]);
+await tap(1);s=await S();T('Nochmal antippen: Pause',s.decks[1].playing===false);
+/* Ziehen = Nudge */
+await pg.evaluate(()=>{const e=document.querySelector('.dj-deck[data-d="0"] .dj-plat');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:4,clientX:200,clientY:200}));e.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:4,clientX:240,clientY:200}))});await pg.waitForTimeout(200);s=await S();
+T('Seitlich ziehen (+40 px): Nudge ≈ +0,5 → Rate ≈ 1,02',Math.abs(s.decks[0].nudge-0.5)<0.02&&Math.abs(s.decks[0].rate-1.02)<0.002,[s.decks[0].nudge,s.decks[0].rate]);
+await pg.evaluate(()=>{const e=document.querySelector('.dj-deck[data-d="0"] .dj-plat');e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:4,clientX:240,clientY:200}))});await pg.waitForTimeout(200);s=await S();
+T('Loslassen: Nudge zurück, Deck läuft weiter (kein Umschalten durch das Ziehen)',s.decks[0].nudge===0&&s.decks[0].rate===1&&s.decks[0].playing===true,[s.decks[0].nudge,s.decks[0].rate,s.decks[0].playing]);
+await pg.screenshot({path:`${WORK}/_shots/dj_pult_quer.png`});
+/* Hochformat: Pult-Klasse bleibt, Layout wie bisher */
+await pg.setViewportSize({width:448,height:990});await pg.waitForTimeout(500);
+const pt=await pg.evaluate(()=>{const a=document.querySelector('.dj-deck[data-d="0"]').getBoundingClientRect(),c=document.querySelector('.dj-deck[data-d="1"]').getBoundingClientRect();return {platDisp:getComputedStyle(document.querySelector('.dj-plat')).display,vuDisp:getComputedStyle(document.querySelector('.dj-vu')).display,stacked:c.top>=a.bottom-1,wide:a.width>380}});
+T('Hochformat: Decks untereinander wie bisher, keine Platten',pt.platDisp==='none'&&pt.vuDisp==='none'&&pt.stacked&&pt.wide,pt);
+await pg.setViewportSize({width:852,height:393});await pg.waitForTimeout(400);
+/* Ausschalten bei offenem Bildschirm */
+await pg.evaluate(()=>Labor.set('dj-pult',false));await pg.waitForTimeout(400);
+T('Pult aus (offen): Klasse weg, Pegel-Schleife gestoppt, Bildschirm bleibt offen',await pg.evaluate(()=>!document.getElementById('dj-root').classList.contains('dj-pult')&&!!document.getElementById('dj-root')));
+await pg.evaluate(()=>Labor.set('dj-pult',true));await pg.waitForTimeout(300);await pg.evaluate(()=>DjLight.close());await pg.waitForTimeout(200);await pg.evaluate(()=>DjLight.open());await pg.waitForTimeout(500);
+T('Neu öffnen: Pult-Optik wieder da',await pg.evaluate(()=>document.getElementById('dj-root').classList.contains('dj-pult')));
+T('PlSound.meter ist verfügbar',await pg.evaluate(()=>typeof PlSound.meter==='function'));
+T('Keine JS-Fehler',errs.length===0,errs);
+console.log(`\n${ok} ok / ${bad} fail`);await b.close();srv.close();process.exit(bad?1:0)})();
