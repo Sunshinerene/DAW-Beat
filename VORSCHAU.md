@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.66 – in Arbeit
+## Version 1.67 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- DJ-Pult Klang-Knöpfe (1.66): Pult-Ansicht, ein Deck läuft. Bass-Knopf (unten) nach links: verschwindet der Bass hörbar? Höhen (oben) anheben/absenken? Doppeltipp = Mitte? Sind die Knöpfe gut zu greifen, und reicht der Platz für den Kanal-Schieber darunter? Klingt es beim Überblenden sauber (ohne Knacken beim Drehen)?
 - DJ-Pult Looks (1.65): in der Pult-Ansicht oben „Look“ antippen – Metall, Stahl, Vintage, Glanz. Wie nah kommen sie deinen Vorlagen, was fehlt (Farben, Texturen)? Ist der Positions-Ring um die Platte gut zu sehen? Bleibt der Look nach Schließen/Öffnen erhalten?
 - DJ-Pult-Optik nach Vorlage (1.64): Labor „DJ-Pult-Optik“ an, quer, DJ öffnen. Sieht es aus wie deine Vorlage (Metall, Platten, Chrom-Regler, Schriftzug)? Senkrechter Tempo-Schieber neben der Platte: sauber zu bedienen, Tonhöhe bleibt? Kanal-Schieber im Mischpult: Lautstärke je Deck, gut zu greifen? Spitzenmarke an den Pegeln hilfreich?
 - DJ-Pult-Optik (1.63): unter Optionen → Labor „DJ-Pult-Optik (Querformat)“ einschalten, Handy quer halten, DJ öffnen. Drehen sich die Platten, ist der Ring/die Position verständlich, funktioniert Antippen und seitliches Ziehen? Sind die Pegelanzeigen hilfreich? Was würdest du ändern (Größe, Farben, Anordnung)?

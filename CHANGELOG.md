@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.66 · 2026-12-01 · DJ-Pult: Klang-Knöpfe je Deck (Höhen, Mitte, Bass)
+- Neu: **Klang-Knöpfe** im Mischpult, drei je Deck (oben **Höhen**, in der Mitte **Mitte**, unten **Bass**): nach links absenken (ganz links = Bass/Mitte/Höhen fast weg, −26 dB), nach rechts anheben (bis +9 dB). Ein Doppeltipp stellt den Knopf zurück auf Mitte, kleine Ausschläge rasten in der Mitte ein. Der Knopf dreht sich mit; die Anzeige leuchtet orange (Deck A) oder blau (Deck B), solange er verstellt ist.
+- Neu: Jedes Deck hat dafür **eigene Filter** in der Klang-Kette (vor deinem Equalizer und dem Limiter). So kannst du zum Beispiel beim Überblenden den Bass des einen Decks wegnehmen, während der andere kommt.
+- Hinweis: Wie die Kanal-Schieber wirken die Klang-Knöpfe nur in der Pult-Ansicht (Querformat, Labor „DJ-Pult-Optik“ an); im Hochformat läuft das Deck flach, die Einstellung bleibt gemerkt. Die Zusatz-Tasten links neben der Platte aus der Glanz-Vorlage fehlen noch. Nur Live-Update nötig, keine neue APK.
+
 ## 1.65 · 2026-12-01 · DJ-Pult: vier Looks nach deinen Vorlagen
 - Neu: **Look-Auswahl** in der Pult-Ansicht: oben neben „Automix“ wechselt der Knopf **„Look“** zwischen vier Oberflächen nach deinen Vorlagen – **Metall** (wie bisher), **Stahl** (dunkel gebürstet, Glas-Karten, bernsteinfarbene Leuchtbalken, geriffelte Griffe), **Vintage** (bemaltes, zerkratztes Blech in Orange und Blau, helles Mischpult, cremefarbene Griffe) und **Glanz** (leuchtende Plattenränder, Aluminium-Mischpult mit Schriftzug-Leiste). Die Wahl bleibt erhalten; die Bedienung ist bei allen gleich.
 - Neu: **Positions-Ring um die Platte**: Der Ring zeigt jetzt tatsächlich, wo im Titel du bist (er war seit 1.63 wegen eines Darstellungsfehlers unsichtbar).

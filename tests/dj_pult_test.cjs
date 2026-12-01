@@ -6,7 +6,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 const tone=(hz,sec)=>{const sr=8000,n=Math.round(sr*sec),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/sr)*16000),44+i*2);return b};
 let PORT=0;
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));PORT=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.65"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.66"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1500);
 const S=()=>pg.evaluate(()=>DjLight.state());
 await pg.evaluate(()=>Player.open());await pg.waitForTimeout(400);await pg.evaluate(()=>Labor.set('dj-light',true));await pg.waitForTimeout(700);
@@ -72,6 +72,31 @@ T('Kanal-Schieber A auf 50 %: Lautstärke Deck A × 0,25',s.decks[0].vol===500&&
 await pg.evaluate(()=>{const c=document.querySelectorAll('.dj-cv')[0];c.value=1000;c.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(400);
 s=await S();T('Kanal-Schieber wieder voll: Lautstärke zurück',Math.abs(s.decks[0].gain-g0)<0.02,[s.decks[0].gain,g0]);
 await pg.screenshot({path:`${WORK}/_shots/dj_pult_quer.png`});
+/* 1.66: Klang-Knöpfe je Deck (Bass/Mitte/Höhen), eigene Filter je Deck */
+const kv=await pg.evaluate(()=>{const k=[...document.querySelectorAll('.dj-kn')];return {n:k.length,vis:k.every(e=>e.parentNode.offsetParent),w:Math.round(k[0].parentNode.getBoundingClientRect().width),lab:[...document.querySelectorAll('.dj-knw')].slice(0,3).map(e=>e.dataset.l).join('')}});
+T('Sechs Klang-Knöpfe im Mischpult (3 je Deck: oben Höhen, Mitte, Bass), sichtbar',kv.n===6&&kv.vis&&kv.lab==='HMB',kv);
+const setK=(d,b,v)=>pg.evaluate(([d,b,v])=>{const k=document.querySelector(`.dj-kn[data-d="${d}"][data-b="${b}"]`);k.value=v;k.dispatchEvent(new Event('input',{bubbles:true}))},[d,b,v]);
+s=await S();const eq0=s.decks[0].eqdb;
+T('Anfangs flach (0 dB) auf beiden Decks',eq0&&eq0.every(x=>Math.abs(x)<0.01)&&s.decks[1].eqdb.every(x=>Math.abs(x)<0.01),[eq0,s.decks[1].eqdb]);
+const vuA0=await pg.evaluate(async()=>{let m=0;for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,70));m=Math.max(m,+/scaleY\(([\d.]+)\)/.exec(document.querySelectorAll('.dj-vb i')[0].style.transform)[1])}return m});
+await setK(0,0,-100);await setK(0,2,100);await pg.waitForTimeout(400);s=await S();
+const vuA1=await pg.evaluate(async()=>{let m=0;for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,70));m=Math.max(m,+/scaleY\(([\d.]+)\)/.exec(document.querySelectorAll('.dj-vb i')[0].style.transform)[1])}return m});
+T('Hörbar im Signal: Bass-Absenkung drückt den Pegel des 220-Hz-Tons deutlich (Pegelanzeige fällt)',vuA0>0.3&&vuA1<vuA0*0.7,[vuA0,vuA1]);
+T('Deck A: Bass ganz links = −26 dB, Höhen ganz rechts = +9 dB, Mitte unverändert',Math.abs(s.decks[0].eqdb[0]+26)<0.5&&Math.abs(s.decks[0].eqdb[2]-9)<0.3&&Math.abs(s.decks[0].eqdb[1])<0.01,s.decks[0].eqdb);
+T('Deck B bleibt flach (eigene Filter je Deck)',s.decks[1].eqdb.every(x=>Math.abs(x)<0.01),s.decks[1].eqdb);
+await setK(0,1,4);await pg.waitForTimeout(150);s=await S();
+T('Kleine Ausschläge (|Wert| < 6) rasten auf Mitte ein',s.decks[0].eq[1]===0,s.decks[0].eq);
+const rot=await pg.evaluate(()=>document.querySelector('.dj-kn[data-d="0"][data-b="0"]').parentNode.style.getPropertyValue('--r'));
+T('Knopf dreht sich mit dem Wert (−100 → −135°)',rot==='-135deg',rot);
+await pg.evaluate(()=>{const k=document.querySelector('.dj-kn[data-d="0"][data-b="2"]');for(let i=0;i<2;i++)k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7}))});await pg.waitForTimeout(400);s=await S();
+T('Doppeltipp auf den Knopf: zurück auf Mitte',s.decks[0].eq[2]===0&&Math.abs(s.decks[0].eqdb[2])<0.3,[s.decks[0].eq,s.decks[0].eqdb]);
+await setK(1,2,-100);await pg.waitForTimeout(300);
+/* Hochformat: Pult-Klang wirkt nicht mehr (Knöpfe unsichtbar), Querformat: wieder da */
+await pg.setViewportSize({width:448,height:990});await pg.waitForTimeout(600);s=await S();
+T('Hochformat: Klang-Knöpfe aus (flach), Einstellung bleibt gemerkt',s.decks[1].eqdb.every(x=>Math.abs(x)<0.3)&&s.decks[1].eq[2]===-100&&s.decks[0].eqdb.every(x=>Math.abs(x)<0.3),[s.decks[1].eqdb,s.decks[0].eqdb]);
+await pg.setViewportSize({width:852,height:393});await pg.waitForTimeout(600);s=await S();
+T('Zurück im Querformat: Klang wieder wirksam (Deck B Höhen −26 dB, Deck A Bass −26 dB)',Math.abs(s.decks[1].eqdb[2]+26)<0.5&&Math.abs(s.decks[0].eqdb[0]+26)<0.5,[s.decks[1].eqdb,s.decks[0].eqdb]);
+await setK(1,2,0);await setK(0,0,0);await pg.waitForTimeout(300);
 /* 1.65: Positions-Ring sichtbar (Maske) in allen Looks */
 const ringOk=await pg.evaluate(async()=>{const out=[];for(let k=0;k<4;k++){const r=document.querySelector('.dj-deck[data-d="0"] .dj-ring'),c=getComputedStyle(r);out.push({bg:c.backgroundImage.indexOf('conic')===0,mask:/farthest-side/.test(c.webkitMaskImage||c.maskImage||'')});document.querySelector('.dj-look').click();await new Promise(r=>setTimeout(r,60))}return out});
 T('Positions-Ring: Verlauf gültig und Maske am Plattenrand in allen 4 Looks',ringOk.length===4&&ringOk.every(x=>x.bg&&x.mask),ringOk);
