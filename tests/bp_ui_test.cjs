@@ -17,7 +17,7 @@ T('Ohne Internet: sauberer Fehler statt Absturz ('+txt.slice(0,90)+'…)',/Fehle
 T('Fehlertext nennt Lösungsweg',/TensorFlow|Internet|Dateien/.test(txt));
 T('Weiterhin bedienbar (Dialog offen)',await pg.locator('#settings-modal').count()===1);
 // Audio→MIDI mit KI ohne Internet -> Fallback, kein Crash
-const r=await pg.evaluate(async()=>{await audioEngine.ensureCtx();const sr=44100,n=sr*3,x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=.4*Math.sin(2*Math.PI*261.63*i/sr)+.3*Math.sin(2*Math.PI*329.63*i/sr)+.3*Math.sin(2*Math.PI*392*i/sr);
+const r=await pg.evaluate(async()=>{await audioEngine.ensureCtx();const sr=44100,n=sr*3,x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=.4*Math.sin(2*Math.PI*261.64*i/sr)+.3*Math.sin(2*Math.PI*329.63*i/sr)+.3*Math.sin(2*Math.PI*392*i/sr);
  const ab=audioEngine.ctx.createBuffer(1,n,sr);ab.copyToChannel(x,0);const tr=createTrack('audio','Keys');dawState.buffers[tr.id]=ab;
  document.getElementById('select-a2m-mode').value='ai';let e=null;try{await extractMidiFromStem(tr.id)}catch(er){e=er.message}return {e,n:dawState.midiNotes.length}});
 T('A2M „KI“ ohne Internet: kein Absturz',r.e===null,r.e);

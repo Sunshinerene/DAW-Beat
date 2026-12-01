@@ -1,4 +1,4 @@
-/* 1.63: DJ-Pult-Optik (Labor „dj-pult“) – Querformat: zwei Platten, Mischpult in der Mitte, Pegelanzeigen; Hochformat/Labor aus unverändert */
+/* 1.63/1.64: DJ-Pult-Optik (1.64: Vorlage – senkrechte Tempo- und Kanal-Schieber, Spitzenmarke, Schriftzug) (Labor „dj-pult“) – Querformat: zwei Platten, Mischpult in der Mitte, Pegelanzeigen; Hochformat/Labor aus unverändert */
 const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const WORK=process.argv[2];
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}const ct=f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream';r.writeHead(200,{'content-type':ct});r.end(d)})});
@@ -6,7 +6,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 const tone=(hz,sec)=>{const sr=8000,n=Math.round(sr*sec),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/sr)*16000),44+i*2);return b};
 let PORT=0;
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));PORT=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.63"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.64"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1500);
 const S=()=>pg.evaluate(()=>DjLight.state());
 await pg.evaluate(()=>Player.open());await pg.waitForTimeout(400);await pg.evaluate(()=>Labor.set('dj-light',true));await pg.waitForTimeout(700);
@@ -23,7 +23,7 @@ const stack=await pg.evaluate(()=>{const a=document.querySelector('.dj-deck[data
 await pg.evaluate(()=>Labor.set('dj-pult',true));await pg.waitForTimeout(500);
 T('Pult an (Bildschirm offen): Klasse sofort gesetzt',await pg.evaluate(()=>document.getElementById('dj-root').classList.contains('dj-pult')&&DjLight.state().pult));
 const g=await pg.evaluate(()=>{const r=s=>{const e=document.querySelector(s).getBoundingClientRect();return {l:Math.round(e.left),t:Math.round(e.top),w:Math.round(e.width),h:Math.round(e.height),r:Math.round(e.right),b:Math.round(e.bottom)}};return {a:r('.dj-deck[data-d="0"]'),m:r('.dj-mix'),c:r('.dj-deck[data-d="1"]'),p:r('.dj-deck[data-d="0"] .dj-plat'),p2:r('.dj-deck[data-d="1"] .dj-plat'),vh:innerHeight,vw:innerWidth,mk:r('.dj-deck[data-d="0"] .dj-mk'),sh:document.querySelector('.dj-decks').scrollHeight}});
-T('Querformat: Deck A links, Mischpult in der Mitte, Deck B rechts',g.a.r<=g.m.l&&g.m.r<=g.c.l&&g.m.w>=140&&g.m.w<=215,g);
+T('Querformat: Deck A links, Mischpult in der Mitte, Deck B rechts',g.a.r<=g.m.l&&g.m.r<=g.c.l&&g.m.w>=140&&g.m.w<=260,g);
 T('Platten sichtbar und rund (Breite = Höhe, ≥ 100 px)',g.p.w===g.p.h&&g.p.w>=100&&g.p2.w===g.p2.h,[g.p,g.p2]);
 T('Alles passt in die Höhe (Markerzeile im Deck, nichts unter dem Rand)',g.mk.b<=g.a.b+1&&g.a.b<=g.vh&&g.m.b<=g.vh,g);
 T('Pegelanzeigen sichtbar',await pg.evaluate(()=>!!document.querySelector('.dj-vb i').offsetParent));
@@ -54,10 +54,31 @@ await pg.evaluate(()=>{const e=document.querySelector('.dj-deck[data-d="0"] .dj-
 T('Seitlich ziehen (+40 px): Nudge ≈ +0,5 → Rate ≈ 1,02',Math.abs(s.decks[0].nudge-0.5)<0.02&&Math.abs(s.decks[0].rate-1.02)<0.002,[s.decks[0].nudge,s.decks[0].rate]);
 await pg.evaluate(()=>{const e=document.querySelector('.dj-deck[data-d="0"] .dj-plat');e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:4,clientX:240,clientY:200}))});await pg.waitForTimeout(200);s=await S();
 T('Loslassen: Nudge zurück, Deck läuft weiter (kein Umschalten durch das Ziehen)',s.decks[0].nudge===0&&s.decks[0].rate===1&&s.decks[0].playing===true,[s.decks[0].nudge,s.decks[0].rate,s.decks[0].playing]);
+/* 1.64: senkrechte Tempo-Schieber, Kanal-Lautstärke, Spitzenmarke, Schriftzug */
+const v=await pg.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)];const r=e=>{const b=e.getBoundingClientRect();return {w:Math.round(b.width),h:Math.round(b.height),vis:!!e.offsetParent}};return {trv:q('.dj-trv').map(e=>r(e.parentNode)),cv:q('.dj-cv').map(e=>r(e.parentNode)),wm:r(document.querySelector('.dj-wm')),wmt:document.querySelector('.dj-wm').textContent,pk:q('.dj-vb b').length,trH:getComputedStyle(document.querySelectorAll('.dj-tr')[0]).display}});
+T('Senkrechte Tempo-Schieber je Deck sichtbar (höher als breit)',v.trv.length===2&&v.trv.every(x=>x.vis&&x.h>x.w*2),v.trv);
+T('Waagerechter Tempo-Schieber im Pult ausgeblendet',v.trH==='none',v.trH);
+T('Zwei Kanal-Schieber im Mischpult sichtbar (höher als breit)',v.cv.length===2&&v.cv.every(x=>x.vis&&x.h>x.w*2),v.cv);
+T('Schriftzug „Sunshine@R“ über dem Überblendregler',v.wm.vis&&/Sunshine@R/.test(v.wmt),[v.wm,v.wmt]);
+T('Spitzenmarke an beiden Pegelanzeigen',v.pk===2,v.pk);
+await pg.evaluate(()=>{const t=document.querySelectorAll('.dj-trv')[0];t.value=-40;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))});await pg.waitForTimeout(300);
+s=await S();const h=await pg.evaluate(()=>document.querySelectorAll('.dj-tr')[0].value);
+T('Senkrechter Tempo-Schieber −4 %: Rate 0,96, Tonhöhe bleibt, waagerechter Wert folgt',Math.abs(s.decks[0].rate-0.96)<0.002&&String(h)==='-40',[s.decks[0].rate,h,s.decks[0].pitch]);
+await pg.evaluate(()=>{const t=document.querySelectorAll('.dj-trv')[0];t.value=0;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))});await pg.waitForTimeout(200);
+s=await S();const g0=s.decks[0].gain;
+await pg.evaluate(()=>{const c=document.querySelectorAll('.dj-cv')[0];c.value=500;c.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(400);
+s=await S();
+T('Kanal-Schieber A auf 50 %: Lautstärke Deck A × 0,25',s.decks[0].vol===500&&Math.abs(s.decks[0].gain-g0*0.25)<0.02,[s.decks[0].vol,g0,s.decks[0].gain]);
+await pg.evaluate(()=>{const c=document.querySelectorAll('.dj-cv')[0];c.value=1000;c.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(400);
+s=await S();T('Kanal-Schieber wieder voll: Lautstärke zurück',Math.abs(s.decks[0].gain-g0)<0.02,[s.decks[0].gain,g0]);
 await pg.screenshot({path:`${WORK}/_shots/dj_pult_quer.png`});
 /* Hochformat: Pult-Klasse bleibt, Layout wie bisher */
 await pg.setViewportSize({width:448,height:990});await pg.waitForTimeout(500);
 const pt=await pg.evaluate(()=>{const a=document.querySelector('.dj-deck[data-d="0"]').getBoundingClientRect(),c=document.querySelector('.dj-deck[data-d="1"]').getBoundingClientRect();return {platDisp:getComputedStyle(document.querySelector('.dj-plat')).display,vuDisp:getComputedStyle(document.querySelector('.dj-vu')).display,stacked:c.top>=a.bottom-1,wide:a.width>380}});
+await pg.evaluate(()=>{const c=document.querySelectorAll('.dj-cv')[1];c.value=300;c.dispatchEvent(new Event('input',{bubbles:true}))});await pg.waitForTimeout(300);
+const gp=await pg.evaluate(()=>DjLight.state().decks[1].gain);
+await pg.evaluate(()=>{const c=document.querySelectorAll('.dj-cv')[1];c.value=1000;c.dispatchEvent(new Event('input',{bubbles:true}))});
+T('Hochformat: Kanal-Schieber/Tempo senkrecht ausgeblendet, Kanal-Lautstärke wirkt nicht',await pg.evaluate(()=>getComputedStyle(document.querySelector('.dj-vt')).display==='none')&&Math.abs(gp-0.707)<0.03,gp);
 T('Hochformat: Decks untereinander wie bisher, keine Platten',pt.platDisp==='none'&&pt.vuDisp==='none'&&pt.stacked&&pt.wide,pt);
 await pg.setViewportSize({width:852,height:393});await pg.waitForTimeout(400);
 /* Ausschalten bei offenem Bildschirm */

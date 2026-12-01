@@ -2,6 +2,13 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.64 · 2026-12-01 · DJ-Pult-Optik nach Vorlage: senkrechte Regler und Kanal-Lautstärke
+- Neu: **Pult-Optik nach deiner Vorlage** (Labor „DJ-Pult-Optik“): gebürstetes Metall als Hintergrund, Schallplatten mit Rillen und Glanz, Chrom-Griffe an allen Reglern, Deck A orange, Deck B eisblau, über dem Überblendregler der Schriftzug „Sunshine@R“.
+- Neu: **Senkrechter Tempo-Schieber** neben jeder Platte (±8 %, oben schneller, unten langsamer, Tonhöhe bleibt) – er bleibt mit dem bisherigen Tempo-Wert im Gleichlauf, Sync und der Wert-Knopf wirken wie bisher.
+- Neu: **Kanal-Schieber** im Mischpult: Lautstärke je Deck, zusätzlich zum Überblendregler. Sie wirken nur in der Pult-Ansicht (Querformat, Labor an); im Hochformat oder bei ausgeschalteter Idee ist alles wie bisher.
+- Neu: **Pegelanzeigen mit Spitzenmarke**: eine feine Linie hält den letzten Höchstwert kurz und sinkt dann langsam.
+- Hinweis: Klang-Regler je Deck (Höhen/Mitte/Bass) sind noch nicht dabei. Nur Live-Update nötig, keine neue APK.
+
 ## 1.63 · 2026-12-01 · DJ-Pult-Optik (Labor-Idee) und Pegelanzeigen
 - Neu: Labor-Idee **„DJ-Pult-Optik (Querformat)“** – standardmäßig aus; dann bleibt der DJ-Bildschirm genau wie bisher. Eingeschaltet sieht er im Querformat aus wie ein Pult: links und rechts je eine **runde Platte** (dreht sich, solange das Deck spielt, schneller oder langsamer mit dem Tempo-Schieber; der Ring zeigt die Position im Titel, in der Mitte stehen Zeit und BPM), in der Mitte das **Mischpult** mit dem Überblendregler. Im Hochformat bleibt alles wie bisher.
 - Neu: **Platte bedienen**: antippen = Start/Pause, seitlich ziehen = Nudge (je weiter gezogen, desto stärker kurz schneller oder langsamer; loslassen = wieder normal).
