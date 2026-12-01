@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.60 · 2026-12-01 · DJ-light: große Dateien, Feinschliff, Ränder
+- Neu: **Spur auch für sehr große Dateien** im DJ-Bildschirm (zum Beispiel DJ-Sets von über einer Stunde). Statt die ganze Datei zu dekodieren, liest die App 360 kleine Stichproben quer durch die Datei und baut daraus die Wellenform – sie füllt sich beim Laden von links nach rechts. WAV wird direkt gelesen, MP3 und OGG stückweise dekodiert; bei Formaten, die sich so nicht lesen lassen (zum Beispiel M4A), bleibt es bei ruhigen Balken. Die Wellenform-Leiste im Player bleibt unverändert.
+- Neu: **DJ-Bildschirm schöner**: Deck A in Orange, Deck B in Eisblau mit leuchtendem Rand und kleiner Pegelanzeige, wenn es läuft; größere Spur mit abgerundeten Balken, Mittellinie und Abspielmarke; große Zeitanzeige; runde Play-Knöpfe; Überblendregler mit Farbverlauf von A nach B, Mittenmarke, griffigem Schieber und Anzeige, wie laut A und B gerade sind. Lange Titel dürfen zwei Zeilen belegen.
+- Behoben: **Streifen rechts** im DJ-Bildschirm. Der Sicherheitsrand rechts wurde doppelt eingerechnet, deshalb endete der Bildschirm auf dem Pixel etwa 60 Pixel vor dem Rand. Er folgt jetzt denselben Rändern wie der Player; dasselbe gilt für das Sunny-Vollbild. Nur Live-Update nötig, keine neue APK.
+
 ## 1.59 · 2026-11-30 · Labor: DJ-light, Stufe 1 (zwei Decks)
 - Neu: **Labor-Idee „DJ-light: zwei Decks“** (Optionen → Labor). Im Player erscheint neben „Anzeige“ der Knopf **„DJ“** und öffnet einen Vollbild-Bildschirm mit **Deck A** und **Deck B**: je einen Titel aus deiner Player-Liste laden („Titel wählen“), starten, pausieren, **zum Anfang springen** und in der **Wellenform** spulen. Hochkant liegen die Decks untereinander, quer nebeneinander.
 - Neu: **Überblendregler** unten – von A nach B ziehen, die Lautstärke wechselt gleichleistig (in der Mitte beide mit −3 dB, ohne Loch und ohne Sprung). Beide Decks laufen über deinen Klang (Equalizer, Schutz-Limiter).

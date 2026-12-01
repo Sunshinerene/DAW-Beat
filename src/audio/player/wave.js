@@ -57,8 +57,50 @@
   }
 
   /* ---------- Wellenform berechnen (nur kleine/mittlere Dateien) ---------- */
-  async function decodePeaks(b) {   /* Datei → 360 Spitzenwerte (0–1) oder null */
-    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC || !b || b.size > MAXMB * 1048576) return null;
+  /* Sehr große Dateien (DJ-Sets von über einer Stunde): nicht komplett dekodieren, sondern aus 360 kleinen Stichproben (je ~64 KB) über die ganze Länge
+     eine Übersicht bauen. WAV (PCM 16 Bit) wird direkt gelesen, MP3/OGG & Co. stückweise dekodiert; schlägt die Hälfte der Stücke fehl (z. B. M4A), gibt es keine Spur. */
+  async function sparsePeaks(b, onPart) {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC || !b || !b.size) return null;
+    const out = new Float32Array(BINS), got = new Uint8Array(BINS); let mx = 0, ok = 0;
+    const part = i => { if (onPart && i % 24 === 23) { try { const c = new Float32Array(BINS); for (let j = 0; j < BINS; j++) c[j] = mx > 0 ? Math.pow(out[j] / mx, 0.75) : 0; onPart(c, (i + 1) / BINS); } catch (_) {} } };
+    try {
+      const head = new DataView(await b.slice(0, 4096).arrayBuffer()), tag = o => String.fromCharCode(head.getUint8(o), head.getUint8(o + 1), head.getUint8(o + 2), head.getUint8(o + 3));
+      if (head.byteLength > 44 && tag(0) === 'RIFF' && tag(8) === 'WAVE') {
+        let o = 12, ch = 0, bits = 0, fmt = 0, dpos = 0, dlen = 0;
+        while (o + 8 <= head.byteLength) { const id = tag(o), n = head.getUint32(o + 4, true); if (id === 'fmt ') { fmt = head.getUint16(o + 8, true); ch = head.getUint16(o + 10, true); bits = head.getUint16(o + 22, true); } else if (id === 'data') { dpos = o + 8; dlen = Math.min(n, b.size - dpos); break; } o += 8 + n + (n & 1); }
+        if ((fmt !== 1 && fmt !== 0xFFFE) || bits !== 16 || !ch || !dpos || dlen < 4096) return null;
+        const frame = 2 * ch, SL = 8192;   /* je Stichprobe 8192 Bytes ≙ wenige Millisekunden */
+        for (let i = 0; i < BINS; i++) {
+          const a = dpos + Math.floor((dlen - SL) * (i + 0.5) / BINS / frame) * frame, dv = new DataView(await b.slice(a, a + SL).arrayBuffer()); let m = 0;
+          for (let j = 0; j + 1 < dv.byteLength; j += 2) { const v = Math.abs(dv.getInt16(j, true)); if (v > m) m = v; }
+          out[i] = m / 32768; if (out[i] > mx) mx = out[i]; got[i] = 1; ok++; part(i);
+        }
+      } else {
+        const ctx = new OC(1, 1, 11025), SL = 65536, span = Math.max(0, b.size - SL);
+        for (let i0 = 0; i0 < BINS; i0 += 6) {
+          await Promise.all(Array.from({ length: Math.min(6, BINS - i0) }, async (_, k) => {
+            const i = i0 + k;
+            try {
+              const a = Math.floor(span * (i + 0.5) / BINS), ab = await ctx.decodeAudioData(await b.slice(a, a + SL).arrayBuffer()); let m = 0;
+              for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c), step = Math.max(1, Math.floor(d.length / 600)); for (let j = 0; j < d.length; j += step) { const v = Math.abs(d[j]); if (v > m) m = v; } }
+              out[i] = m; got[i] = 1; ok++; if (m > mx) mx = m;
+            } catch (_) {}
+          }));
+          part(i0 + 5);
+        }
+      }
+    } catch (_) { return null; }
+    if (ok < BINS / 2 || mx <= 0) return null;
+    for (let i = 0; i < BINS; i++) if (!got[i]) {   /* Lücken aus den Nachbarn füllen */
+      let l = i - 1, r = i + 1; while (l >= 0 && !got[l]) l--; while (r < BINS && !got[r]) r++;
+      out[i] = l >= 0 && r < BINS ? (out[l] + out[r]) / 2 : l >= 0 ? out[l] : out[r];
+    }
+    for (let i = 0; i < BINS; i++) out[i] = Math.pow(out[i] / mx, 0.75);
+    return out;
+  }
+  async function decodePeaks(b, o) {   /* Datei → 360 Spitzenwerte (0–1) oder null; o.big: auch sehr große Dateien (Stichproben), o.force: immer so, o.onPart: Zwischenstände */
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC || !b) return null;
+    if (o && o.force || b.size > MAXMB * 1048576) return o && (o.big || o.force) ? sparsePeaks(b, o.onPart) : null;
     try {
       const ab = await new OC(1, 1, 11025).decodeAudioData(await b.arrayBuffer());
       const n = ab.length, out = new Float32Array(BINS), per = n / BINS; let mx = 0;
