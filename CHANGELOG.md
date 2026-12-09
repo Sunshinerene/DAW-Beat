@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.70 · 2026-12-09 · Labor: Jam, Stufe 1 – spielbare Pads aus deinen Spuren
+- Neu: Labor-Idee **„Jam: Pads aus deinen Spuren“**. Ist sie an, erscheint im Menü (☰) der Punkt **„🎹 Jam“**: ein Vollbild-Bildschirm, in dem jede Audio-Spur deines Projekts eine Pad-Reihe mit **vier Slices** ist (an den Anschlägen geschnitten, bei Spuren ohne klare Anschläge im Beat-Raster, jeweils aus den ersten vier Takten; Schlagzeug-artige Spuren werden an den Anschlägen geschnitten, gleichmäßige Spuren wie Akkorde im Beat-Raster).
+- Neu: **Antippen spielt den Slice** über den Master der DAW, mehrere Finger gleichzeitig sind möglich. „Einzelschuss“ lässt ihn ausklingen, „Halten“ spielt nur, solange du drückst. Mit „Neu einlesen“ werden die Slices nach Änderungen am Projekt neu berechnet; bei mehr als vier Spuren blätterst du seitenweise.
+- Hinweis: Der Jam **verändert dein Projekt nicht** (keine neuen Spuren, kein Rückgängig-Schritt). Das ist die erste Stufe: Tonart-Einrasten, die Spielfläche (Fläche/Neigung) und die Rückblick-Aufnahme mit „In DAW-Spur“ folgen. Aus = kein Menüpunkt, alles wie vorher. Nur Live-Update nötig, keine neue APK.
+
 ## 1.69 · 2026-12-01 · Signatur: neuer Schlüssel für die Beta-App (Vorbereitung)
 - Neu: Der Build kann die App jetzt mit einem **neuen, geheimen Schlüssel** signieren und legt dazu einen **Herkunftsnachweis zum bisherigen Schlüssel** bei (Android-Schlüsselwechsel, Signaturschema v3). Dein Android akzeptiert das Update über die installierte App, **die Daten bleiben erhalten**.
 - Neu: Ein **Selbsttest** mit Wegwerf-Schlüsseln läuft bei jedem Build mit und prüft, dass der Schlüsselwechsel technisch funktioniert – ohne dass dafür etwas hinterlegt sein muss.
