@@ -77,21 +77,32 @@
     let bl = 0, bs = -1e9; for (let L = lmin; L <= lmax; L++) { const v = S(L) * W(L); if (v > bs) { bs = v; bl = L; } }
     if (!bl) return null; const conf = S(bl) / (r0 * 1.75); if (conf < 0.06) return null;
     let L = bl; const y0 = S(bl - 1), y1 = S(bl), y2 = S(bl + 1), den = y0 - 2 * y1 + y2; if (den < 0) L = bl + 0.5 * (y0 - y2) / den;
-    return { bpm: Math.round(600 * fs / L) / 10, conf: Math.round(conf * 100) / 100 };
+    /* Feinabstimmung (1.75, Beat-Sync): Schlagraster mit Periode (±0,75 % um L, Schritte 0,015 %) und Lage (halbe Bilder) an den Anschlägen ausrichten – gibt die genauere Periode
+       und die Lage des ersten Schlags im Ausschnitt. Die Anschläge sind die positiven Zuwächse o[i] (leicht geglättet); ein Schlag liegt in der Mitte des Bildes (i + 0,5). */
+    const sm = new Float32Array(n); for (let i = 1; i < n - 1; i++) sm[i] = 0.25 * Math.max(0, o[i - 1]) + 0.5 * Math.max(0, o[i]) + 0.25 * Math.max(0, o[i + 1]);
+    const at = x => { const i = Math.floor(x); if (i < 0 || i >= n - 1) return 0; const f = x - i; return sm[i] * (1 - f) + sm[i + 1] * f; };
+    let best = -1, bp = L, bph = 0;
+    for (let k = -50; k <= 50; k++) {
+      const p = L * (1 + k * 0.00015), steps = Math.ceil(p * 2);
+      for (let q = 0; q < steps; q++) { const ph = q * p / steps; let sum = 0, cnt = 0; for (let x = ph; x < n - 1; x += p) { sum += at(x); cnt++; } if (cnt < 8) continue; sum /= cnt; if (sum > best) { best = sum; bp = p; bph = ph; } }
+    }
+    return { bpm: Math.round(600 * fs / bp) / 10, conf: Math.round(conf * 100) / 100, per: bp / fs, ph: (bph + 0.5) / fs };   /* per: Sekunden je Schlag, ph: Sekunden vom Anfang des Ausschnitts bis zum ersten Schlag */
   }
   const SEC_WIN = 45;   /* so viele Sekunden aus dem Stück (ab ca. 40 %, hinter der Einleitung) für die Tempo-Erkennung */
   function bpmOfBuffer(ab) {
     const n = ab.length, sr = ab.sampleRate, len = Math.min(n, SEC_WIN * sr), a = Math.max(0, Math.min(n - len, Math.floor(n * 0.4))), x = new Float32Array(len), cn = ab.numberOfChannels;
     for (let c = 0; c < cn; c++) { const d = ab.getChannelData(c); for (let i = 0; i < len; i++) x[i] += d[a + i] / cn; }
-    return detectBpm(x, sr);
+    return withGrid(detectBpm(x, sr), a / sr);
   }
+  /* Schlagraster im Stück: g = Zeit (s) eines Schlags im ganzen Titel (t0 + Lage im Ausschnitt), nur wenn der Beginn des Ausschnitts genau bekannt ist (t0 ≠ null); sonst g = null */
+  function withGrid(r, t0) { if (!r) return r; r.g = t0 != null && r.ph != null ? t0 + r.ph : null; return r; }
   async function bpmOfSlice(b, dur, wav) {   /* großes Stück: nur einen Ausschnitt aus der Mitte lesen und dekodieren */
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) return null;
     try {
       if (wav) { const sr = wav.sr, fr = 2 * wav.ch, len = Math.min(Math.floor(wav.dlen / fr), SEC_WIN * sr), a = wav.dpos + Math.floor(Math.max(0, Math.min(wav.dlen / fr - len, wav.dlen / fr * 0.4)) ) * fr, dv = new DataView(await b.slice(a, a + len * fr).arrayBuffer()), x = new Float32Array(len);
-        for (let i = 0; i < len; i++) { let v = 0; for (let c = 0; c < wav.ch; c++) v += dv.getInt16(i * fr + c * 2, true); x[i] = v / wav.ch / 32768; } return detectBpm(x, sr); }
+        for (let i = 0; i < len; i++) { let v = 0; for (let c = 0; c < wav.ch; c++) v += dv.getInt16(i * fr + c * 2, true); x[i] = v / wav.ch / 32768; } return withGrid(detectBpm(x, sr), (a - wav.dpos) / fr / sr); }
       const bps = dur > 0 && isFinite(dur) ? b.size / dur : 16000, len = Math.min(b.size, Math.round(bps * SEC_WIN * 1.1)), a = Math.max(0, Math.min(b.size - len, Math.floor(b.size * 0.4)));
-      return bpmOfBuffer(await new OC(1, 1, 11025).decodeAudioData(await b.slice(a, a + len).arrayBuffer()));
+      const r = bpmOfBuffer(await new OC(1, 1, 11025).decodeAudioData(await b.slice(a, a + len).arrayBuffer())); if (r) r.g = null; return r;   /* Beginn des Byte-Ausschnitts nur geschätzt → kein Raster */
     } catch (_) { return null; }
   }
   /* Sehr große Dateien (DJ-Sets von über einer Stunde): nicht komplett dekodieren, sondern aus 360 kleinen Stichproben (je ~64 KB) über die ganze Länge

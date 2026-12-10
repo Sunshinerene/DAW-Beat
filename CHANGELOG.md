@@ -2,6 +2,13 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.75 · 2026-12-10 · DJ-light: Beat-Sync (Takt-Anfang) und BPM ×2/÷2
+- Neu: **Sync legt das Deck auf den Schlag.** Bisher glich Sync nur das Tempo an. Jetzt erkennt die App beim Laden auch, **wo die Schläge im Titel liegen** (Raster aus Periode und erstem Schlag). Läuft das andere Deck, drückst du „Sync“, und das Deck rückt um **höchstens einen halben Schlag** so, dass seine Bassdrums auf denen des anderen liegen. Steht es noch, merkt sich Sync das: **beim Start** (solange das andere läuft) setzt es auf dem Schlag ein. Auch Automix legt das nächste Deck jetzt auf den Schlag.
+- Neu: **Nachmessen nach dem Sprung.** Ein Sprung im Audio-Element stockt kurz. Die App misst deshalb nach dem Sprung noch einmal nach, lernt die Haltezeit deines Geräts und korrigiert einmal nach, wenn der Rest über 30 ms liegt.
+- Neu: Die Tempo-Erkennung ist **genauer** (Periode auf etwa 0,05 % statt auf 0,1 BPM gerundet), das hält das Raster auch weit hinten im Titel stabil.
+- Neu: Neben der BPM-Anzeige jedes Decks steht der Knopf **„×1“**. Liegt die erkannte BPM um die **Hälfte oder das Doppelte** daneben, schaltest du mit jedem Tipp weiter: ×1 → ×2 → ÷2 → ×1. Sync, Loop-Länge und Anzeige rechnen mit dem gewählten Wert.
+- Hinweis: Das Raster ist eine **Schätzung** aus einem Ausschnitt von etwa 45 Sekunden. Bei Titeln mit **wechselndem Tempo** (live gespielt, mit Tempowechsel) oder ohne Bassdrum kann es abweichen, dann hilft Nudge wie bisher. Bei **sehr großen MP3/OGG-Dateien** (DJ-Sets, die nicht komplett dekodiert werden) ist die Lage der Schläge nicht bekannt, Sync gleicht dann nur das Tempo an und sagt es. Bei „÷2“ ist offen, welcher zweite Schlag gemeint ist; ×2 ist sicherer. Die Abspielposition im Handy schwankt um etwa 20 bis 30 ms, genauer als das wird es nicht. Nur Live-Update nötig, keine neue APK.
+
 ## 1.74 · 2026-12-10 · Jam: Jam-Takt, Quantisieren und Rückblick-Loop auf dem ersten Ton
 - Neu: **Jam-Takt.** Im Jam läuft eine Uhr mit dem Tempo deines Projekts (ab dem Öffnen). Vier Punkte oben zeigen den Schlag (1-2-3-4), die **„Klick“**-Taste gibt auf jedem Schlag einen Metronom-Klick (der Klick landet nie im Rückblick).
 - Neu: **„Quant.“** (Aus → 1/4 → 1/8 → 1/16): Pads und Fläche starten erst auf dem nächsten Schlag, Achtel oder Sechzehntel statt sofort – dein Spiel klingt auf dem Raster. Auch ein sehr kurzer Tipp bei „Halten“ wird nicht verschluckt: Er wartet auf den Schlag und klingt kurz.

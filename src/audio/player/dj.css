@@ -41,6 +41,9 @@
 #dj-root .dj-times{gap:8px}
 #dj-root .dj-bpm{flex:1;text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;color:#98a1cc}
 #dj-root .dj-bpm b{font-size:17px;font-weight:900;letter-spacing:0;color:rgb(var(--c));font-variant-numeric:tabular-nums}
+#dj-root .dj-oc{margin-left:6px;min-width:36px;min-height:30px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:11px;font-weight:800;letter-spacing:0;cursor:pointer;vertical-align:middle}
+#dj-root .dj-oc.dj-on{border-color:rgb(var(--c));color:rgb(var(--c))}
+#dj-root .dj-oc:disabled{opacity:.4}
 #dj-root .dj-tp{display:flex;align-items:center;gap:8px}
 #dj-root .dj-nd{flex:none;width:40px;min-height:40px;padding:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #dj-root .dj-nd:active{background:rgb(var(--c)/.35);border-color:rgb(var(--c))}
