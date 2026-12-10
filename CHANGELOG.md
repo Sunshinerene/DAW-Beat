@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.73 · 2026-12-10 · Jam: Rückblick (Gespieltes nachträglich festhalten) und Originalton von Hand
+- Neu: **„⏪ Rückblick“** im Jam. Solange der Jam offen ist, hört die App mit, was du in den Pads und auf der Fläche spielst (nur die Jam-Töne, nicht das Projekt; die letzten 40 Sekunden). Tippst du auf „Rückblick“, hast du das **zuletzt Gespielte nachträglich** – auch das, was du gar nicht aufnehmen wolltest. Wähle **1, 2, 4 oder 8 Takte** (nach dem Projekt-Tempo), sieh die Wellenform mit Taktstrichen und höre den Ausschnitt als **Schleife** an. „Neu erfassen“ holt den aktuellen Stand.
+- Neu: **„＋ In DAW-Spur“** legt den Ausschnitt als **neue Audio-Spur „Jam-Loop“** im Projekt an (Stereo, mit einem Rückgängig-Schritt). Das ist der einzige Weg, auf dem der Jam dein Projekt verändert – ohne diese Taste bleibt es unberührt.
+- Neu: Bei **„Tonart“** wählst du mit **„Original: A“** von Hand, welcher Ton die Originaltonhöhe (Mitte) ist; „Auto“ nimmt den erkannten. Die Tonzeilen und die Marke zeigen die Notennamen entsprechend.
+- Hinweis: Der Loop beginnt dort, wo das gewählte Fenster beginnt, nicht zwingend auf dem Takt. Die Rückblick-Aufnahme braucht etwa 15 MB Arbeitsspeicher, solange der Jam offen ist; beim Schließen ist sie weg. Nur Live-Update nötig, keine neue APK.
+
 ## 1.72 · 2026-12-10 · Jam: Tonart-Einrasten auf der Spielfläche
 - Neu: Auf der **Fläche** gibt es die Taste **„Tonart“**. Ist sie an, rastet die Tonhöhe nicht mehr auf alle Halbtöne, sondern **nur auf die Töne der Tonart** ein. Die Tonart erkennt die App aus deinen Spuren (ohne Schlagzeug) und zeigt sie auf der Taste, zum Beispiel „Tonart · Am“. **Mitte = Grundton** (Originaltonhöhe), nach oben und unten ±12 Halbtöne. Die erlaubten Töne erscheinen als **Zeilen mit Notennamen** auf der Fläche, die Grundton-Zeilen leuchten in der Spurfarbe; die Marke unter dem Finger zeigt Ton und Halbtöne („E · +7 HT“).
 - Neu: **„Skala“** wechselt die Tonleiter: **Auto** (Dur oder Moll wie erkannt), **Dur**, **Moll** oder **Penta** (Pentatonik: klingt fast immer gut). Aus = wie bisher mit „Raster“ (ganze Halbtöne) oder frei.

@@ -4,7 +4,7 @@ const WORK=process.argv[2];const TW=fs.readFileSync(path.join(__dirname,'fixture
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.72"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.73"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/cdn\.tailwindcss\.com/,r=>r.fulfill({status:200,contentType:'application/javascript',body:TW}));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1|cdn\.tailwindcss\.com)/,r=>r.abort());
@@ -140,6 +140,13 @@ T('Skala Dur: Terz +4 erlaubt, +3 nicht (15 Töne)',s.scale==='dur'&&s.allowed.i
 await pg.tap('#jm-root [data-jm="skala"]');await pg.tap('#jm-root [data-jm="skala"]');await pg.waitForTimeout(200);s=await ev(()=>Jam.state());
 T('Skala Pentatonik (bei Moll): nur 0,3,5,7,10 je Oktave (11 Töne)',s.scale==='penta'&&s.allowed.join()==='-12,-9,-7,-5,-2,0,3,5,7,10,12',[s.scale,s.allowed]);
 await pg.tap('#jm-root [data-jm="skala"]');await pg.waitForTimeout(200);T('Skala springt zurück auf Auto',(await ev(()=>Jam.state().scale))==='auto');
+/* Originalton von Hand */
+await pg.tap('#jm-root [data-jm="root"]');await pg.waitForTimeout(200);
+T('Original-Ton: Auswahl mit 12 Tönen und „Auto“',(await ev(()=>document.querySelectorAll('.jm-roots [data-jm=setroot]').length))===13,await ev(()=>document.querySelectorAll('.jm-roots [data-jm=setroot]').length));
+await pg.tap('#jm-root .jm-roots [data-r="2"]');await pg.waitForTimeout(250);s=await ev(()=>Jam.state());
+T('Original-Ton D von Hand: Mitte heißt D, Taste „Original: D“, Tonart-Taste „Dm“, Auswahl zu',s.keyRoot===2&&(await ev(()=>document.querySelector('.jm-nt-r').dataset.n))==='D'&&/Original: D/.test(await ev(()=>document.querySelector('[data-jm=root]').textContent))&&/Tonart · Dm/.test(await ev(()=>document.querySelector('[data-jm=tonart]').textContent))&&!(await ev(()=>document.querySelector('.jm-roots'))),[s.keyRoot,await ev(()=>document.querySelector('[data-jm=tonart]').textContent)]);
+await pg.tap('#jm-root [data-jm="root"]');await pg.tap('#jm-root .jm-roots [data-r="auto"]');await pg.waitForTimeout(250);
+T('Original-Ton „Auto“: wieder der erkannte Ton (A)',(await ev(()=>Jam.state().keyRoot))===null&&(await ev(()=>document.querySelector('.jm-nt-r').dataset.n))==='A');
 await pg.tap('#jm-root [data-jm="tonart"]');await pg.waitForTimeout(250);
 T('Tonart aus: „Raster“-Taste zurück, keine Tonzeilen',!!(await ev(()=>document.querySelector('[data-jm=snap]')))&&(await ev(()=>document.querySelectorAll('.jm-nt').length))===0&&(await ev(()=>Jam.state().tonart))===false);
 T('Spurnamen gekürzt: „Klammer“-Namen ergeben nur den Inhalt (hier: Namen ohne Klammer bleiben ganz)',await ev(()=>[...document.querySelectorAll('.jm-trk-c')].map(x=>x.textContent).join()==='Drums,Akkord,Bass,Vox,Synth,FX,Neu'));
@@ -160,6 +167,35 @@ T('Zurück zu „Pads“: Pad-Reihen wieder da, keine Fläche',(await ev(()=>Jam
 await ev(async()=>{await Jam._fstart('z',1,3)});await pg.tap('#jm-root [data-jm="close"]');await pg.waitForTimeout(200);
 T('Schließen stoppt auch Flächen-Stimmen; Projekt unverändert (nur die Spur, die der Test selbst anlegte)',(await ev(()=>Jam.state().fvoices.length))===0&&await ev(()=>dawState.tracks.length===window.__tn&&Object.keys(dawState.buffers).length===7));
 await ev(()=>Jam.open());await pg.waitForTimeout(300);
+/* ---- Stufe 4: Rückblick ---- */
+await ev(()=>{window.__u=0;const o=window.__dawPushUndo;window.__dawPushUndo=function(){window.__u++;return o&&o.apply(this,arguments)}});
+s=await ev(()=>Jam.state());
+T('Rückblick: Ringpuffer läuft, solange der Jam offen ist (Taste „⏪ Rückblick“ da)',!!s.rec&&s.rec.on&&!!(await ev(()=>document.querySelector('[data-jm=rev]'))),s.rec);
+await pg.waitForTimeout(8500);/* der Ringpuffer sammelt: für 4 Takte (8 s) braucht er Material */
+await ev(()=>Jam._hit(1,0));await pg.waitForTimeout(900);
+await pg.tap('#jm-root [data-jm="rev"]');await pg.waitForTimeout(400);s=await ev(()=>Jam.state());let rs=await ev(()=>Jam._revSel());
+T('Rückblick: Fenster offen, erfasst > 1 s, der gespielte Slice ist im Ausschnitt (Pegel > 0,02)',s.revOpen&&s.cap>1&&rs&&rs.peak>0.02&&!!(await ev(()=>document.querySelector('.jm-rev-c'))),[s.revOpen,s.cap,rs]);
+T('Rückblick: Längen 1/2/4/8 Takte, Standard 4 (8 s bei 120 BPM)',(await ev(()=>document.querySelectorAll('.jm-rev-l [data-jm=revbars]').length))===4&&s.revBars===4&&Math.abs(rs.dur-8)<0.05,[s.revBars,rs&&rs.dur]);
+await pg.screenshot({path:SHOT+'/jam_rueckblick.png'});
+/* Stille: nach 3 s Pause nur noch das letzte Takt-Fenster (2 s) erfassen */
+await pg.tap('#jm-root [data-jm="revx"]');await pg.waitForTimeout(3000);await pg.tap('#jm-root [data-jm="rev"]');await pg.waitForTimeout(300);await pg.tap('#jm-root [data-jm="revbars"][data-b="1"]');await pg.waitForTimeout(250);
+rs=await ev(()=>Jam._revSel());
+T('Rückblick: 1 Takt nach Pause = Stille (Pegel ≈ 0), Hinweis statt Wellenform, Anhören und „In DAW-Spur“ gesperrt',rs&&rs.peak<0.0005&&!!(await ev(()=>document.querySelector('.jm-rev-q')))&&(await ev(()=>document.querySelector('[data-jm=revplay]').disabled))&&(await ev(()=>document.querySelector('[data-jm=revnew]').disabled)),rs);
+await ev(()=>Jam._hit(1,1));await pg.waitForTimeout(700);await pg.tap('#jm-root [data-jm="revagain"]');await pg.waitForTimeout(300);rs=await ev(()=>Jam._revSel());
+T('Rückblick: „Neu erfassen“ nimmt das frisch Gespielte (1 Takt = 2 s, Pegel > 0,02), Wellenform da',rs&&rs.peak>0.02&&Math.abs(rs.dur-2)<0.05&&!!(await ev(()=>document.querySelector('.jm-rev-c'))),rs);
+await pg.tap('#jm-root [data-jm="revplay"]');await pg.waitForTimeout(300);
+T('Rückblick: Anhören läuft als Schleife (Taste „■ Stopp“)',(await ev(()=>Jam.state().revPlaying))===true&&/Stopp/.test(await ev(()=>document.querySelector('[data-jm=revplay]').textContent)));
+await pg.tap('#jm-root [data-jm="revplay"]');await pg.waitForTimeout(250);T('Rückblick: nochmal tippen stoppt',(await ev(()=>Jam.state().revPlaying))===false);
+const before=await ev(()=>({t:dawState.tracks.length,b:Object.keys(dawState.buffers).length}));
+await pg.tap('#jm-root [data-jm="revbars"][data-b="2"]');await pg.waitForTimeout(250);rs=await ev(()=>Jam._revSel());
+await pg.tap('#jm-root [data-jm="revnew"]');await pg.waitForTimeout(500);
+const after=await ev(()=>{const tr=dawState.tracks[dawState.tracks.length-1],b=dawState.buffers[tr.id];return {t:dawState.tracks.length,b:Object.keys(dawState.buffers).length,name:tr.name,ch:b&&b.numberOfChannels,len:b&&b.length,sr:b&&b.sampleRate,u:window.__u}});
+T('„In DAW-Spur“: genau eine neue Audio-Spur „Jam-Loop 2 Takte“, Stereo, Länge ≥ Ausschnitt, ein Rückgängig-Schritt',after.t===before.t+1&&after.b===before.b+1&&after.name==='Jam-Loop 2 Takte'&&after.ch===2&&after.len>=rs.n&&after.u===1,[before,after,rs]);
+T('Nach der Übernahme: Fenster zu, neue Spur taucht im Jam auf (Pads/Fläche kennen sie)',!(await ev(()=>Jam.state().revOpen))&&(await ev(()=>Jam.state().rows.length))>=1&&(await ev(()=>document.querySelectorAll('.jm-rev').length))===0);
+await ev(()=>Jam.close());await pg.waitForTimeout(300);
+T('Schließen beendet die Aufnahme (kein Ringpuffer mehr)',(await ev(()=>Jam.state().rec))===null&&!(await vis('#jm-root')));
+await ev(()=>Jam.open());await pg.waitForTimeout(600);
+T('Wieder öffnen: Ringpuffer startet frisch (kaum Material)',await ev(()=>{const r=Jam.state().rec;return !!r&&r.on&&r.sec<2}),await ev(()=>Jam.state().rec));
 /* Aus */
 await ev(()=>Labor.set('jam',false));await pg.waitForTimeout(400);
 T('Aus: Bildschirm zu, Menüpunkt weg',!(await vis('#jm-root'))&&!(await ev(()=>!!document.getElementById('btn-jam'))));

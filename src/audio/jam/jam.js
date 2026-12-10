@@ -9,12 +9,15 @@
    wischen spielt deren Slice. „Halten“ wiederholt den Slice, solange der Finger liegt; „Einzelschuss“ spielt ihn einmal.
    Stufe 3 (1.72): Option „Tonart“ – die Tonhöhe rastet auf die Töne der Tonart ein (erkannt aus den Spuren ohne Schlagzeug, Skala wählbar:
    Auto/Dur/Moll/Pentatonik). Mitte = Grundton; die Fläche zeigt die erlaubten Töne als Zeilen mit Notennamen.
-   Später (laut Konzept): Rückblick-Puffer, Loop übernehmen. */
+   Stufe 4 (1.73): „Rückblick“ – solange der Jam offen ist, hört ein Ringpuffer (40 s) mit, was du spielst (nur die Jam-Töne, nicht das Projekt).
+   „Rückblick“ holt das zuletzt Gespielte nachträglich: 1/2/4/8 Takte wählbar, Anhören als Schleife, „In DAW-Spur“ legt es als neue Audio-Spur an
+   (der einzige Weg, auf dem der Jam das Projekt ändert – mit Rückgängig-Schritt). Außerdem: Grundton der Tonart von Hand wählbar („Original: A“). */
 (function () {
   'use strict';
   const { esc, say, safe } = window.SunUtil;
   const N = 4;   /* Spuren je Seite = Reihen; Slices je Spur = Spalten */
-  const st = { on: false, root: null, page: 0, mode: 'shot', rows: [], voices: {}, ptr: {}, view: 'pads', fsel: null, snap: true, fcache: {}, fv: {}, fp: {}, tonart: false, scale: 'auto', key: null };
+  const st = { on: false, root: null, page: 0, mode: 'shot', rows: [], voices: {}, ptr: {}, view: 'pads', fsel: null, snap: true, fcache: {}, fv: {}, fp: {}, tonart: false, scale: 'auto', key: null, keyRoot: null, rootPick: false, bus: null, rec: null, cap: null, revOpen: false, revBars: 4, revVoice: null };
+  const REC_SEC = 40;   /* Länge des Rückblick-Ringpuffers */
   const SEMI = 12;   /* Tonhöhen-Umfang der Fläche: ±12 Halbtöne */
   const rateOf = n => Math.pow(2, n / 12);
   const fmtSemi = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + String(Math.abs(n)).replace('.', ',') + ' HT';   /* HT = Halbtöne */
@@ -71,12 +74,71 @@
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = row.buf;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004);
     g.gain.setValueAtTime(1, t + Math.max(0.005, len - 0.012)); g.gain.linearRampToValueAtTime(0, t + len);
-    src.connect(g); g.connect(audioEngine.masterGain || ctx.destination);
+    src.connect(g); g.connect(jamBus());
     const v = { src, g }; st.voices[key] = v; src.onended = () => { if (st.voices[key] === v) { delete st.voices[key]; lit(key, false); } };
     try { src.start(t, sl.start, len); } catch (_) { delete st.voices[key]; return null; }
     lit(key, true); return key;
   }
   const stopAll = () => Object.keys(st.voices).forEach(k => stopVoice(k, 0.02));
+
+  /* ---------- Jam-Bus und Rückblick-Ringpuffer ---------- */
+  function jamBus() {   /* alle Jam-Töne laufen über diesen Bus zum Master – und in den Ringpuffer */
+    const ctx = audioEngine.ctx;
+    if (!st.bus || st.bus.ctx !== ctx) { const g = ctx.createGain(); g.connect(audioEngine.masterGain || ctx.destination); st.bus = { ctx, g }; st.rec = null; }
+    recStart(); return st.bus.g;
+  }
+  function recStart() {
+    if (st.rec || !st.bus || !st.root) return; const ctx = st.bus.ctx; if (!ctx.createScriptProcessor) return;
+    const sr = ctx.sampleRate, len = Math.round(sr * REC_SEC), sp = ctx.createScriptProcessor(4096, 2, 2), mute = ctx.createGain(); mute.gain.value = 0;
+    const r = { sp, mute, L: new Float32Array(len), R: new Float32Array(len), pos: 0, filled: 0, len, sr };
+    sp.onaudioprocess = e => {
+      const a = e.inputBuffer.getChannelData(0), b = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : a, n = a.length;
+      const put = (dst, src) => { const first = Math.min(n, r.len - r.pos); dst.set(src.subarray(0, first), r.pos); if (first < n) dst.set(src.subarray(first), 0); };
+      put(r.L, a); put(r.R, b); r.pos = (r.pos + n) % r.len; r.filled = Math.min(r.len, r.filled + n);
+    };
+    try { st.bus.g.connect(sp); sp.connect(mute); mute.connect(ctx.destination); st.rec = r; } catch (_) { st.rec = null; }
+  }
+  function recStop() { const r = st.rec; st.rec = null; if (!r) return; safe(() => { r.sp.onaudioprocess = null; st.bus.g.disconnect(r.sp); r.sp.disconnect(); r.mute.disconnect(); }); }
+  function capture() {   /* das zuletzt Gespielte aus dem Ringpuffer holen (bis zu 40 s) */
+    const r = st.rec; if (!r || !r.filled) { st.cap = null; return null; }
+    const ctx = st.bus.ctx, n = r.filled, buf = ctx.createBuffer(2, n, r.sr), a = buf.getChannelData(0), b = buf.getChannelData(1), from = (r.pos - n + r.len) % r.len, first = Math.min(n, r.len - from);
+    a.set(r.L.subarray(from, from + first), 0); b.set(r.R.subarray(from, from + first), 0);
+    if (first < n) { a.set(r.L.subarray(0, n - first), first); b.set(r.R.subarray(0, n - first), first); }
+    st.cap = buf; return buf;
+  }
+  const revBarOptions = () => [1, 2, 4, 8].map(b => ({ b, ok: !!st.cap && st.cap.duration >= b * barSec() * 0.5 }));   /* ab halber Länge wählbar (kürzer = vorn kürzer) */
+  function revSel() {   /* gewählter Ausschnitt: die letzten N Takte des Erfassten */
+    const c = st.cap; if (!c) return null; const sr = c.sampleRate, want = Math.round(st.revBars * barSec() * sr), n = Math.min(c.length, want), from = c.length - n;
+    const out = st.bus.ctx.createBuffer(2, n, sr), t = new Float32Array(n); let peak = 0;
+    for (let ch = 0; ch < 2; ch++) { c.copyFromChannel(t, ch, from); out.copyToChannel(t, ch); if (ch === 0) for (let i = 0; i < n; i += 16) { const v = Math.abs(t[i]); if (v > peak) peak = v; } }
+    return { buf: out, n, sr, peak, dur: n / sr };
+  }
+  function revStopPlay() { const v = st.revVoice; st.revVoice = null; if (v) safe(() => { v.g.gain.setTargetAtTime(0, audioEngine.ctx.currentTime, 0.02); v.src.stop(audioEngine.ctx.currentTime + 0.12); }); }
+  async function revPlay() {
+    if (st.revVoice) { revStopPlay(); paint(); return; } const sel = revSel(); if (!sel || sel.peak < 0.0005) return;
+    try { if (!audioEngine.ctx || audioEngine.ctx.state !== 'running') await audioEngine.ensureCtx(); } catch (_) { return; }
+    const ctx = audioEngine.ctx, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = sel.buf; src.loop = true; g.gain.value = 1; src.connect(g); g.connect(audioEngine.masterGain || ctx.destination);
+    const v = { src, g }; st.revVoice = v; src.onended = () => { if (st.revVoice === v) { st.revVoice = null; paint(); } }; src.start(); paint();
+  }
+  function revToTrack() {   /* der einzige Weg, auf dem der Jam das Projekt ändert: neue Audio-Spur mit Rückgängig-Schritt */
+    const sel = revSel(); if (!sel || sel.peak < 0.0005) { say('Nichts zu übernehmen – spiele erst etwas im Jam.'); return; }
+    safe(() => window.__dawPushUndo && window.__dawPushUndo());
+    const ctx = st.bus.ctx, pre = Math.round(trim() * sel.sr), out = ctx.createBuffer(2, sel.n + pre, sel.sr);
+    for (let ch = 0; ch < 2; ch++) out.getChannelData(ch).set(sel.buf.getChannelData(ch), pre);
+    const tr = createTrack('audio', ('Jam-Loop ' + st.revBars + ' Takt' + (st.revBars === 1 ? '' : 'e')).slice(0, 28)); dawState.buffers[tr.id] = out;
+    safe(() => typeof renumberTracks === 'function' && renumberTracks());
+    dawState.tracks.forEach(t => safe(() => audioEngine.ensureTrackNode(t)));
+    safe(() => renderMultiTrackLanes()); safe(() => renderVerticalMixer()); safe(() => audioEngine.syncAudioParams && audioEngine.syncAudioParams());
+    say('Neue Spur „' + tr.name + '“ angelegt.'); revStopPlay(); st.revOpen = false; build(); paint();
+    return tr.id;
+  }
+  function drawWave() {
+    const cv = st.root && st.root.querySelector('.jm-rev-c'), sel = revSel(); if (!cv || !sel) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, d = sel.buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / W));
+    g.clearRect(0, 0, W, H); g.fillStyle = getComputedStyle(cv).color || '#fff';
+    for (let x = 0; x < W; x++) { let mx = 0; const a = x * step, z = Math.min(d.length, a + step); for (let i = a; i < z; i += 4) { const v = Math.abs(d[i]); if (v > mx) mx = v; } const h = Math.max(1, mx * H * 0.95); g.fillRect(x, (H - h) / 2, 1, h); }
+    /* Taktstriche */
+    g.fillStyle = 'rgba(255,255,255,.28)'; const bars = sel.dur / barSec(); for (let k = 0; k <= Math.floor(bars + 0.001); k++) g.fillRect(Math.min(W - 1, Math.round(W * k * barSec() / sel.dur)), 0, 1, H);
+  }
 
   /* ---------- Fläche (Stufe 2) ---------- */
   function frow() {   /* die gewählte Spur der Fläche samt Slices (je Spur einmal berechnet) */
@@ -89,10 +151,13 @@
   /* Tonart-Einrasten: erlaubte Tonhöhen relativ zum Original (0 = Grundton der Tonart) */
   const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], pmaj: [0, 2, 4, 7, 9], pmin: [0, 3, 5, 7, 10] };
   const SCALE_LBL = { auto: 'Auto', dur: 'Dur', moll: 'Moll', penta: 'Penta' };
+  const rootOf = () => (st.keyRoot != null ? st.keyRoot : (st.key ? st.key.root : null));
   const modeOf = () => (st.key && st.key.mode) || 'major';
   function scaleKind() { const m = modeOf(); return st.scale === 'dur' ? 'major' : st.scale === 'moll' ? 'minor' : st.scale === 'penta' ? (m === 'minor' ? 'pmin' : 'pmaj') : m; }
   function allowed() { const out = []; [-12, 0, 12].forEach(o => SCALES[scaleKind()].forEach(b => { const v = b + o; if (v >= -SEMI && v <= SEMI && out.indexOf(v) < 0) out.push(v); })); return out.sort((a, b) => a - b); }
-  function noteName(n) { const N = (window.Creative && window.Creative.NAMES) || ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']; return st.key ? N[(((st.key.root + n) % 12) + 12) % 12] : ''; }
+  const NOTES = () => (window.Creative && window.Creative.NAMES) || ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function noteName(n) { const r = rootOf(); return r == null ? '' : NOTES()[(((r + n) % 12) + 12) % 12]; }
+  const keyShort = () => { const r = rootOf(); return r == null ? '…' : NOTES()[r] + (modeOf() === 'minor' ? 'm' : ''); };
   function detectKeyNow() {   /* Tonart aus den Spuren ohne Schlagzeug (wie im Kreativ-Bereich) */
     const C = window.Creative; if (!C || !C.detectKey) return null;
     const list = audioTracks(), nd = list.filter(t => !/drum|schlag|perc|beat/i.test(t.name || '')), use = (nd.length ? nd : list).slice(0, 6).map(t => dawState.buffers[t.id]);
@@ -114,7 +179,7 @@
     fStop(id, 0.012);
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = row.buf; src.playbackRate.value = rate;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004);
-    src.connect(g); g.connect(audioEngine.masterGain || ctx.destination);
+    src.connect(g); g.connect(jamBus());
     const v = { src, g, c, semis }; st.fv[id] = v; src.onended = () => { if (st.fv[id] === v) delete st.fv[id]; };
     try {
       if (loop) { src.loop = true; src.loopStart = sl.start; src.loopEnd = sl.end; src.start(t, sl.start); }
@@ -160,13 +225,22 @@
     el.innerHTML = '<div class="jm-h"><button type="button" class="jm-x" data-jm="close" aria-label="Jam schließen">' + SV('<path d="M15 5l-7 7 7 7"/>') + '</button><b>JAM</b>' +
       '<span class="jm-chip jm-st">' + Math.round(bpm()) + ' BPM</span><span class="jm-chip jm-st">' + n + (n === 1 ? ' Spur' : ' Spuren') + '</span><i class="jm-sp"></i>' +
       '<button type="button" class="jm-chip" data-jm="mode" aria-pressed="' + (st.mode === 'hold') + '">' + (st.mode === 'hold' ? 'Halten' : 'Einzelschuss') + '</button>' +
-      '<button type="button" class="jm-chip" data-jm="reload">Neu einlesen</button></div>' +
+      '<button type="button" class="jm-chip" data-jm="reload">Neu einlesen</button>' + (st.rec ? '<button type="button" class="jm-chip" data-jm="rev" aria-pressed="' + st.revOpen + '" title="Das zuletzt Gespielte nachträglich festhalten">⏪ Rückblick</button>' : '') + '</div>' +
       '<div class="jm-tabs"><button type="button" class="jm-chip" data-jm="view" data-v="pads" aria-pressed="' + !fl + '">Pads</button><button type="button" class="jm-chip" data-jm="view" data-v="flaeche" aria-pressed="' + fl + '">Fläche</button><i class="jm-sp"></i>' +
-      (fl ? '<button type="button" class="jm-chip" data-jm="tonart" aria-pressed="' + st.tonart + '" title="Tonhöhe auf die Töne der Tonart einrasten">Tonart' + (st.tonart ? ' · ' + (st.key ? esc(st.key.short) : '…') : '') + '</button>' +
-        (st.tonart ? '<button type="button" class="jm-chip" data-jm="skala" title="Tonleiter wechseln">Skala: ' + SCALE_LBL[st.scale] + (st.scale === 'auto' ? ' (' + (modeOf() === 'minor' ? 'Moll' : 'Dur') + ')' : '') + '</button>'
-          : '<button type="button" class="jm-chip" data-jm="snap" aria-pressed="' + st.snap + '" title="Tonhöhe auf ganze Halbtöne einrasten">Raster</button>') : '') + '</div>' + body +
+      (fl ? '<button type="button" class="jm-chip" data-jm="tonart" aria-pressed="' + st.tonart + '" title="Tonhöhe auf die Töne der Tonart einrasten">Tonart' + (st.tonart ? ' · ' + esc(keyShort()) : '') + '</button>' +
+        (st.tonart ? '<button type="button" class="jm-chip" data-jm="root" aria-pressed="' + st.rootPick + '" title="Welcher Ton ist die Originaltonhöhe (Mitte)?">Original: ' + esc(rootOf() == null ? '?' : NOTES()[rootOf()]) + (st.keyRoot == null ? ' (Auto)' : '') + '</button><button type="button" class="jm-chip" data-jm="skala" title="Tonleiter wechseln">Skala: ' + SCALE_LBL[st.scale] + (st.scale === 'auto' ? ' (' + (modeOf() === 'minor' ? 'Moll' : 'Dur') + ')' : '') + '</button>'
+          : '<button type="button" class="jm-chip" data-jm="snap" aria-pressed="' + st.snap + '" title="Tonhöhe auf ganze Halbtöne einrasten">Raster</button>') : '') + '</div>' + (fl && st.tonart && st.rootPick ? '<div class="jm-roots">' + NOTES().map((nm, i) => '<button type="button" class="jm-chip" data-jm="setroot" data-r="' + i + '" aria-pressed="' + (st.keyRoot === i) + '">' + esc(nm) + '</button>').join('') + '<button type="button" class="jm-chip" data-jm="setroot" data-r="auto" aria-pressed="' + (st.keyRoot == null) + '">Auto</button></div>' : '') + body +
       (!fl && n > N ? '<div class="jm-f"><button type="button" class="jm-chip" data-jm="prev"' + (st.page ? '' : ' disabled') + '>‹ Zurück</button><span class="jm-st">Seite ' + (st.page + 1) + ' von ' + pages() + '</span><button type="button" class="jm-chip" data-jm="next"' + (st.page < pages() - 1 ? '' : ' disabled') + '>Weiter ›</button></div>' : '') +
-      '<div class="jm-note">' + (fl ? (st.tonart ? 'Links/rechts: Slice · hoch/runter: Ton der Tonart (Mitte = Grundton, ±12 Halbtöne). Die Linien zeigen die erlaubten Töne.' : 'Links/rechts: Slice · hoch/runter: Tonhöhe (±12 Halbtöne). „Tonart“ rastet auf die Töne des Songs ein.') : 'Pads aus Slices. Auf „Fläche“ spielst du eine Spur mit Slice und Tonhöhe.') + '</div>';
+      '<div class="jm-note">' + (fl ? (st.tonart ? 'Links/rechts: Slice · hoch/runter: Ton der Tonart (Mitte = Originaltonhöhe, ±12 Halbtöne). Die Linien zeigen die erlaubten Töne.' : 'Links/rechts: Slice · hoch/runter: Tonhöhe (±12 Halbtöne). „Tonart“ rastet auf die Töne des Songs ein.') : 'Pads aus Slices. Auf „Fläche“ spielst du eine Spur mit Slice und Tonhöhe.') + '</div>' + revHtml();
+    if (st.revOpen) drawWave();
+  }
+  function revHtml() {
+    if (!st.revOpen) return ''; const sel = revSel(), opts = revBarOptions();
+    const quiet = !sel || sel.peak < 0.0005;
+    return '<div class="jm-rev" role="group" aria-label="Rückblick"><div class="jm-rev-h"><b>⏪ Rückblick</b><span class="jm-st">' + (sel ? sel.dur.toFixed(1).replace('.', ',') + ' s' : '–') + '</span><i class="jm-sp"></i><button type="button" class="jm-chip" data-jm="revagain" title="Jetzt neu erfassen">Neu erfassen</button><button type="button" class="jm-x jm-x-s" data-jm="revx" aria-label="Rückblick schließen">' + SV('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>' +
+      (quiet ? '<div class="jm-rev-q">Im Ausschnitt ist nichts zu hören. Spiele etwas im Jam und tippe dann „Neu erfassen“.</div>' : '<canvas class="jm-rev-c" width="640" height="88"></canvas>') +
+      '<div class="jm-rev-l"><span class="jm-st">Länge</span>' + opts.map(o => '<button type="button" class="jm-chip" data-jm="revbars" data-b="' + o.b + '" aria-pressed="' + (st.revBars === o.b) + '"' + (o.ok ? '' : ' disabled') + '>' + o.b + (o.b === 1 ? ' Takt' : ' Takte') + '</button>').join('') + '</div>' +
+      '<div class="jm-rev-b"><button type="button" class="jm-chip jm-big" data-jm="revplay"' + (quiet ? ' disabled' : '') + ' aria-pressed="' + !!st.revVoice + '">' + (st.revVoice ? '■ Stopp' : '▶ Anhören (Schleife)') + '</button><button type="button" class="jm-chip jm-big" data-jm="revnew"' + (quiet ? ' disabled' : '') + '>＋ In DAW-Spur</button></div></div>';
   }
   function open() {
     if (!st.on || st.root) return; safe(() => { const m = $('file-menu'); if (m) m.hidden = true; });
@@ -183,6 +257,18 @@
         fStopAll(); st.tonart = !st.tonart; paint();
         if (st.tonart && !st.key) setTimeout(() => { if (!st.root || !st.tonart) return; st.key = detectKeyNow(); if (!st.key) say('Tonart nicht erkannt – es gilt Dur ab dem Grundton.'); paint(); }, 40);
       }
+      else if (k === 'root') { st.rootPick = !st.rootPick; paint(); }
+      else if (k === 'setroot') { st.keyRoot = b.dataset.r === 'auto' ? null : +b.dataset.r; st.rootPick = false; fStopAll(); paint(); }
+      else if (k === 'rev') {
+        if (st.revOpen) { revStopPlay(); st.revOpen = false; } else {
+          capture(); st.revOpen = true; const ok = revBarOptions().filter(o => o.ok && o.b <= st.revBars).pop(); st.revBars = ok ? ok.b : 1;
+        } paint();
+      }
+      else if (k === 'revx') { revStopPlay(); st.revOpen = false; paint(); }
+      else if (k === 'revagain') { revStopPlay(); capture(); paint(); }
+      else if (k === 'revbars') { revStopPlay(); st.revBars = +b.dataset.b || 4; paint(); }
+      else if (k === 'revplay') revPlay();
+      else if (k === 'revnew') revToTrack();
       else if (k === 'skala') { fStopAll(); st.scale = { auto: 'dur', dur: 'moll', moll: 'penta', penta: 'auto' }[st.scale] || 'auto'; paint(); }
       else if (k === 'trk') { fStopAll(); st.fsel = b.dataset.id; paint(); }
       else if (k === 'prev' && st.page > 0) { stopAll(); st.page--; build(); paint(); } else if (k === 'next' && st.page < pages() - 1) { stopAll(); st.page++; build(); paint(); }
@@ -217,9 +303,10 @@
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => r.addEventListener(n, up));
     r.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('keydown', onKey, true); paint();
+    Promise.resolve().then(() => audioEngine.ensureCtx && audioEngine.ensureCtx()).then(() => { if (st.root) { jamBus(); paint(); } }).catch(() => {});   /* ab jetzt hört der Rückblick-Ringpuffer mit */
   }
   const onKey = e => { if (e.key === 'Escape' && st.root) { e.stopPropagation(); close(); } };
-  function close() { if (!st.root) return; stopAll(); fStopAll(); st.ptr = {}; document.removeEventListener('keydown', onKey, true); try { st.root.remove(); } catch (_) {} st.root = null; }
+  function close() { if (!st.root) return; stopAll(); fStopAll(); revStopPlay(); st.revOpen = false; recStop(); st.cap = null; st.ptr = {}; document.removeEventListener('keydown', onKey, true); try { st.root.remove(); } catch (_) {} st.root = null; }
 
   /* ---------- Menüpunkt (nur wenn das Labor „jam“ an ist) ---------- */
   function addMenu(tries) {
@@ -233,7 +320,7 @@
     if (on) addMenu(40); else { close(); const b = $('btn-jam'); if (b) b.remove(); }
   }
   Labor.register({ id: 'jam', title: 'Jam: Pads aus deinen Spuren', status: 'beta',
-    desc: 'Im Menü (☰) erscheint „🎹 Jam“. Der Bildschirm zeigt deine Audio-Spuren als Pad-Reihen mit je vier Slices (an den Anschlägen geschnitten, sonst im Beat-Raster). Antippen spielt den Slice, mehrere Finger gehen gleichzeitig; „Einzelschuss“ lässt ihn ausklingen, „Halten“ spielt nur solange du drückst. Der Jam verändert dein Projekt nicht. Zusätzlich gibt es die Ansicht „Fläche“: eine große Spielfläche für eine Spur – links/rechts wählt den Slice, hoch/runter die Tonhöhe (±12 Halbtöne, eingerastet oder frei); „Halten“ wiederholt den Slice, solange du drückst. Mit „Tonart“ rastet die Tonhöhe auf die Töne der Tonart des Songs ein (Skala wählbar). Die Rückblick-Aufnahme kommt in einer weiteren Stufe.',
+    desc: 'Im Menü (☰) erscheint „🎹 Jam“. Der Bildschirm zeigt deine Audio-Spuren als Pad-Reihen mit je vier Slices (an den Anschlägen geschnitten, sonst im Beat-Raster). Antippen spielt den Slice, mehrere Finger gehen gleichzeitig; „Einzelschuss“ lässt ihn ausklingen, „Halten“ spielt nur solange du drückst. Der Jam verändert dein Projekt nicht. Zusätzlich gibt es die Ansicht „Fläche“: eine große Spielfläche für eine Spur – links/rechts wählt den Slice, hoch/runter die Tonhöhe (±12 Halbtöne, eingerastet oder frei); „Halten“ wiederholt den Slice, solange du drückst. Mit „Tonart“ rastet die Tonhöhe auf die Töne der Tonart des Songs ein (Skala und Originalton wählbar). „⏪ Rückblick“ hält das zuletzt Gespielte nachträglich fest (1–8 Takte): anhören als Schleife oder „In DAW-Spur“ als neue Audio-Spur anlegen – nur dabei ändert der Jam dein Projekt.',
     onChange: setOn });
-  window.Jam = { open, close, state: () => ({ on: st.on, open: !!st.root, mode: st.mode, view: st.view, fsel: st.fsel, snap: st.snap, tonart: st.tonart, scale: st.scale, key: st.key ? { root: st.key.root, mode: st.key.mode, short: st.key.short } : null, allowed: allowed(), fvoices: Object.keys(st.fv).map(k => ({ id: k, c: st.fv[k].c, semis: st.fv[k].semis, rate: st.fv[k].src.playbackRate.value, loop: !!st.fv[k].src.loop })), page: st.page, pages: pages(), voices: Object.keys(st.voices), rows: st.rows.map(r => ({ id: r.id, name: r.name, slices: r.slices.map(s => ({ start: s.start, end: s.end })) })) }), _setKey: k => { st.key = k; if (st.root) paint(); }, _hit: hit, _fstart: fStart, _fbend: fBend, _fstop: fStop };
+  window.Jam = { open, close, state: () => ({ on: st.on, open: !!st.root, mode: st.mode, view: st.view, fsel: st.fsel, snap: st.snap, tonart: st.tonart, scale: st.scale, keyRoot: st.keyRoot, rec: st.rec ? { on: true, sec: st.rec.filled / st.rec.sr } : null, revOpen: st.revOpen, revBars: st.revBars, revPlaying: !!st.revVoice, cap: st.cap ? st.cap.duration : 0, key: st.key ? { root: st.key.root, mode: st.key.mode, short: st.key.short } : null, allowed: allowed(), fvoices: Object.keys(st.fv).map(k => ({ id: k, c: st.fv[k].c, semis: st.fv[k].semis, rate: st.fv[k].src.playbackRate.value, loop: !!st.fv[k].src.loop })), page: st.page, pages: pages(), voices: Object.keys(st.voices), rows: st.rows.map(r => ({ id: r.id, name: r.name, slices: r.slices.map(s => ({ start: s.start, end: s.end })) })) }), _capture: capture, _revSel: () => { const x = revSel(); return x && { n: x.n, peak: x.peak, dur: x.dur }; }, _setKey: k => { st.key = k; if (st.root) paint(); }, _hit: hit, _fstart: fStart, _fbend: fBend, _fstop: fStop };
 })();
