@@ -4,12 +4,18 @@
    Tippen spielt den Slice über den Master der DAW (kurze Ein-/Ausblendung gegen Knacken); mehrere Finger gleichzeitig gehen.
    Modus „Einzelschuss“: der Slice klingt zu Ende. Modus „Halten“: er klingt, solange der Finger auf dem Pad liegt.
    Der Jam ändert das Projekt nicht (keine neuen Spuren, kein Undo-Schritt). Aus = kein Menüpunkt, alles wie ohne Labor.
-   Später (laut Konzept): Tonart-Einrasten, Spielfläche, Rückblick-Puffer, Loop übernehmen. */
+   Stufe 2 (1.71): Ansicht „Fläche“ – eine große Spielfläche für eine gewählte Spur: links/rechts wählt den Slice (vier Spalten),
+   hoch/runter die Tonhöhe (±12 Halbtöne, auf Halbtöne eingerastet oder frei). Wischen ändert die Tonhöhe weich, in eine andere Spalte
+   wischen spielt deren Slice. „Halten“ wiederholt den Slice, solange der Finger liegt; „Einzelschuss“ spielt ihn einmal.
+   Später (laut Konzept): Tonart-Einrasten, Rückblick-Puffer, Loop übernehmen. */
 (function () {
   'use strict';
   const { esc, say, safe } = window.SunUtil;
   const N = 4;   /* Spuren je Seite = Reihen; Slices je Spur = Spalten */
-  const st = { on: false, root: null, page: 0, mode: 'shot', rows: [], voices: {}, ptr: {} };
+  const st = { on: false, root: null, page: 0, mode: 'shot', rows: [], voices: {}, ptr: {}, view: 'pads', fsel: null, snap: true, fcache: {}, fv: {}, fp: {} };
+  const SEMI = 12;   /* Tonhöhen-Umfang der Fläche: ±12 Halbtöne */
+  const rateOf = n => Math.pow(2, n / 12);
+  const fmtSemi = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + String(Math.abs(n)).replace('.', ',') + ' HT';   /* HT = Halbtöne */
   const $ = id => document.getElementById(id);
   const hasDaw = () => typeof dawState !== 'undefined' && !!dawState;   /* dawState ist eine globale Konstante, keine window-Eigenschaft */
   const audioTracks = () => (hasDaw() ? dawState.tracks.filter(t => t.type !== 'midi' && dawState.buffers[t.id]) : []);
@@ -64,13 +70,45 @@
   }
   const stopAll = () => Object.keys(st.voices).forEach(k => stopVoice(k, 0.02));
 
+  /* ---------- Fläche (Stufe 2) ---------- */
+  function frow() {   /* die gewählte Spur der Fläche samt Slices (je Spur einmal berechnet) */
+    const list = audioTracks(); if (!list.length) return null;
+    const t = list.find(x => x.id === st.fsel) || list[0]; st.fsel = t.id;
+    const buf = dawState.buffers[t.id]; let c = st.fcache[t.id];
+    if (!c || c.buf !== buf) c = st.fcache[t.id] = { buf, slices: slicesOf(buf) };
+    return { id: t.id, name: t.name || 'Spur', color: t.color || '', buf, slices: c.slices };
+  }
+  const semisAt = yf => { const v = (0.5 - Math.min(1, Math.max(0, yf))) * 2 * SEMI; return st.snap ? Math.round(v) : Math.round(v * 10) / 10; };
+  function fStop(id, fade) {
+    const v = st.fv[id]; if (!v) return; delete st.fv[id];
+    try { const t = audioEngine.ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + fade); v.src.stop(t + fade + 0.01); } catch (_) {}
+  }
+  async function fStart(id, c, semis) {
+    const row = frow(), sl = row && row.slices[c]; if (!sl) return null;
+    try { if (!audioEngine.ctx || audioEngine.ctx.state !== 'running') await audioEngine.ensureCtx(); } catch (_) { return null; }
+    const ctx = audioEngine.ctx, len = sl.end - sl.start, t = ctx.currentTime + 0.005, rate = rateOf(semis), loop = st.mode === 'hold';
+    fStop(id, 0.012);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = row.buf; src.playbackRate.value = rate;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004);
+    src.connect(g); g.connect(audioEngine.masterGain || ctx.destination);
+    const v = { src, g, c, semis }; st.fv[id] = v; src.onended = () => { if (st.fv[id] === v) delete st.fv[id]; };
+    try {
+      if (loop) { src.loop = true; src.loopStart = sl.start; src.loopEnd = sl.end; src.start(t, sl.start); }
+      else { const dur = len / rate; g.gain.setValueAtTime(1, t + Math.max(0.005, dur - 0.012)); g.gain.linearRampToValueAtTime(0, t + dur); src.start(t, sl.start, len); }
+    } catch (_) { delete st.fv[id]; return null; }
+    return id;
+  }
+  function fBend(id, semis) {   /* Tonhöhe weich nachführen, während der Finger wischt */
+    const v = st.fv[id]; if (!v) return; v.semis = semis;
+    try { v.src.playbackRate.setTargetAtTime(rateOf(semis), audioEngine.ctx.currentTime, 0.02); } catch (_) {}
+  }
+  const fStopAll = () => { Object.keys(st.fv).forEach(k => fStop(k, 0.02)); st.fp = {}; };
+
   /* ---------- Bildschirm ---------- */
   const SV = b => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
   function colorOf(c) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : ''; }
-  function paint() {
-    const el = st.root; if (!el) return;
-    const n = audioTracks().length, rows = st.rows;
-    const body = !n
+  function padsHtml(n, rows) {
+    return !n
       ? '<div class="jm-empty"><b>Noch keine Audio-Spur im Projekt.</b><span>Lade Stems oder Audio-Dateien (Menü ☰ → Import) – danach erscheinen hier ihre Slices als Pads.</span></div>'
       : '<div class="jm-pads">' + rows.map((r, ri) => {
         const col = colorOf(r.color), sty = col ? ' style="--pc:' + esc(col) + '"' : '';
@@ -79,34 +117,74 @@
             ? '<button type="button" class="jm-pad" data-k="' + ri + ':' + ci + '" data-r="' + ri + '" data-c="' + ci + '" aria-label="' + esc(r.name) + ' Slice ' + (ci + 1) + '"><b>' + (ci + 1) + '</b><small>' + fmtS(s.end - s.start) + '</small></button>'
             : '<div class="jm-pad jm-none" aria-hidden="true"></div>'; }).join('') + '</div>';
       }).join('') + '</div>';
+  }
+  function flaecheHtml(n) {
+    if (!n) return padsHtml(0, []);
+    const row = frow(), col = colorOf(row.color), sty = col ? ' style="--pc:' + esc(col) + '"' : '';
+    const chips = audioTracks().map(t => { const c = colorOf(t.color); return '<button type="button" class="jm-chip jm-trk-c" data-jm="trk" data-id="' + esc(t.id) + '" aria-pressed="' + (t.id === row.id) + '"' + (c ? ' style="--pc:' + esc(c) + '"' : '') + '>' + esc(t.name || 'Spur') + '</button>'; }).join('');
+    const cols = [0, 1, 2, 3].map(ci => { const s = row.slices[ci]; return '<div class="jm-col' + (s ? '' : ' jm-none') + '" data-c="' + ci + '">' + (s ? '<b>' + (ci + 1) + '</b><small>' + fmtS(s.end - s.start) + '</small>' : '') + '</div>'; }).join('');
+    return '<div class="jm-trk">' + chips + '</div><div class="jm-fl"' + sty + ' aria-label="Spielfläche ' + esc(row.name) + '">' + cols +
+      '<i class="jm-ax jm-ax-t">+12</i><i class="jm-ax jm-ax-m">0</i><i class="jm-ax jm-ax-b">−12</i></div>';
+  }
+  function paint() {
+    const el = st.root; if (!el) return;
+    const n = audioTracks().length, rows = st.rows, fl = st.view === 'flaeche';
+    const body = fl ? flaecheHtml(n) : padsHtml(n, rows);
     el.innerHTML = '<div class="jm-h"><button type="button" class="jm-x" data-jm="close" aria-label="Jam schließen">' + SV('<path d="M15 5l-7 7 7 7"/>') + '</button><b>JAM</b>' +
       '<span class="jm-chip jm-st">' + Math.round(bpm()) + ' BPM</span><span class="jm-chip jm-st">' + n + (n === 1 ? ' Spur' : ' Spuren') + '</span><i class="jm-sp"></i>' +
       '<button type="button" class="jm-chip" data-jm="mode" aria-pressed="' + (st.mode === 'hold') + '">' + (st.mode === 'hold' ? 'Halten' : 'Einzelschuss') + '</button>' +
-      '<button type="button" class="jm-chip" data-jm="reload">Neu einlesen</button></div>' + body +
-      (n > N ? '<div class="jm-f"><button type="button" class="jm-chip" data-jm="prev"' + (st.page ? '' : ' disabled') + '>‹ Zurück</button><span class="jm-st">Seite ' + (st.page + 1) + ' von ' + pages() + '</span><button type="button" class="jm-chip" data-jm="next"' + (st.page < pages() - 1 ? '' : ' disabled') + '>Weiter ›</button></div>' : '') +
-      '<div class="jm-note">Stufe 1 · Labor: Pads aus Slices. Tonart-Einrasten, Spielfläche und Rückblick folgen.</div>';
+      '<button type="button" class="jm-chip" data-jm="reload">Neu einlesen</button></div>' +
+      '<div class="jm-tabs"><button type="button" class="jm-chip" data-jm="view" data-v="pads" aria-pressed="' + !fl + '">Pads</button><button type="button" class="jm-chip" data-jm="view" data-v="flaeche" aria-pressed="' + fl + '">Fläche</button><i class="jm-sp"></i>' +
+      (fl ? '<button type="button" class="jm-chip" data-jm="snap" aria-pressed="' + st.snap + '" title="Tonhöhe auf ganze Halbtöne einrasten">Raster</button>' : '') + '</div>' + body +
+      (!fl && n > N ? '<div class="jm-f"><button type="button" class="jm-chip" data-jm="prev"' + (st.page ? '' : ' disabled') + '>‹ Zurück</button><span class="jm-st">Seite ' + (st.page + 1) + ' von ' + pages() + '</span><button type="button" class="jm-chip" data-jm="next"' + (st.page < pages() - 1 ? '' : ' disabled') + '>Weiter ›</button></div>' : '') +
+      '<div class="jm-note">' + (fl ? 'Links/rechts: Slice · hoch/runter: Tonhöhe (±12 Halbtöne). „Halten“ wiederholt den Slice, solange du drückst. Tonart-Einrasten folgt.' : 'Pads aus Slices. Auf „Fläche“ spielst du eine Spur mit Slice und Tonhöhe.') + '</div>';
   }
   function open() {
     if (!st.on || st.root) return; safe(() => { const m = $('file-menu'); if (m) m.hidden = true; });
-    st.page = 0; build();
+    st.page = 0; st.fcache = {}; build();
     const r = document.createElement('div'); r.id = 'jm-root'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', 'Jam'); document.body.appendChild(r); st.root = r;
     r.addEventListener('click', e => {
       const b = e.target.closest('[data-jm]'); if (!b) return; const k = b.dataset.jm;
-      if (k === 'close') close(); else if (k === 'mode') { st.mode = st.mode === 'hold' ? 'shot' : 'hold'; paint(); }
-      else if (k === 'reload') { stopAll(); build(); paint(); say('Slices neu eingelesen.'); }
+      if (k === 'close') close(); else if (k === 'mode') { fStopAll(); st.mode = st.mode === 'hold' ? 'shot' : 'hold'; paint(); }
+      else if (k === 'reload') { stopAll(); fStopAll(); st.fcache = {}; build(); paint(); say('Slices neu eingelesen.'); }
+      else if (k === 'view') { const v = b.dataset.v === 'flaeche' ? 'flaeche' : 'pads'; if (v !== st.view) { stopAll(); fStopAll(); st.view = v; paint(); } }
+      else if (k === 'snap') { st.snap = !st.snap; paint(); }
+      else if (k === 'trk') { fStopAll(); st.fsel = b.dataset.id; paint(); }
       else if (k === 'prev' && st.page > 0) { stopAll(); st.page--; build(); paint(); } else if (k === 'next' && st.page < pages() - 1) { stopAll(); st.page++; build(); paint(); }
     });
+    const fpos = (e, fl) => { const q = fl.getBoundingClientRect(), xf = (e.clientX - q.left) / Math.max(1, q.width), yf = (e.clientY - q.top) / Math.max(1, q.height); return { c: Math.min(3, Math.max(0, Math.floor(xf * 4))), s: semisAt(yf), x: Math.min(1, Math.max(0, xf)), y: Math.min(1, Math.max(0, yf)) }; };
+    const fMark = (id, p, on) => {   /* Marke unter dem Finger und leuchtende Spalte */
+      const fl = r.querySelector('.jm-fl'); if (!fl) return; let d = fl.querySelector('.jm-dot[data-p="' + id + '"]');
+      if (!on) { if (d) d.remove(); } else {
+        if (!d) { d = document.createElement('div'); d.className = 'jm-dot'; d.dataset.p = id; fl.appendChild(d); }
+        d.style.left = (p.x * 100) + '%'; d.style.top = (p.y * 100) + '%'; d.textContent = fmtSemi(p.s);
+      }
+      fl.querySelectorAll('.jm-col').forEach(c => c.classList.toggle('jm-lit', Object.keys(st.fp).some(k => st.fp[k].c === +c.dataset.c)));
+    };
     r.addEventListener('pointerdown', e => {
+      const fl = e.target.closest('.jm-fl');
+      if (fl) {
+        e.preventDefault(); try { fl.setPointerCapture(e.pointerId); } catch (_) {}
+        const id = 'p' + e.pointerId, p = fpos(e, fl); if (!st.fv[id] && Object.keys(st.fp).length >= 3) return;   /* höchstens drei Finger */
+        st.fp[id] = { c: p.c, s: p.s }; fMark(id, p, true); fStart(id, p.c, p.s); return;
+      }
       const b = e.target.closest('.jm-pad[data-k]'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {}
       st.ptr[e.pointerId] = b.dataset.k; b.classList.add('jm-down'); hit(+b.dataset.r, +b.dataset.c);
     });
+    r.addEventListener('pointermove', e => {
+      const id = 'p' + e.pointerId, f = st.fp[id]; if (!f) return; const fl = r.querySelector('.jm-fl'); if (!fl) return; const p = fpos(e, fl);
+      if (p.c !== f.c) { f.c = p.c; f.s = p.s; fStart(id, p.c, p.s); } else if (p.s !== f.s) { f.s = p.s; fBend(id, p.s); }
+      fMark(id, p, true);
+    });
+    const fUp = e => { const id = 'p' + e.pointerId; if (!st.fp[id]) return; delete st.fp[id]; fMark(id, null, false); if (st.mode === 'hold') fStop(id, 0.05); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => r.addEventListener(n, fUp));
     const up = e => { const k = st.ptr[e.pointerId]; if (k == null) return; delete st.ptr[e.pointerId]; const b = r.querySelector('.jm-pad[data-k="' + k + '"]'); if (b) b.classList.remove('jm-down'); if (st.mode === 'hold') stopVoice(k, 0.04); };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => r.addEventListener(n, up));
     r.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('keydown', onKey, true); paint();
   }
   const onKey = e => { if (e.key === 'Escape' && st.root) { e.stopPropagation(); close(); } };
-  function close() { if (!st.root) return; stopAll(); st.ptr = {}; document.removeEventListener('keydown', onKey, true); try { st.root.remove(); } catch (_) {} st.root = null; }
+  function close() { if (!st.root) return; stopAll(); fStopAll(); st.ptr = {}; document.removeEventListener('keydown', onKey, true); try { st.root.remove(); } catch (_) {} st.root = null; }
 
   /* ---------- Menüpunkt (nur wenn das Labor „jam“ an ist) ---------- */
   function addMenu(tries) {
@@ -120,7 +198,7 @@
     if (on) addMenu(40); else { close(); const b = $('btn-jam'); if (b) b.remove(); }
   }
   Labor.register({ id: 'jam', title: 'Jam: Pads aus deinen Spuren', status: 'beta',
-    desc: 'Im Menü (☰) erscheint „🎹 Jam“. Der Bildschirm zeigt deine Audio-Spuren als Pad-Reihen mit je vier Slices (an den Anschlägen geschnitten, sonst im Beat-Raster). Antippen spielt den Slice, mehrere Finger gehen gleichzeitig; „Einzelschuss“ lässt ihn ausklingen, „Halten“ spielt nur solange du drückst. Der Jam verändert dein Projekt nicht. Das ist Stufe 1 – Tonart-Einrasten, Spielfläche und Rückblick-Aufnahme kommen in weiteren Stufen.',
+    desc: 'Im Menü (☰) erscheint „🎹 Jam“. Der Bildschirm zeigt deine Audio-Spuren als Pad-Reihen mit je vier Slices (an den Anschlägen geschnitten, sonst im Beat-Raster). Antippen spielt den Slice, mehrere Finger gehen gleichzeitig; „Einzelschuss“ lässt ihn ausklingen, „Halten“ spielt nur solange du drückst. Der Jam verändert dein Projekt nicht. Zusätzlich gibt es die Ansicht „Fläche“: eine große Spielfläche für eine Spur – links/rechts wählt den Slice, hoch/runter die Tonhöhe (±12 Halbtöne, eingerastet oder frei); „Halten“ wiederholt den Slice, solange du drückst. Tonart-Einrasten und Rückblick-Aufnahme kommen in weiteren Stufen.',
     onChange: setOn });
-  window.Jam = { open, close, state: () => ({ on: st.on, open: !!st.root, mode: st.mode, page: st.page, pages: pages(), voices: Object.keys(st.voices), rows: st.rows.map(r => ({ id: r.id, name: r.name, slices: r.slices.map(s => ({ start: s.start, end: s.end })) })) }), _hit: hit };
+  window.Jam = { open, close, state: () => ({ on: st.on, open: !!st.root, mode: st.mode, view: st.view, fsel: st.fsel, snap: st.snap, fvoices: Object.keys(st.fv).map(k => ({ id: k, c: st.fv[k].c, semis: st.fv[k].semis, rate: st.fv[k].src.playbackRate.value, loop: !!st.fv[k].src.loop })), page: st.page, pages: pages(), voices: Object.keys(st.voices), rows: st.rows.map(r => ({ id: r.id, name: r.name, slices: r.slices.map(s => ({ start: s.start, end: s.end })) })) }), _hit: hit, _fstart: fStart, _fbend: fBend, _fstop: fStop };
 })();

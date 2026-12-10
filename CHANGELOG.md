@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.71 · 2026-12-10 · Labor: Jam, Stufe 2 – die Spielfläche
+- Neu: Im Jam gibt es oben die Umschaltung **„Pads | Fläche“**. Die **Fläche** ist eine große Spielfläche für **eine** Spur (Spurwahl oben): **links/rechts** wählt den Slice (vier Spalten), **hoch/runter** die Tonhöhe, **±12 Halbtöne** (ganz oben eine Oktave höher, ganz unten eine Oktave tiefer, Mitte = Original). Wischen ändert die Tonhöhe weich, in eine andere Spalte wischen spielt deren Slice. Eine Marke unter dem Finger zeigt die Tonhöhe (zum Beispiel „+6 HT“), die gespielte Spalte leuchtet; bis zu drei Finger gleichzeitig.
+- Neu: **„Raster“** rastet die Tonhöhe auf ganze Halbtöne ein (Standard); ausgeschaltet gleitet sie frei. **„Halten“** wiederholt den Slice, solange der Finger auf der Fläche liegt; **„Einzelschuss“** spielt ihn einmal zu Ende, auch wenn du loslässt.
+- Behoben: Im Hochformat war die Kopfzeile des Jam zu breit, der Bildschirm ließ sich seitlich verschieben. Die Kopfzeile bricht jetzt in eine zweite Zeile um.
+- Hinweis: Die Tonhöhe ändert wie bei einer Schallplatte auch das Tempo des Slices (höher = schneller); Tonart-Einrasten und die Rückblick-Aufnahme folgen. Der Jam **verändert dein Projekt nicht**. Nur Live-Update nötig, keine neue APK.
+
 ## 1.70 · 2026-12-09 · Labor: Jam, Stufe 1 – spielbare Pads aus deinen Spuren
 - Neu: Labor-Idee **„Jam: Pads aus deinen Spuren“**. Ist sie an, erscheint im Menü (☰) der Punkt **„🎹 Jam“**: ein Vollbild-Bildschirm, in dem jede Audio-Spur deines Projekts eine Pad-Reihe mit **vier Slices** ist (an den Anschlägen geschnitten, bei Spuren ohne klare Anschläge im Beat-Raster, jeweils aus den ersten vier Takten; Schlagzeug-artige Spuren werden an den Anschlägen geschnitten, gleichmäßige Spuren wie Akkorde im Beat-Raster).
 - Neu: **Antippen spielt den Slice** über den Master der DAW, mehrere Finger gleichzeitig sind möglich. „Einzelschuss“ lässt ihn ausklingen, „Halten“ spielt nur, solange du drückst. Mit „Neu einlesen“ werden die Slices nach Änderungen am Projekt neu berechnet; bei mehr als vier Spuren blätterst du seitenweise.

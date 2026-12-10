@@ -1,10 +1,10 @@
-/* 1.70: Labor „Jam“ (Stufe 1) – Pads aus Spur-Slices: Menüpunkt nur bei „an“, Reihen je Audio-Spur, Slices (Anschläge bzw. Raster), Antippen spielt über den Master, Halten/Einzelschuss, mehrere Finger, Seiten, Schließen (Esc/Zurück-Taste), Projekt bleibt unverändert */
+/* 1.70/1.71: Labor „Jam“ (Stufe 1 Pads, Stufe 2 Fläche) – Pads aus Spur-Slices: Menüpunkt nur bei „an“, Reihen je Audio-Spur, Slices (Anschläge bzw. Raster), Antippen spielt über den Master, Halten/Einzelschuss, mehrere Finger, Seiten, Schließen (Esc/Zurück-Taste), Projekt bleibt unverändert */
 const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const WORK=process.argv[2];const TW=fs.readFileSync(path.join(__dirname,'fixtures/tailwind.js'));
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.70"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.71"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/cdn\.tailwindcss\.com/,r=>r.fulfill({status:200,contentType:'application/javascript',body:TW}));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1|cdn\.tailwindcss\.com)/,r=>r.abort());
@@ -73,8 +73,66 @@ const bk=await ev(()=>window.__androidBack());await pg.waitForTimeout(300);T('Zu
 await ev(()=>Jam.open());await pg.waitForTimeout(300);await pg.tap('#jm-root [data-jm="close"]');await pg.waitForTimeout(300);T('X schließt den Jam',!(await vis('#jm-root')));
 /* Neu einlesen */
 await ev(()=>Jam.open());await pg.waitForTimeout(300);
-await ev(()=>{const t=createTrack('audio','Neu');dawState.buffers[t.id]=dawState.buffers[window.__ids[0]];window.__tn=dawState.tracks.length});await pg.tap('#jm-root [data-jm="reload"]');await pg.waitForTimeout(400);
+globalThis.__ids0=await ev(()=>window.__ids);await ev(()=>{const t=createTrack('audio','Neu');dawState.buffers[t.id]=dawState.buffers[window.__ids[0]];window.__tn=dawState.tracks.length});await pg.tap('#jm-root [data-jm="reload"]');await pg.waitForTimeout(400);
 T('Neu einlesen: 7 Spuren → 2 Seiten, Seite 2 hat drei Reihen nach „Weiter“',await (async()=>{await pg.tap('#jm-root [data-jm="next"]');await pg.waitForTimeout(300);const q=await ev(()=>Jam.state());return q.pages===2&&q.rows.length===3})());
+/* ---- Stufe 2: Fläche ---- */
+await pg.tap('#jm-root [data-jm="view"][data-v="flaeche"]');await pg.waitForTimeout(500);
+s=await ev(()=>Jam.state());
+T('Fläche: Ansicht gewechselt, Spielfläche mit vier Spalten',s.view==='flaeche'&&(await ev(()=>document.querySelectorAll('#jm-root .jm-fl .jm-col').length))===4,[s.view]);
+T('Fläche: eine Spurwahl-Taste je Audio-Spur (7), „Drums“ vorgewählt',(await ev(()=>document.querySelectorAll('#jm-root .jm-trk-c').length))===7&&(await ev(()=>document.querySelector('.jm-trk-c[aria-pressed=true]').textContent))==='Drums',await ev(()=>[...document.querySelectorAll('.jm-trk-c')].map(x=>x.textContent)));
+T('Fläche: Raster standardmäßig an',s.snap===true&&(await ev(()=>document.querySelector('[data-jm=snap]').getAttribute('aria-pressed')))==='true');
+await pg.screenshot({path:SHOT+'/jam_flaeche_hoch.png'});
+const fb=await ev(()=>{const r=document.querySelector('.jm-fl').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
+const at=(xf,yf)=>[fb.x+fb.w*xf,fb.y+fb.h*yf];
+/* Modus ist „Halten“ (vom Pad-Test): Finger auf Spalte 2, oberes Viertel = +6 Halbtöne */
+await pg.mouse.move(...at(0.37,0.25));await pg.mouse.down();await pg.waitForTimeout(200);
+let fv=(await ev(()=>Jam.state().fvoices));
+T('Fläche: Finger auf Spalte 2 oben → eine Stimme, Slice 2, +6 Halbtöne, Tempo ×1,414, wiederholt',fv.length===1&&fv[0].c===1&&fv[0].semis===6&&Math.abs(fv[0].rate-1.4142)<0.01&&fv[0].loop===true,fv);
+T('Fläche: Marke zeigt „+6 HT“, Spalte 2 leuchtet',(await ev(()=>document.querySelector('.jm-dot')&&document.querySelector('.jm-dot').textContent))==='+6 HT'&&(await ev(()=>document.querySelectorAll('.jm-col.jm-lit').length))===1&&(await ev(()=>document.querySelector('.jm-col.jm-lit').dataset.c))==='1');
+await pg.screenshot({path:SHOT+'/jam_flaeche_spiel.png'});
+await pg.mouse.move(...at(0.37,0.75),{steps:6});await pg.waitForTimeout(250);
+fv=await ev(()=>Jam.state().fvoices);
+T('Fläche: nach unten wischen → −6 Halbtöne, Tempo ×0,707, dieselbe Stimme (kein Neustart)',fv.length===1&&fv[0].c===1&&fv[0].semis===-6&&Math.abs(fv[0].rate-0.7071)<0.02,fv);
+await pg.mouse.move(...at(0.9,0.75),{steps:6});await pg.waitForTimeout(250);
+fv=await ev(()=>Jam.state().fvoices);
+T('Fläche: nach rechts wischen → Slice 4 spielt, alter Slice ist ersetzt',fv.length===1&&fv[0].c===3&&fv[0].semis===-6,fv);
+await pg.mouse.up();await pg.waitForTimeout(300);
+T('Fläche (Halten): Finger weg = still, Marke weg',(await ev(()=>Jam.state().fvoices.length))===0&&(await ev(()=>document.querySelectorAll('.jm-dot').length))===0,await ev(()=>Jam.state().fvoices));
+/* Oberkante/Unterkante: ±12 */
+await pg.mouse.move(...at(0.12,0.001));await pg.mouse.down();await pg.waitForTimeout(150);fv=await ev(()=>Jam.state().fvoices);T('Fläche: ganz oben = +12 Halbtöne (Oktave höher)',fv.length===1&&fv[0].semis===12&&Math.abs(fv[0].rate-2)<0.01,fv);await pg.mouse.up();await pg.waitForTimeout(200);
+await pg.mouse.move(...at(0.12,0.999));await pg.mouse.down();await pg.waitForTimeout(150);fv=await ev(()=>Jam.state().fvoices);T('Fläche: ganz unten = −12 Halbtöne (Oktave tiefer)',fv.length===1&&fv[0].semis===-12&&Math.abs(fv[0].rate-0.5)<0.01,fv);await pg.mouse.up();await pg.waitForTimeout(200);
+await pg.mouse.move(...at(0.12,0.5));await pg.mouse.down();await pg.waitForTimeout(150);fv=await ev(()=>Jam.state().fvoices);T('Fläche: Mitte = 0 Halbtöne, Originaltempo',fv.length===1&&fv[0].semis===0&&Math.abs(fv[0].rate-1)<0.001,fv);await pg.mouse.up();await pg.waitForTimeout(200);
+/* Frei statt Raster */
+await pg.tap('#jm-root [data-jm="snap"]');await pg.waitForTimeout(200);
+T('Fläche: „Raster“ aus',(await ev(()=>Jam.state().snap))===false);
+await pg.mouse.move(...at(0.62,0.30));await pg.mouse.down();await pg.waitForTimeout(150);fv=await ev(()=>Jam.state().fvoices);
+T('Fläche frei: Tonhöhe zwischen den Halbtönen (4,8)',fv.length===1&&fv[0].c===2&&Math.abs(fv[0].semis-4.8)<0.11&&Math.abs(fv[0].rate-Math.pow(2,fv[0].semis/12))<0.001,fv);await pg.mouse.up();await pg.waitForTimeout(200);
+await pg.tap('#jm-root [data-jm="snap"]');await pg.waitForTimeout(150);
+/* Einzelschuss: nicht wiederholt, klingt nach dem Loslassen weiter */
+await pg.tap('#jm-root [data-jm="mode"]');await pg.waitForTimeout(150);
+const fb2=await ev(()=>{const r=document.querySelector('.jm-fl').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
+await pg.mouse.move(fb2.x+fb2.w*0.12,fb2.y+fb2.h*0.5);await pg.mouse.down();await pg.waitForTimeout(100);fv=await ev(()=>Jam.state().fvoices);
+T('Fläche (Einzelschuss): spielt einmal (kein Wiederholen)',fv.length===1&&fv[0].loop===false,fv);
+await pg.mouse.up();await pg.waitForTimeout(60);
+T('Fläche (Einzelschuss): Loslassen schneidet nicht ab (Stimme läuft noch)',(await ev(()=>Jam.state().fvoices.length))===1);
+await pg.waitForTimeout(3500);T('Fläche (Einzelschuss): Slice klingt zu Ende, Stimme weg',(await ev(()=>Jam.state().fvoices.length))===0,await ev(()=>Jam.state().fvoices));
+/* Zwei Finger gleichzeitig */
+await ev(async()=>{await Promise.all([Jam._fstart('a',0,0),Jam._fstart('b',2,7)])});fv=await ev(()=>Jam.state().fvoices);
+T('Fläche: zwei Finger = zwei Stimmen',fv.length===2&&fv.some(x=>x.id==='a'&&x.c===0)&&fv.some(x=>x.id==='b'&&x.c===2&&x.semis===7),fv);
+/* Spur wechseln */
+await pg.tap('#jm-root .jm-trk-c:nth-child(2)');await pg.waitForTimeout(300);
+s=await ev(()=>Jam.state());
+T('Fläche: Spurwechsel stoppt die Stimmen und wählt „Akkord“ (Slices im Raster ≈ 0,5 s)',s.fvoices.length===0&&s.fsel===globalThis.__ids0[1]&&(await ev(()=>document.querySelector('.jm-trk-c[aria-pressed=true]').textContent))==='Akkord'&&/0,50 s/.test(await ev(()=>document.querySelector('.jm-col small').textContent)),[s.fsel,await ev(()=>document.querySelector('.jm-col small').textContent)]);
+/* Querformat */
+await pg.setViewportSize({width:852,height:393});await pg.waitForTimeout(400);
+T('Fläche im Querformat: Fläche ≥ 120 px hoch und ganz im Bild',await ev(()=>{const r=document.querySelector('.jm-fl').getBoundingClientRect();return r.height>=120&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1}),await ev(()=>{const r=document.querySelector('.jm-fl').getBoundingClientRect();return [Math.round(r.height),Math.round(r.bottom),innerHeight]}));
+await pg.screenshot({path:SHOT+'/jam_flaeche_quer.png'});await pg.setViewportSize({width:393,height:852});await pg.waitForTimeout(300);
+/* Zurück zu den Pads; Projekt weiter unverändert; Schließen stoppt alles */
+await pg.tap('#jm-root [data-jm="view"][data-v="pads"]');await pg.waitForTimeout(300);
+T('Zurück zu „Pads“: Pad-Reihen wieder da, keine Fläche',(await ev(()=>Jam.state().view))==='pads'&&(await ev(()=>!!document.querySelector('.jm-pad[data-k]')&&!document.querySelector('.jm-fl'))));
+await ev(async()=>{await Jam._fstart('z',1,3)});await pg.tap('#jm-root [data-jm="close"]');await pg.waitForTimeout(200);
+T('Schließen stoppt auch Flächen-Stimmen; Projekt unverändert (nur die Spur, die der Test selbst anlegte)',(await ev(()=>Jam.state().fvoices.length))===0&&await ev(()=>dawState.tracks.length===window.__tn&&Object.keys(dawState.buffers).length===7));
+await ev(()=>Jam.open());await pg.waitForTimeout(300);
 /* Aus */
 await ev(()=>Labor.set('jam',false));await pg.waitForTimeout(400);
 T('Aus: Bildschirm zu, Menüpunkt weg',!(await vis('#jm-root'))&&!(await ev(()=>!!document.getElementById('btn-jam'))));
