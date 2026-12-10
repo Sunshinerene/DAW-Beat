@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.72 · 2026-12-10 · Jam: Tonart-Einrasten auf der Spielfläche
+- Neu: Auf der **Fläche** gibt es die Taste **„Tonart“**. Ist sie an, rastet die Tonhöhe nicht mehr auf alle Halbtöne, sondern **nur auf die Töne der Tonart** ein. Die Tonart erkennt die App aus deinen Spuren (ohne Schlagzeug) und zeigt sie auf der Taste, zum Beispiel „Tonart · Am“. **Mitte = Grundton** (Originaltonhöhe), nach oben und unten ±12 Halbtöne. Die erlaubten Töne erscheinen als **Zeilen mit Notennamen** auf der Fläche, die Grundton-Zeilen leuchten in der Spurfarbe; die Marke unter dem Finger zeigt Ton und Halbtöne („E · +7 HT“).
+- Neu: **„Skala“** wechselt die Tonleiter: **Auto** (Dur oder Moll wie erkannt), **Dur**, **Moll** oder **Penta** (Pentatonik: klingt fast immer gut). Aus = wie bisher mit „Raster“ (ganze Halbtöne) oder frei.
+- Besser: Haben alle Spuren einen Klammer-Zusatz wie „Titel (Drums)“, zeigt der Jam nur „Drums“ – bei Pads und bei der Spurwahl der Fläche (der volle Name steht im Tooltip).
+- Hinweis: Die Tonart ist eine Schätzung (bei Mischungen oder wenig Melodie auch mal daneben). Das Einrasten gilt für den **Grundton als Mitte**: Passt das Sample selbst nicht zum Grundton, klingt es trotzdem eingerastet nach der Tonart, aber nicht zwingend harmonisch zur Musik. Nur Live-Update nötig, keine neue APK.
+
 ## 1.71 · 2026-12-10 · Labor: Jam, Stufe 2 – die Spielfläche
 - Neu: Im Jam gibt es oben die Umschaltung **„Pads | Fläche“**. Die **Fläche** ist eine große Spielfläche für **eine** Spur (Spurwahl oben): **links/rechts** wählt den Slice (vier Spalten), **hoch/runter** die Tonhöhe, **±12 Halbtöne** (ganz oben eine Oktave höher, ganz unten eine Oktave tiefer, Mitte = Original). Wischen ändert die Tonhöhe weich, in eine andere Spalte wischen spielt deren Slice. Eine Marke unter dem Finger zeigt die Tonhöhe (zum Beispiel „+6 HT“), die gespielte Spalte leuchtet; bis zu drei Finger gleichzeitig.
 - Neu: **„Raster“** rastet die Tonhöhe auf ganze Halbtöne ein (Standard); ausgeschaltet gleitet sie frei. **„Halten“** wiederholt den Slice, solange der Finger auf der Fläche liegt; **„Einzelschuss“** spielt ihn einmal zu Ende, auch wenn du loslässt.

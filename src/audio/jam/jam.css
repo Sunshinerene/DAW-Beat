@@ -25,7 +25,7 @@
 #jm-root .jm-note{flex:none;font-size:10.5px;color:#8f98c6;text-align:center}
 @media (orientation:landscape) and (max-height:520px){#jm-root{gap:6px}#jm-root .jm-h{min-height:44px}#jm-root .jm-note{display:none}#jm-root .jm-row{gap:6px}#jm-root .jm-pads{gap:6px}#jm-root .jm-pad b{font-size:16px}}
 /* Stufe 2: Ansicht „Fläche“ – Spurwahl, vier Slice-Spalten, Tonhöhe hoch/runter */
-#jm-root .jm-tabs{flex:none;display:flex;align-items:center;gap:8px}
+#jm-root .jm-tabs{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 #jm-root .jm-trk{flex:none;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 #jm-root .jm-trk::-webkit-scrollbar{display:none}
 #jm-root .jm-trk-c{--pc:rgb(var(--daw-accent));border-left:4px solid var(--pc);border-radius:12px 20px 20px 12px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
@@ -42,3 +42,10 @@
 #jm-root .jm-ax-t{top:44px}#jm-root .jm-ax-m{top:calc(50% - 15px)}#jm-root .jm-ax-b{bottom:6px}
 #jm-root .jm-dot{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--pc);box-shadow:0 0 28px var(--pc);color:#10131c;font-size:11px;font-weight:900;display:grid;place-items:center;pointer-events:none;text-align:center}
 @media (orientation:landscape) and (max-height:520px){#jm-root .jm-tabs{margin-top:-2px}#jm-root .jm-fl{min-height:0}#jm-root .jm-col{padding-top:6px}#jm-root .jm-ax-t{top:34px}}
+
+/* Stufe 3: Tonart-Einrasten – erlaubte Töne als Zeilen mit Notennamen */
+#jm-root .jm-nt{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(255,255,255,.26);pointer-events:none;font-style:normal}
+#jm-root .jm-nt::after{content:attr(data-n);position:absolute;right:8px;top:-13px;font-size:10px;font-weight:800;color:#cfd5f2}
+#jm-root .jm-nt-r{border-top:2px solid var(--pc)}
+#jm-root .jm-nt-r::after{color:var(--pc);font-size:11px}
+#jm-root .jm-fl.jm-key{background:linear-gradient(to bottom,transparent calc(50% - 1px),rgba(255,255,255,.32) calc(50% - 1px),rgba(255,255,255,.32) calc(50% + 1px),transparent calc(50% + 1px)),color-mix(in srgb,var(--pc) 10%,rgba(8,10,24,.9))}

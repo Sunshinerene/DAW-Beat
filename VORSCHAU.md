@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.72 – in Arbeit
+## Version 1.73 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Jam, Tonart-Einrasten (1.72): Auf der Fläche „Tonart“ antippen. Stimmt die erkannte Tonart zu deinem Song (steht auf der Taste, z. B. „Am“)? Klingen die eingerasteten Töne zur Musik, und was fehlt – eine Tonart von Hand wählen, andere Tonleitern? „Skala“ durchprobieren (Auto, Dur, Moll, Penta). Sind die Tonzeilen mit den Notennamen hilfreich oder zu unruhig?
 - Jam, Stufe 2 (1.71): Im Jam oben auf „Fläche“. Spur wählen, dann mit dem Finger über die Fläche: links/rechts = Slice, hoch/runter = Tonhöhe (±12 Halbtöne). Fühlt sich das spielbar an – kommt das Tempo-Mitziehen der Tonhöhe (höher = schneller) stört oder passt es? „Raster“ an/aus: einrasten auf Halbtöne oder frei gleiten? „Halten“ (Slice wiederholt sich) gegen „Einzelschuss“? Reicht ein Finger, oder willst du mehr Finger/Spuren gleichzeitig? Und im Hochformat: ist die Kopfzeile jetzt sauber zweizeilig, ohne seitliches Wackeln?
 - Jam, Stufe 1 (1.70): Optionen → Labor → „Jam: Pads aus deinen Spuren“ an, Projekt mit Stems/Audio-Spuren laden, Menü ☰ → „🎹 Jam“ (am besten im Querformat). Entsprechen die vier Slices je Spur dem, was du erwartest (Schlag, Silbe, Akkord)? Antwortet das Pad ohne spürbare Verzögerung, auch mit mehreren Fingern? „Halten“ vs. „Einzelschuss“: welcher fühlt sich besser an? Reichen vier Slices je Reihe, oder soll es mehr/andere Längen geben? Bleibt dein Projekt unverändert?
 - Schlüsselwechsel Beta (1.69): Nach dem Eintragen der drei neuen Geheimnisse baut GitHub die APK mit dem neuen Schlüssel. Zuerst die Daten sichern, dann die neue APK über die bisherige „DAW Beta“ installieren. Lässt sie sich ohne Deinstallieren installieren, und sind Projekte und Einstellungen noch da?

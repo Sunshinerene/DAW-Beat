@@ -4,7 +4,7 @@ const WORK=process.argv[2];const TW=fs.readFileSync(path.join(__dirname,'fixture
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.71"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.72"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/cdn\.tailwindcss\.com/,r=>r.fulfill({status:200,contentType:'application/javascript',body:TW}));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1|cdn\.tailwindcss\.com)/,r=>r.abort());
@@ -116,6 +116,33 @@ T('Fläche (Einzelschuss): spielt einmal (kein Wiederholen)',fv.length===1&&fv[0
 await pg.mouse.up();await pg.waitForTimeout(60);
 T('Fläche (Einzelschuss): Loslassen schneidet nicht ab (Stimme läuft noch)',(await ev(()=>Jam.state().fvoices.length))===1);
 await pg.waitForTimeout(3500);T('Fläche (Einzelschuss): Slice klingt zu Ende, Stimme weg',(await ev(()=>Jam.state().fvoices.length))===0,await ev(()=>Jam.state().fvoices));
+/* ---- Stufe 3: Tonart-Einrasten ---- */
+await pg.tap('#jm-root [data-jm="view"][data-v="flaeche"]').catch(()=>{});
+await pg.tap('#jm-root [data-jm="tonart"]');await pg.waitForTimeout(900);
+s=await ev(()=>Jam.state());
+T('Tonart: Taste an, „Skala“-Taste da, „Raster“-Taste weg',s.tonart===true&&(await ev(()=>document.querySelector('[data-jm=tonart]').getAttribute('aria-pressed')))==='true'&&!!(await ev(()=>document.querySelector('[data-jm=skala]')))&&!(await ev(()=>document.querySelector('[data-jm=snap]'))),s.tonart);
+T('Tonart: aus den Spuren (ohne Schlagzeug) erkannt – Dur oder Moll',!!s.key&&(s.key.mode==='major'||s.key.mode==='minor')&&s.key.root>=0&&s.key.root<12,s.key);
+await ev(()=>Jam._setKey({root:9,mode:'minor',short:'Am'}));await pg.waitForTimeout(200);
+s=await ev(()=>Jam.state());
+T('Tonart a-Moll (Auto): erlaubt −12,−10,−9,−7,−5,−4,−2,0,2,3,5,7,8,10,12',s.allowed.join()==='-12,-10,-9,-7,-5,-4,-2,0,2,3,5,7,8,10,12',s.allowed);
+T('Tonart: 15 Tonzeilen mit Notennamen, drei Grundton-Zeilen (−12, 0, +12)',(await ev(()=>document.querySelectorAll('.jm-fl .jm-nt').length))===15&&(await ev(()=>document.querySelectorAll('.jm-fl .jm-nt-r').length))===3&&(await ev(()=>document.querySelector('.jm-nt-r').dataset.n))==='A',await ev(()=>[...document.querySelectorAll('.jm-nt')].map(x=>x.dataset.n).join()));
+await pg.screenshot({path:SHOT+'/jam_tonart.png'});
+const fb3=await ev(()=>{const r=document.querySelector('.jm-fl').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
+const at3=(xf,v)=>[fb3.x+fb3.w*xf,fb3.y+fb3.h*(0.5-v/24)];
+await pg.mouse.move(...at3(0.62,5.4));await pg.mouse.down();await pg.waitForTimeout(150);fv=await ev(()=>Jam.state().fvoices);
+T('Tonart: 5,4 Halbtöne hoch → rastet auf +5 (Quarte) ein',fv.length===1&&fv[0].semis===5&&Math.abs(fv[0].rate-Math.pow(2,5/12))<0.01,fv);
+await pg.mouse.move(...at3(0.62,6.4),{steps:4});await pg.waitForTimeout(250);fv=await ev(()=>Jam.state().fvoices);
+T('Tonart: 6,4 Halbtöne hoch → nicht +6 (nicht in der Tonart), sondern +7 (Quinte), gleiche Stimme',fv.length===1&&fv[0].semis===7,fv);
+T('Tonart: Marke zeigt Notennamen und Halbtöne („E · +7 HT“)',(await ev(()=>document.querySelector('.jm-dot')&&document.querySelector('.jm-dot').textContent))===(await ev(()=>Creative.NAMES[(9+7)%12]))+' · +7 HT',await ev(()=>document.querySelector('.jm-dot')&&document.querySelector('.jm-dot').textContent));
+await pg.mouse.up();await pg.waitForTimeout(100);
+await pg.tap('#jm-root [data-jm="skala"]');await pg.waitForTimeout(200);s=await ev(()=>Jam.state());
+T('Skala Dur: Terz +4 erlaubt, +3 nicht (15 Töne)',s.scale==='dur'&&s.allowed.includes(4)&&!s.allowed.includes(3)&&s.allowed.length===15,[s.scale,s.allowed]);
+await pg.tap('#jm-root [data-jm="skala"]');await pg.tap('#jm-root [data-jm="skala"]');await pg.waitForTimeout(200);s=await ev(()=>Jam.state());
+T('Skala Pentatonik (bei Moll): nur 0,3,5,7,10 je Oktave (11 Töne)',s.scale==='penta'&&s.allowed.join()==='-12,-9,-7,-5,-2,0,3,5,7,10,12',[s.scale,s.allowed]);
+await pg.tap('#jm-root [data-jm="skala"]');await pg.waitForTimeout(200);T('Skala springt zurück auf Auto',(await ev(()=>Jam.state().scale))==='auto');
+await pg.tap('#jm-root [data-jm="tonart"]');await pg.waitForTimeout(250);
+T('Tonart aus: „Raster“-Taste zurück, keine Tonzeilen',!!(await ev(()=>document.querySelector('[data-jm=snap]')))&&(await ev(()=>document.querySelectorAll('.jm-nt').length))===0&&(await ev(()=>Jam.state().tonart))===false);
+T('Spurnamen gekürzt: „Klammer“-Namen ergeben nur den Inhalt (hier: Namen ohne Klammer bleiben ganz)',await ev(()=>[...document.querySelectorAll('.jm-trk-c')].map(x=>x.textContent).join()==='Drums,Akkord,Bass,Vox,Synth,FX,Neu'));
 /* Zwei Finger gleichzeitig */
 await ev(async()=>{await Promise.all([Jam._fstart('a',0,0),Jam._fstart('b',2,7)])});fv=await ev(()=>Jam.state().fvoices);
 T('Fläche: zwei Finger = zwei Stimmen',fv.length===2&&fv.some(x=>x.id==='a'&&x.c===0)&&fv.some(x=>x.id==='b'&&x.c===2&&x.semis===7),fv);
