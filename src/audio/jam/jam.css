@@ -63,3 +63,9 @@
 #jm-root .jm-rev-b{display:flex;gap:8px}
 #jm-root .jm-rev-b .jm-big{flex:1;min-height:48px;justify-content:center;font-size:13px}
 @media (orientation:landscape) and (max-height:520px){#jm-root .jm-rev{left:auto;width:min(420px,52vw);border-radius:22px 0 0 0}#jm-root .jm-rev-c{height:44px}}
+
+/* Stufe 5: Jam-Takt (Schlaganzeige) */
+#jm-root .jm-bt{display:inline-flex;gap:5px;align-items:center;margin-left:2px}
+#jm-root .jm-bt i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .06s,transform .06s}
+#jm-root .jm-bt i:first-child{box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+#jm-root .jm-bt i.jm-on{background:rgb(var(--daw-accent));transform:scale(1.35)}

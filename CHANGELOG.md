@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.74 · 2026-12-10 · Jam: Jam-Takt, Quantisieren und Rückblick-Loop auf dem ersten Ton
+- Neu: **Jam-Takt.** Im Jam läuft eine Uhr mit dem Tempo deines Projekts (ab dem Öffnen). Vier Punkte oben zeigen den Schlag (1-2-3-4), die **„Klick“**-Taste gibt auf jedem Schlag einen Metronom-Klick (der Klick landet nie im Rückblick).
+- Neu: **„Quant.“** (Aus → 1/4 → 1/8 → 1/16): Pads und Fläche starten erst auf dem nächsten Schlag, Achtel oder Sechzehntel statt sofort – dein Spiel klingt auf dem Raster. Auch ein sehr kurzer Tipp bei „Halten“ wird nicht verschluckt: Er wartet auf den Schlag und klingt kurz.
+- Neu: Im Rückblick-Fenster beginnt die Schleife auf Wunsch **auf dem ersten Ton** („Auf ersten Ton“, Standard an): Die Stille davor wandert ans Ende, mit kurzer Überblendung an der Naht. Zusammen mit „Quant.“ ergibt das Loops, die sauber auf dem Schlag beginnen, wenn du auf dem Raster gespielt hast.
+- Hinweis: Die Länge des Loops bleibt, wie gewählt, genau 1/2/4/8 Takte. Ändert sich das Projekt-Tempo, passt sich das Raster an. Nur Live-Update nötig, keine neue APK.
+
 ## 1.73 · 2026-12-10 · Jam: Rückblick (Gespieltes nachträglich festhalten) und Originalton von Hand
 - Neu: **„⏪ Rückblick“** im Jam. Solange der Jam offen ist, hört die App mit, was du in den Pads und auf der Fläche spielst (nur die Jam-Töne, nicht das Projekt; die letzten 40 Sekunden). Tippst du auf „Rückblick“, hast du das **zuletzt Gespielte nachträglich** – auch das, was du gar nicht aufnehmen wolltest. Wähle **1, 2, 4 oder 8 Takte** (nach dem Projekt-Tempo), sieh die Wellenform mit Taktstrichen und höre den Ausschnitt als **Schleife** an. „Neu erfassen“ holt den aktuellen Stand.
 - Neu: **„＋ In DAW-Spur“** legt den Ausschnitt als **neue Audio-Spur „Jam-Loop“** im Projekt an (Stereo, mit einem Rückgängig-Schritt). Das ist der einzige Weg, auf dem der Jam dein Projekt verändert – ohne diese Taste bleibt es unberührt.

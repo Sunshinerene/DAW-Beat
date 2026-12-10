@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.74 – in Arbeit
+## Version 1.75 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Jam-Takt (1.74): Im Jam laufen vier Schlag-Punkte mit. „Klick“ an: stimmt der Klick zum Projekt-Tempo? „Quant.“ auf 1/8 oder 1/16 stellen und auf die Pads trommeln: klingt es auf dem Raster, oder fühlt sich die Verzögerung bis zum Schlag zu träge an (bei 1/4 am meisten)? Rückblick mit „Auf ersten Ton“: beginnt der Loop sauber mit dem ersten Ton, und knackt die Naht am Ende nicht? Reicht der Takt als Uhr, oder soll er mit dem Abspielen der DAW laufen?
 - Jam, Rückblick (1.73): Im Jam ein paar Takte auf Pads oder Fläche spielen, dann oben „⏪ Rückblick“. Ist das Gespielte drin (Wellenform, Anhören als Schleife)? Passen 1/2/4/8 Takte, oder willst du andere Längen? „＋ In DAW-Spur“: erscheint die neue Spur „Jam-Loop“ im Projekt, klingt sie wie angehört, und geht Rückgängig? Stört, dass der Loop nicht auf dem Takt beginnt? Ruckelt oder knackt etwas, solange der Jam offen ist (der Rückblick hört dauernd mit)? Dazu: „Original: A“ bei „Tonart“ von Hand wählen – passen die Notennamen?
 - Jam, Tonart-Einrasten (1.72): Auf der Fläche „Tonart“ antippen. Stimmt die erkannte Tonart zu deinem Song (steht auf der Taste, z. B. „Am“)? Klingen die eingerasteten Töne zur Musik, und was fehlt – eine Tonart von Hand wählen, andere Tonleitern? „Skala“ durchprobieren (Auto, Dur, Moll, Penta). Sind die Tonzeilen mit den Notennamen hilfreich oder zu unruhig?
 - Jam, Stufe 2 (1.71): Im Jam oben auf „Fläche“. Spur wählen, dann mit dem Finger über die Fläche: links/rechts = Slice, hoch/runter = Tonhöhe (±12 Halbtöne). Fühlt sich das spielbar an – kommt das Tempo-Mitziehen der Tonhöhe (höher = schneller) stört oder passt es? „Raster“ an/aus: einrasten auf Halbtöne oder frei gleiten? „Halten“ (Slice wiederholt sich) gegen „Einzelschuss“? Reicht ein Finger, oder willst du mehr Finger/Spuren gleichzeitig? Und im Hochformat: ist die Kopfzeile jetzt sauber zweizeilig, ohne seitliches Wackeln?

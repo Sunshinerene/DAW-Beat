@@ -4,7 +4,7 @@ const WORK=process.argv[2];const TW=fs.readFileSync(path.join(__dirname,'fixture
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.73"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.74"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/cdn\.tailwindcss\.com/,r=>r.fulfill({status:200,contentType:'application/javascript',body:TW}));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1|cdn\.tailwindcss\.com)/,r=>r.abort());
@@ -183,6 +183,10 @@ rs=await ev(()=>Jam._revSel());
 T('Rückblick: 1 Takt nach Pause = Stille (Pegel ≈ 0), Hinweis statt Wellenform, Anhören und „In DAW-Spur“ gesperrt',rs&&rs.peak<0.0005&&!!(await ev(()=>document.querySelector('.jm-rev-q')))&&(await ev(()=>document.querySelector('[data-jm=revplay]').disabled))&&(await ev(()=>document.querySelector('[data-jm=revnew]').disabled)),rs);
 await ev(()=>Jam._hit(1,1));await pg.waitForTimeout(700);await pg.tap('#jm-root [data-jm="revagain"]');await pg.waitForTimeout(300);rs=await ev(()=>Jam._revSel());
 T('Rückblick: „Neu erfassen“ nimmt das frisch Gespielte (1 Takt = 2 s, Pegel > 0,02), Wellenform da',rs&&rs.peak>0.02&&Math.abs(rs.dur-2)<0.05&&!!(await ev(()=>document.querySelector('.jm-rev-c'))),rs);
+T('Rückblick „Auf ersten Ton“ (Standard): Schleife beginnt mit dem Ton (Anfangspegel > 0,02, Stille ans Ende)',rs.rot>0&&rs.head>0.02&&(await ev(()=>Jam.state().revRot))===true,rs);
+await pg.tap('#jm-root [data-jm="revrot"]');await pg.waitForTimeout(250);let rs2=await ev(()=>Jam._revSel());
+T('Rückblick „Auf ersten Ton“ aus: Ausschnitt bleibt, wie gespielt (vorn Stille)',rs2.rot===0&&rs2.head<0.002&&Math.abs(rs2.n-rs.n)<2,rs2);
+await pg.tap('#jm-root [data-jm="revrot"]');await pg.waitForTimeout(200);
 await pg.tap('#jm-root [data-jm="revplay"]');await pg.waitForTimeout(300);
 T('Rückblick: Anhören läuft als Schleife (Taste „■ Stopp“)',(await ev(()=>Jam.state().revPlaying))===true&&/Stopp/.test(await ev(()=>document.querySelector('[data-jm=revplay]').textContent)));
 await pg.tap('#jm-root [data-jm="revplay"]');await pg.waitForTimeout(250);T('Rückblick: nochmal tippen stoppt',(await ev(()=>Jam.state().revPlaying))===false);
@@ -196,6 +200,36 @@ await ev(()=>Jam.close());await pg.waitForTimeout(300);
 T('Schließen beendet die Aufnahme (kein Ringpuffer mehr)',(await ev(()=>Jam.state().rec))===null&&!(await vis('#jm-root')));
 await ev(()=>Jam.open());await pg.waitForTimeout(600);
 T('Wieder öffnen: Ringpuffer startet frisch (kaum Material)',await ev(()=>{const r=Jam.state().rec;return !!r&&r.on&&r.sec<2}),await ev(()=>Jam.state().rec));
+/* ---- Stufe 5: Jam-Takt ---- */
+T('Jam-Takt: vier Schlag-Punkte, genau einer leuchtet',(await ev(()=>document.querySelectorAll('.jm-bt i').length))===4&&(await ev(()=>document.querySelectorAll('.jm-bt i.jm-on').length))===1);
+const seen=new Set();for(let i=0;i<6;i++){seen.add(await ev(()=>[...document.querySelectorAll('.jm-bt i')].findIndex(x=>x.classList.contains('jm-on'))));await pg.waitForTimeout(350)}
+T('Jam-Takt: Anzeige wandert mit dem Tempo (120 BPM: mehrere Schläge in 2 s)',seen.size>=3,[...seen]);
+let qs=[];for(let i=0;i<4;i++){await pg.tap('#jm-root [data-jm="q"]');await pg.waitForTimeout(150);qs.push(await ev(()=>Jam.state().q+'|'+document.querySelector('[data-jm=q]').textContent))}
+T('Quant.: Aus → 1/4 → 1/8 → 1/16 → Aus',qs.join()==='4|Quant.: 1/4,8|Quant.: 1/8,16|Quant.: 1/16,off|Quant.: Aus',qs);
+/* auf dem Raster starten */
+for(const q of ['4','8','16']){
+  while((await ev(()=>Jam.state().q))!==q)await pg.tap('#jm-root [data-jm="q"]');
+  const r=await ev(async(q)=>{await new Promise(r=>setTimeout(r,137));const ctx=audioEngine.ctx;await Jam._hit(1,0);await Jam._fstart('qq',2,0);const st=Jam.state(),per={4:1,8:2,16:4}[q],step=st.beat/per,ok=t=>{const k=(t-st.clockT0)/step;return Math.abs(k-Math.round(k))<0.002&&t>=ctx.currentTime-0.01};return {p:st.vt0.every(ok)&&st.vt0.length>=1,f:st.fvoices.filter(x=>x.id==='qq').every(x=>ok(x.t0)),n:st.vt0.length};},q);
+  T('Quant. 1/'+(q==='4'?'4':q==='8'?'8':'16')+': Pad und Fläche starten genau auf dem Raster',r.p&&r.f&&r.n>=1,r);
+  await ev(()=>{Jam._fstop('qq',0.01)});await pg.waitForTimeout(150);
+}
+while((await ev(()=>Jam.state().q))!=='off')await pg.tap('#jm-root [data-jm="q"]');
+const r0=await ev(async()=>{await new Promise(r=>setTimeout(r,137));const ctx=audioEngine.ctx;await Jam._hit(1,1);const st=Jam.state();return {d:st.vt0[st.vt0.length-1]-ctx.currentTime}});
+T('Quant. aus: Pad startet sofort (kürzer als 30 ms)',r0.d<0.03&&r0.d>-0.05,r0);
+/* Kurzer Tipp bei „Halten“ mit Quantisierung klingt trotzdem (nicht verschluckt) */
+await ev(()=>{dawState.bpm=30});if((await ev(()=>Jam.state().mode))!=='hold'){await pg.tap('#jm-root [data-jm="mode"]');await pg.waitForTimeout(150)}
+while((await ev(()=>Jam.state().q))!=='4')await pg.tap('#jm-root [data-jm="q"]');
+await ev(()=>Jam.close());await ev(()=>Jam.open());await pg.waitForTimeout(500);
+while((await ev(()=>{const st=Jam.state(),c=audioEngine.ctx;return (60/30)-((c.currentTime-st.clockT0)%(60/30))}))<1.2)await pg.waitForTimeout(100);
+const pb=await ev(()=>{const r=document.querySelector('.jm-pad[data-k="1:0"]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}});
+await pg.mouse.move(pb.x,pb.y);await pg.mouse.down();await pg.waitForTimeout(30);await pg.mouse.up();await pg.waitForTimeout(60);
+await pg.waitForTimeout(2900);
+const heard=await ev(()=>{Jam._capture();const x=Jam._revSel();return x&&x.peak});
+T('Quant. + „Halten“: kurzer Tipp vor dem Raster klingt trotzdem (wird auf dem Schlag gespielt, nicht verschluckt)',heard>0.02,heard);
+await ev(()=>{dawState.bpm=120});
+while((await ev(()=>Jam.state().q))!=='off')await pg.tap('#jm-root [data-jm="q"]');
+await pg.tap('#jm-root [data-jm="click"]');await pg.waitForTimeout(500);T('Klick: Taste an',(await ev(()=>Jam.state().click))===true&&(await ev(()=>document.querySelector('[data-jm=click]').getAttribute('aria-pressed')))==='true');
+await pg.tap('#jm-root [data-jm="click"]');await pg.waitForTimeout(150);T('Klick: wieder aus',(await ev(()=>Jam.state().click))===false);
 /* Aus */
 await ev(()=>Labor.set('jam',false));await pg.waitForTimeout(400);
 T('Aus: Bildschirm zu, Menüpunkt weg',!(await vis('#jm-root'))&&!(await ev(()=>!!document.getElementById('btn-jam'))));
