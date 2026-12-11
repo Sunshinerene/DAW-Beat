@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.76 · 2026-12-11 · Jam: Dauer – Schleifen laufen weiter, bis du sie abstellst (Live-Session)
+- Neu: Die Betriebsart-Taste hat jetzt drei Stufen: **Einzelschuss → Halten → Dauer**. Bei **„Dauer“** startet ein Tipp auf einen Pad den Slice als **Schleife, die ohne Festhalten weiterläuft**, bis du denselben Pad wieder antippst. Pro Spur läuft ein Slice: Tippst du einen anderen Pad derselben Spur, löst er den ersten ab; verschiedene Spuren laufen parallel.
+- Neu: Laufende Pads leuchten und pulsieren. Die Schleifen **laufen über Seitenwechsel und Ansichtswechsel weiter**; die rote Taste **„■ Stopp“** beendet alle auf einmal. Mit „Quant.“ starten und stoppen sie auf dem Raster.
+- Neu: Auf der **Fläche** bleibt der Ton bei „Dauer“ nach dem Loslassen stehen; ein neuer Fingerdruck verschiebt ihn (Spur, Tonhöhe), die Marke bleibt sichtbar, „■ Stopp“ beendet ihn.
+- Gut zu wissen: Alles läuft über den Jam-Ausgang, daher hält der **Rückblick** deine Live-Session fest und du kannst sie als Spur in die DAW übernehmen. Schließen oder Neu laden des Jam beendet die Schleifen. Der Wechsel zu „Einzelschuss/Halten“ lässt laufende Pad-Schleifen weiterlaufen. Nur Live-Update nötig, keine neue APK.
+
 ## 1.75 · 2026-12-10 · DJ-light: Beat-Sync (Takt-Anfang) und BPM ×2/÷2
 - Neu: **Sync legt das Deck auf den Schlag.** Bisher glich Sync nur das Tempo an. Jetzt erkennt die App beim Laden auch, **wo die Schläge im Titel liegen** (Raster aus Periode und erstem Schlag). Läuft das andere Deck, drückst du „Sync“, und das Deck rückt um **höchstens einen halben Schlag** so, dass seine Bassdrums auf denen des anderen liegen. Steht es noch, merkt sich Sync das: **beim Start** (solange das andere läuft) setzt es auf dem Schlag ein. Auch Automix legt das nächste Deck jetzt auf den Schlag.
 - Neu: **Nachmessen nach dem Sprung.** Ein Sprung im Audio-Element stockt kurz. Die App misst deshalb nach dem Sprung noch einmal nach, lernt die Haltezeit deines Geräts und korrigiert einmal nach, wenn der Rest über 30 ms liegt.

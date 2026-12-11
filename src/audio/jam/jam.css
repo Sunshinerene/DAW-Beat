@@ -69,3 +69,12 @@
 #jm-root .jm-bt i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .06s,transform .06s}
 #jm-root .jm-bt i:first-child{box-shadow:0 0 0 2px rgba(255,255,255,.12)}
 #jm-root .jm-bt i.jm-on{background:rgb(var(--daw-accent));transform:scale(1.35)}
+
+/* Stufe 6: Dauer – laufende Schleifen */
+#jm-root .jm-pad.jm-on{background:var(--pc);color:#10131c;box-shadow:0 0 22px var(--pc);animation:jm-pulse 1.2s ease-in-out infinite}
+#jm-root .jm-pad.jm-on small{color:#10131c}
+@keyframes jm-pulse{50%{box-shadow:0 0 6px var(--pc);filter:brightness(.88)}}
+#jm-root .jm-chip.jm-stop{background:#e5484d;border-color:transparent;color:#fff}
+#jm-root .jm-chip[hidden]{display:none}
+#jm-root .jm-dot.jm-held{opacity:.9;animation:jm-pulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#jm-root .jm-pad.jm-on,#jm-root .jm-dot.jm-held{animation:none}}

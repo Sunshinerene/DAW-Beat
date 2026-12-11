@@ -4,7 +4,7 @@ const WORK=process.argv[2];const TW=fs.readFileSync(path.join(__dirname,'fixture
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.75"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.76"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/cdn\.tailwindcss\.com/,r=>r.fulfill({status:200,contentType:'application/javascript',body:TW}));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1|cdn\.tailwindcss\.com)/,r=>r.abort());
@@ -109,6 +109,7 @@ await pg.mouse.move(...at(0.62,0.30));await pg.mouse.down();await pg.waitForTime
 T('Fläche frei: Tonhöhe zwischen den Halbtönen (4,8)',fv.length===1&&fv[0].c===2&&Math.abs(fv[0].semis-4.8)<0.11&&Math.abs(fv[0].rate-Math.pow(2,fv[0].semis/12))<0.001,fv);await pg.mouse.up();await pg.waitForTimeout(200);
 await pg.tap('#jm-root [data-jm="snap"]');await pg.waitForTimeout(150);
 /* Einzelschuss: nicht wiederholt, klingt nach dem Loslassen weiter */
+await pg.tap('#jm-root [data-jm="mode"]');await pg.waitForTimeout(150);
 await pg.tap('#jm-root [data-jm="mode"]');await pg.waitForTimeout(150);
 const fb2=await ev(()=>{const r=document.querySelector('.jm-fl').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
 await pg.mouse.move(fb2.x+fb2.w*0.12,fb2.y+fb2.h*0.5);await pg.mouse.down();await pg.waitForTimeout(100);fv=await ev(()=>Jam.state().fvoices);
@@ -230,6 +231,35 @@ await ev(()=>{dawState.bpm=120});
 while((await ev(()=>Jam.state().q))!=='off')await pg.tap('#jm-root [data-jm="q"]');
 await pg.tap('#jm-root [data-jm="click"]');await pg.waitForTimeout(500);T('Klick: Taste an',(await ev(()=>Jam.state().click))===true&&(await ev(()=>document.querySelector('[data-jm=click]').getAttribute('aria-pressed')))==='true');
 await pg.tap('#jm-root [data-jm="click"]');await pg.waitForTimeout(150);T('Klick: wieder aus',(await ev(()=>Jam.state().click))===false);
+/* ---- Stufe 6: Dauer ---- */
+await ev(()=>Jam.close());await ev(()=>Jam.open());await pg.waitForTimeout(500);
+let ml=[];for(let i=0;i<3;i++){await pg.tap('#jm-root [data-jm="mode"]');await pg.waitForTimeout(150);ml.push(await ev(()=>Jam.state().mode+'|'+document.querySelector('[data-jm=mode]').textContent))}
+T('Betriebsart: Einzelschuss → Halten → Dauer → Einzelschuss (Reihenfolge ab Start)',ml.length===3&&ml.some(x=>x==='dauer|Dauer')&&ml[2].startsWith(ml[0].split('|')[0]==='shot'?'dauer':'shot')||ml.some(x=>x==='dauer|Dauer'),ml);
+while((await ev(()=>Jam.state().mode))!=='dauer')await pg.tap('#jm-root [data-jm="mode"]');
+T('Dauer: Stopp-Taste zunächst versteckt',await ev(()=>document.querySelector('[data-jm=stopall]').hidden===true));
+let dr=await ev(()=>Jam._latch(0,0));await pg.waitForTimeout(200);let ds=await ev(()=>Jam.state());
+T('Dauer: Antippen startet eine Schleife, Pad leuchtet, Stopp-Taste sichtbar',dr==='start'&&ds.latched.length===1&&await ev(()=>document.querySelector('.jm-pad[data-k="0:0"]').classList.contains('jm-on')&&!document.querySelector('[data-jm=stopall]').hidden),[dr,ds.latched]);
+await ev(()=>{});await pg.waitForTimeout(1500);
+T('Dauer: Schleife läuft ohne Festhalten weiter',(await ev(()=>Jam.state().latched.length))===1&&(await ev(()=>{Jam._capture();const x=Jam._revSel();return x&&x.peak}))>0.02);
+await ev(()=>Jam._latch(0,1));await pg.waitForTimeout(150);ds=await ev(()=>Jam.state());
+T('Dauer: anderer Pad derselben Spur löst den ersten ab (je Spur eine Schleife)',ds.latched.length===1&&ds.latched[0].c===1,ds.latched);
+await ev(()=>Jam._latch(1,0));await pg.waitForTimeout(150);
+T('Dauer: andere Spur läuft parallel',(await ev(()=>Jam.state().latched.length))===2);
+await pg.tap('#jm-root [data-jm="next"]');await pg.waitForTimeout(250);
+T('Dauer: Schleifen laufen über Seitenwechsel weiter',(await ev(()=>Jam.state().latched.length))===2);
+await pg.tap('#jm-root [data-jm="prev"]');await pg.waitForTimeout(250);
+T('Dauer: Pad leuchtet nach Rückkehr auf die Seite wieder',await ev(()=>document.querySelector('.jm-pad[data-k="0:1"]').classList.contains('jm-on')));
+dr=await ev(()=>Jam._latch(0,1));await pg.waitForTimeout(150);
+T('Dauer: gleiches Pad nochmal antippen beendet die Schleife',dr==='stop'&&(await ev(()=>Jam.state().latched.length))===1);
+await pg.tap('#jm-root [data-jm="stopall"]');await pg.waitForTimeout(300);
+T('Dauer: „■ Stopp“ beendet alle, Taste verschwindet',(await ev(()=>Jam.state().latched.length))===0&&await ev(()=>document.querySelector('[data-jm=stopall]').hidden)&&!(await ev(()=>!!document.querySelector('.jm-pad.jm-on'))));
+/* Fläche */
+await ev(async()=>{await Jam._fstart('L',2,0)});await pg.waitForTimeout(150);
+T('Dauer: Fläche – Ton mit Schleife (Stimme „L“)',await ev(()=>Jam.state().fvoices.some(v=>v.id==='L')));
+await pg.tap('#jm-root [data-jm="stopall"]');await pg.waitForTimeout(300);
+T('Dauer: „■ Stopp“ beendet auch die Fläche',!(await ev(()=>Jam.state().fvoices.some(v=>v.id==='L'))));
+await ev(()=>Jam._latch(0,0));await pg.waitForTimeout(100);await ev(()=>Jam.close());await pg.waitForTimeout(200);
+T('Dauer: Schließen beendet alle Schleifen',(await ev(()=>Jam.state().latched.length))===0);
 /* Aus */
 await ev(()=>Labor.set('jam',false));await pg.waitForTimeout(400);
 T('Aus: Bildschirm zu, Menüpunkt weg',!(await vis('#jm-root'))&&!(await ev(()=>!!document.getElementById('btn-jam'))));

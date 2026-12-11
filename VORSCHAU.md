@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.76 – in Arbeit
+## Version 1.77 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,6 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Jam, Dauer (1.76): Im Jam die Taste „Einzelschuss/Halten“ so oft antippen, bis „Dauer“ steht. Pad antippen: läuft die Schleife ohne Festhalten weiter und leuchtet der Pad? Anderen Pad in derselben Reihe antippen (löst ab), dazu eine zweite Spur – Seite wechseln: laufen sie weiter? „■ Stopp“ beendet alle. Auf der Fläche: bleibt der Ton nach dem Loslassen stehen, folgt er einem neuen Fingerdruck? Mit „Quant.“ an starten und stoppen sie auf dem Schlag? Danach „⏪ Rückblick“: ist deine Live-Session drin?
 - Beat-Sync (1.75): Im DJ-Bildschirm zwei Titel mit ähnlichem Tempo laden, A starten, bei B „Sync“ drücken und B starten. Setzt B auf dem Schlag von A ein (Bassdrums übereinander, kein „Flammen“)? Schleicht es sich über ein, zwei Minuten auseinander (Titel mit leicht schwankendem Tempo)? Stimmt „×1/×2/÷2“ neben der BPM, wenn die Erkennung um die Hälfte oder das Doppelte danebenliegt? Bei großen MP3-DJ-Sets sagt Sync, dass der Takt-Anfang unbekannt ist: ist das ein Problem?
 - Jam-Takt (1.74): Im Jam laufen vier Schlag-Punkte mit. „Klick“ an: stimmt der Klick zum Projekt-Tempo? „Quant.“ auf 1/8 oder 1/16 stellen und auf die Pads trommeln: klingt es auf dem Raster, oder fühlt sich die Verzögerung bis zum Schlag zu träge an (bei 1/4 am meisten)? Rückblick mit „Auf ersten Ton“: beginnt der Loop sauber mit dem ersten Ton, und knackt die Naht am Ende nicht? Reicht der Takt als Uhr, oder soll er mit dem Abspielen der DAW laufen?
 - Jam, Rückblick (1.73): Im Jam ein paar Takte auf Pads oder Fläche spielen, dann oben „⏪ Rückblick“. Ist das Gespielte drin (Wellenform, Anhören als Schleife)? Passen 1/2/4/8 Takte, oder willst du andere Längen? „＋ In DAW-Spur“: erscheint die neue Spur „Jam-Loop“ im Projekt, klingt sie wie angehört, und geht Rückgängig? Stört, dass der Loop nicht auf dem Takt beginnt? Ruckelt oder knackt etwas, solange der Jam offen ist (der Rückblick hört dauernd mit)? Dazu: „Original: A“ bei „Tonart“ von Hand wählen – passen die Notennamen?

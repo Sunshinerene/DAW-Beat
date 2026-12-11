@@ -9,7 +9,7 @@ function wav(x,sr=8000){const n=x.length,b=Buffer.alloc(44+n*2);b.write('RIFF',0
 const mod=(a,m)=>((a%m)+m)%m, wrapErr=(g,off,per)=>{let e=mod(g-off,per);if(e>per/2)e-=per;return e};
 let PORT=0;
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));PORT=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.75"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.76"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e)));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await pg.goto(`http://127.0.0.1:${PORT}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1500);
 /* ---- 1) Erkennung: Periode und Lage ---- */
 const det=async(bytes,opt)=>pg.evaluate(async([arr,opt])=>{const bl=new Blob([new Uint8Array(arr)],{type:'audio/wav'}),o={};await WaveSeek.peaksOf(bl,Object.assign({bpmOut:o},opt));return o.r},[Array.from(bytes),opt||{}]);
