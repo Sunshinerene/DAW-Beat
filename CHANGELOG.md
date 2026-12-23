@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.81 · 2026-12-23 · Jam ist jetzt in der Haupt-App
+- Neu in der Haupt-App: **Jam** – spiele deinen Song als Pads. Einschalten unter **Optionen → Labor (Beta) → „Jam“**, danach im Menü (☰) auf „🎹 Jam“ tippen, am besten im Querformat.
+- So geht es: Jede Audio-Spur wird zu einer Reihe mit vier Pads aus **ganzen Takten**. Antippen startet eine Schleife, weitere Pads steigen auf der nächsten Eins ein und bleiben im Takt.
+- Dazu gehören **Lautstärke und Stumm je Spur** (Spurname ziehen oder antippen), **eigene Pads** (lange drücken und die Stelle im Song wählen), die Ansicht „Fläche“ für Tonhöhen und der **Rückblick**, der das Gespielte nachträglich als neue Spur in die DAW legt.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.80 · 2026-12-23 · Jam: Lautstärke je Spur und eigene Pads
 - Neu: **Lautstärke und Stumm direkt an der Spur.** Der Spurname links ist jetzt ein Regler: hoch oder runter ziehen ändert die Lautstärke (bis 150 %, bei 100 % rastet er ein), antippen schaltet stumm und wieder an.
 - Neu: **Eigene Pads.** Drück lange auf einen Pad (oder Einstellungen → „Pad bearbeiten“) und wähle auf der Übersicht selbst, welche Stelle des Songs darauf liegt. Feinschritte in Takten und Schlägen, Länge von ½ bis 8 Takten, Vorhören im Takt zu laufenden Schleifen.
