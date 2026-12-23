@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.79 · 2026-12-23 · Jam: Schleifen laufen ohne Pause durch
+- Fix: **Kleine Pause beim Neustart einer Schleife.** Am Ende einer Schleife klingt jetzt das Original kurz weiter und blendet weich in den Anfang über. Vor allem Pads vom Songanfang hatten dort ein Loch, weil die Aufnahme mit ein paar Millisekunden Stille beginnt.
+- Fix: **Rückblick ohne Stille.** Der Ausschnitt enthält nur noch ganze Takte, in denen wirklich Schleifen liefen – nichts mehr von vor dem ersten Pad oder nach „■ Stopp“. Längen, für die nicht genug gespielt wurde, sind gesperrt.
+- Fix: „Treffer“ in der Betriebsart „Dauer“ und Schleifen auf der „Fläche“ laufen ebenfalls lückenlos.
+- Hinweis: Nur Live-Update nötig, keine neue APK. Jam gibt es weiterhin nur in der Test-App „DAW Beta“.
+
 ## 1.78 · 2026-12-23 · Jam überarbeitet: ganze Takte, die zusammenpassen
 - Neu: **Jeder Pad ist jetzt ein Ausschnitt aus ganzen Takten** (1, 2 oder 4, Standard 2) statt unterschiedlich langer Stücke. Die vier Ausschnitte verteilen sich über den Song, beginnen an Phrasen-Anfängen und lassen stille Stellen aus. Zum Trommeln gibt es die kurzen „Treffer“ weiter (Einstellungen → Pad-Inhalt).
 - Neu: **Alles bleibt im Takt.** Die App misst Tempo und Eins aus deinen Spuren, denn das Projekt-Tempo ist gerundet und läuft über einen ganzen Song weg. In „Dauer“ startet der erste Pad sofort, jeder weitere steigt auf der nächsten Eins an der richtigen Stelle ein. Liegt die Eins daneben, hilft „Eins verschieben“.

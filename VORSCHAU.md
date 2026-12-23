@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.79 – in Arbeit
+## Version 1.80 – in Arbeit
 
 ### Kommt definitiv
 - Jam, nächster Schritt: Lautstärke und Stumm je Spur, eigene Pads (lange drücken und die Stelle im Song selbst wählen) – zuerst in der Test-App „DAW Beta“
@@ -13,6 +13,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Jam, Naht (1.79, nur DAW Beta): Einen Pad als Schleife laufen lassen, besonders den ersten jeder Spur. Läuft sie ohne kleine Pause durch? Dann Rückblick → „Anhören“: auch dort lückenlos?
 - Jam, neu (1.78, nur DAW Beta): Song mit Stems laden, Menü ☰ → „🎹 Jam“, am besten quer. Schlagzeug-Pad antippen, dann Bass und weitere Spuren dazu. Bleiben die Schleifen zusammen, und beginnen sie auf der Eins (sonst Einstellungen → „Eins verschieben“)? Passen die vier Ausschnitte je Spur, und sind 2 Takte ein guter Standard?
 - Jam, Rückblick (1.78): Ein paar Schleifen laufen lassen, dann ⏪. Beginnt der Ausschnitt auf der Eins, und passt er als neue Spur in die DAW?
 - Beat-Sync (1.75): Im DJ-Bildschirm zwei Titel mit ähnlichem Tempo laden, A starten, bei B „Sync“ drücken und B starten. Setzt B auf dem Schlag von A ein (Bassdrums übereinander, kein „Flammen“)? Schleicht es sich über ein, zwei Minuten auseinander (Titel mit leicht schwankendem Tempo)? Stimmt „×1/×2/÷2“ neben der BPM, wenn die Erkennung um die Hälfte oder das Doppelte danebenliegt? Bei großen MP3-DJ-Sets sagt Sync, dass der Takt-Anfang unbekannt ist: ist das ein Problem?
