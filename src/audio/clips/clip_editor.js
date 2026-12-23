@@ -120,7 +120,7 @@ body.ce-open #toast-container>:not(:last-child){display:none!important}
     sel.innerHTML = dawState.tracks.map((t, i) => `<option value="${esc(t.id)}" ${t.id === E.id ? 'selected' : ''}>${esc(t.num || String(i + 1).padStart(2, '0'))} · ${esc(t.name)}${CM.isAud(t) ? '' : ' (' + (t.type === 'midi' ? 'MIDI' : 'Sequencer') + ')'}</option>`).join('');
   }
   function setTrack(id) { E.id = id; clearSel(); E.apSel = null; E.resetArmed = false; fillTracks(); fitView(); sync(); E.dirty = true; }
-  function step(d) { const i = dawState.tracks.findIndex(t => t.id === E.id), n = dawState.tracks.length; if (!n) return; setTrack(dawState.tracks[(i + d + n) % n].id); }
+  function step(d) { const L = dawState.tracks.filter(t => !t.pairOff || t.id === E.id), i = L.findIndex(t => t.id === E.id), n = L.length; if (!n) return; setTrack(L[(i + d + n) % n].id); }
   function fitCanvas() {
     const w = $('ce-wrap'), r = w.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const W = Math.max(50, Math.floor(r.width)), H = Math.max(50, Math.floor(r.height));

@@ -113,10 +113,16 @@
     };
 
     function renumberTracks() {
-      dawState.tracks.forEach((t, idx) => {
-        t.num = String(idx + 1).padStart(2, '0');
+      let n = 0;   // Audio und MIDI eines Paars teilen sich die Nummer
+      dawState.tracks.forEach((t, idx, list) => {
+        if (!(window.SunPairs && SunPairs.second(t, idx, list))) n++;
+        t.num = String(n).padStart(2, '0');
       });
     }
+
+    /* sichtbare Spuren zählen – ein Paar aus Audio und MIDI ist eine Spur */
+    const spurenZahl = () => dawState.tracks.filter(t => !t.pairOff).length;
+    const spurenText = () => `${spurenZahl()} Spur(en) aktiv`;
 
     function getActiveMidiTrack() {
       let tr = dawState.tracks.find(t => t.id === dawState.activeMidiTrackId && t.type === 'midi');
@@ -154,7 +160,7 @@
       const sameTypeCount = dawState.tracks.filter(t => t.type === tpl.type).length;
       const id = `trk_${tpl.type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       const name = (customName && customName.trim())
-        ? customName.trim().slice(0, 32)
+        ? customName.trim().slice(0, 48)
         : (sameTypeCount === 0 ? tpl.defaultName : `${tpl.defaultName} ${sameTypeCount + 1}`);
 
       const tr = {
@@ -208,15 +214,19 @@
         audioEngine.stopMicRecording();
       }
 
-      dawState.tracks.splice(idx, 1);
-      delete dawState.buffers[trackId];
+      /* Paar (Audio + MIDI): Wird nur eine Hälfte gezeigt, gehört die ausgeblendete dazu und verschwindet mit; bei „Beide“ bleibt die andere als eigene Spur */
+      const mate = window.SunPairs ? SunPairs.partner(removed) : null, gone = mate && mate.pairOff ? mate : null;
+      if (mate && !gone) { delete mate.pair; delete mate.pairOff; }
+      dawState.tracks = dawState.tracks.filter(t => t !== removed && t !== gone);
+      [removed, gone].forEach(t => { if (t) delete dawState.buffers[t.id]; });
 
-      if (audioEngine.channelNodes && audioEngine.channelNodes[trackId]) {
-        try { audioEngine.channelNodes[trackId].fader.disconnect(); } catch (_) {}
-        delete audioEngine.channelNodes[trackId];
-      }
+      [removed, gone].forEach(t => {
+        if (!t || !audioEngine.channelNodes || !audioEngine.channelNodes[t.id]) return;
+        try { audioEngine.channelNodes[t.id].fader.disconnect(); } catch (_) {}
+        delete audioEngine.channelNodes[t.id];
+      });
 
-      if (dawState.activeMidiTrackId === trackId) {
+      if (dawState.activeMidiTrackId === trackId || (gone && dawState.activeMidiTrackId === gone.id)) {
         const nextMidi = dawState.tracks.find(t => t.type === 'midi') || null;
         dawState.activeMidiTrackId = nextMidi ? nextMidi.id : null;
         dawState.midiNotes = nextMidi ? JSON.parse(JSON.stringify(nextMidi.midiNotes || [])) : [];
@@ -231,7 +241,7 @@
       drawPianoRoll();
       drawVelocityLane();
       document.getElementById('status-subtitle').textContent = dawState.tracks.length
-        ? `${dawState.tracks.length} Spur(en) aktiv`
+        ? spurenText()
         : 'Leeres Projekt – Spur erstellen oder Datei laden';
-      toast(`Spur „${removed.name}“ gelöscht.`, 'info');
+      toast(`Spur „${removed.name}“ gelöscht${gone ? ' (Audio und MIDI)' : ''}.`, 'info');
     }

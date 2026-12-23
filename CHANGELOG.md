@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.85 · 2026-12-23 · Spuren, Songaufbau und Mixer aufgeräumt
+- Neu: **Spuren heißen nach dem Instrument.** Statt überall „Das alte P…“ steht da jetzt „Backing Vocals“, „Drums“ oder „Bass“ – in den Spuren, im Mixer und im Jam. Alte Projekte werden beim Öffnen ergänzt. Tippst du auf einen Namen, kannst du ihn ändern.
+- Neu: **Audio und MIDI sind eine Spur.** Bisher spielte jedes Instrument doppelt, einmal als Audio und einmal als MIDI. Jetzt wählst du an der Spur **Audio · MIDI · Beide** (Standard: Audio). Bei alten Projekten fragt eine Leiste über den Spuren, ob sie zusammenfassen soll.
+- Neu: **Der Songaufbau passt zum Song.** Die App erkennt Intro, Strophen, Refrains, Break und Outro aus den Spuren, statt fest 24 Takte anzunehmen. Unter **☰ → Songaufbau** änderst du Namen und Längen, teilst Teile oder legst fest, welche Spur wo spielt.
+- Neu: **Mixer im App-Design** mit größeren Fadern, 0-dB-Strich und **Panorama je Kanal**. Doppelt tippen setzt zurück.
+- Fix: Der Import-Assistent schneidet ein **Intro ohne Schlagzeug** nicht mehr ab, wenn du „Takt 1 ausrichten“ übernimmst.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.84 · 2026-12-23 · DJ Sunny: kürzere Übergänge
 - Besser: **Die beiden Sunny-Videos überschneiden sich nur noch ganz kurz** (0,1 bis 0,2 statt bis zu 0,6 Sekunden). Dadurch sieht man Sunny beim Wechsel kaum noch doppelt.
 - Besser: Das zweite Video endet etwas früher, bevor die Bewegung am Schluss langsamer wird.

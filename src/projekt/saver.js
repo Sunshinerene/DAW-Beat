@@ -52,7 +52,7 @@
     const set = new Set(), T = dawState.tracks || [], any = T.some(t => t.solo);
     T.forEach(tr => {
       if (!isAud(tr)) return;
-      if (!(any ? tr.solo : !tr.mute)) return;
+      if (tr.pairOff || !(any ? tr.solo : !tr.mute)) return;
       if (Array.isArray(tr.clips)) tr.clips.forEach(c => set.add(String(c.src || tr.id))); else set.add(String(tr.id));
     });
     return set;

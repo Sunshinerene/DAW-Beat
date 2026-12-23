@@ -44,7 +44,7 @@
         const offNodes = {};
 
         dawState.tracks.forEach(tr => {
-          const audible = (anySolo ? tr.solo : !tr.mute) && (!opts.onlyIds || opts.onlyIds.indexOf(tr.id) >= 0);
+          const audible = opts.onlyIds ? (anySolo ? tr.solo : !tr.mute) && opts.onlyIds.indexOf(tr.id) >= 0 : (anySolo ? tr.solo : !tr.mute) && !tr.pairOff;
           const input = offCtx.createGain();
           const vcOn = dawState.vocalRackActive && (tr.vocalCleanup || tr.type === 'mic');
           const lowCut = offCtx.createBiquadFilter();

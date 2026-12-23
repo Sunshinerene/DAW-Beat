@@ -485,7 +485,7 @@
           const node = this.channelNodes[tr.id];
           if (!node) return;
 
-          const audible = anySolo ? tr.solo : !tr.mute;
+          const audible = (anySolo ? tr.solo : !tr.mute) && !tr.pairOff;
           node.fader.gain.setTargetAtTime(audible ? tr.vol : 0, now, 0.015);
           node.panner.pan.setTargetAtTime(tr.pan, now, 0.015);
 
@@ -511,6 +511,7 @@
 
       // Summe der Arrangement-Abschnitte (Intro, Verse, ...) in Takten
       getSectionBarsSum() {
+        if (window.SunParts) SunParts.sync();
         return dawState.sections.reduce((acc, s) => acc + s.bars, 0);
       }
 
@@ -802,7 +803,7 @@
         // 4. MIDI Synth Tracks
         dawState.tracks.filter(t => t.type === 'midi' || t.id === 'midiSynth').forEach(mtr => {
           const node = this.channelNodes[mtr.id];
-          if (!node || mtr.sectionClips[section.id] === false) return;
+          if (!node || mtr.pairOff || mtr.sectionClips[section.id] === false) return;
           const notes = mtr.id === dawState.activeMidiTrackId ? dawState.midiNotes : (mtr.midiNotes || []);
           const vels = mtr.id === dawState.activeMidiTrackId ? dawState.stepVelocities : (mtr.stepVelocities || dawState.stepVelocities);
           notes.filter(n => n.start === step32).forEach(note => {

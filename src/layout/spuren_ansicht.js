@@ -15,26 +15,15 @@
         cursorBar += sec.bars;
         const pct = ((sec.bars + (idx === dawState.sections.length - 1 ? extraBars : 0)) / totalBars) * 100;
 
-        const cell = document.createElement('div');
-        cell.style.width = `${pct}%`;
-        cell.className = 'px-2.5 py-1.5 flex items-center justify-between gap-1 cursor-pointer hover:bg-daw-elevated/70 transition min-w-[95px]';
-        cell.innerHTML = `
-          <div class="flex items-center gap-1.5 truncate">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background:${sec.color}"></span>
-            <span class="text-[11px] font-bold text-white truncate">${sec.name}</span>
-          </div>
-          <button data-secidx="${idx}" title="Taktlänge umschalten (4T / 8T)" class="sec-bars-btn px-1.5 py-0.5 rounded bg-daw-bg border border-daw-border font-mono text-[10px] text-slate-300 hover:border-cyan-400">
-            ${sec.bars}T
-          </button>
-        `;
+        /* Breite genau wie in den Spuren darunter, damit beides übereinander liegt; schmale Felder zeigen ein Kürzel */
+        const cell = document.createElement('div'), px = pct / 100 * (bar.clientWidth || 360), bars = sec.bars + (idx === dawState.sections.length - 1 ? extraBars : 0);
+        cell.style.width = `${pct}%`; cell.style.setProperty('--c', sec.color);
+        cell.className = 'sa-cell' + (px < 62 ? ' sa-s' : px < 104 ? ' sa-m' : '');
+        cell.title = `${sec.name} · ${bars} Takte`; cell.setAttribute('role', 'button');
+        cell.innerHTML = `<span class="sa-n">${escapeText(px < 62 && window.SunParts ? SunParts.abbr(sec.name) : sec.name)}</span><button type="button" data-secidx="${idx}" title="Songaufbau bearbeiten" class="sec-bars-btn">${bars}T</button>`;
 
         cell.addEventListener('click', (e) => {
-          if (e.target.closest('.sec-bars-btn')) {
-            dawState.sections[idx].bars = dawState.sections[idx].bars === 4 ? 8 : 4;
-            renderArrangementHeaderBar();
-            renderMultiTrackLanes();
-            return;
-          }
+          if (e.target.closest('.sec-bars-btn')) { if (window.SunParts) SunParts.open(idx); return; }
           const jumpSec = startBar * 4 * (60 / dawState.bpm);
           audioEngine.seek(jumpSec);
           toast(`Sprung zu „${sec.name}“ (Takt ${startBar + 1})`, 'info');
@@ -108,7 +97,7 @@
         updateAudioToMidiDropdown();
         drawPianoRoll();
         drawVelocityLane();
-        document.getElementById('status-subtitle').textContent = `${dawState.tracks.length} Spur(en) aktiv`;
+        document.getElementById('status-subtitle').textContent = spurenText();
         toast(`Spur ${tr.num} „${tr.name}“ erstellt!`, 'success');
       };
 
@@ -118,7 +107,7 @@
     function renderMultiTrackLanes() {
       const container = document.getElementById('multitrack-lanes');
       container.innerHTML = '';
-      const countLabel = dawState.tracks.length === 1 ? '1 Spur' : `${dawState.tracks.length} Spuren`;
+      const countLabel = spurenZahl() === 1 ? '1 Spur' : `${spurenZahl()} Spuren`;
       document.getElementById('track-count-pill').textContent = countLabel;
 
       if (dawState.tracks.length === 0) {
@@ -142,6 +131,8 @@
       const totalBars = audioEngine.getTotalArrangementBars();
 
       dawState.tracks.forEach((tr) => {
+        if (tr.pairOff) return;   // andere Hälfte eines Paars (Audio/MIDI) – gerade nicht gewählt
+        const pairHtml = window.SunPairs ? SunPairs.html(tr) : '';
         const row = document.createElement('div');
         row.className = 'grid grid-cols-12 items-stretch hover:bg-daw-surface/30 transition';
 
@@ -151,9 +142,9 @@
         let quickActionHtml = '';
         if (tr.type === 'audio' || tr.type === 'stem') {
           quickActionHtml = `
-            <button data-loadaudio="${tr.id}" title="Audiodatei in diese Spur laden" class="tr-load-btn px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-500/40 text-[9px] font-mono font-bold">📂 Audio</button>
+            <button data-loadaudio="${tr.id}" title="Audiodatei in diese Spur laden" class="tr-load-btn px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-500/40 text-[9px] font-mono font-bold">${pairHtml ? '📂 Laden' : '📂 Audio'}</button>
             <button data-vc="${tr.id}" title="Vocal-Cleanup &amp; Hall umschalten" class="tr-vc-btn px-1.5 py-0.5 rounded ${tr.vocalCleanup ? 'bg-amber-500/25 text-amber-200 border-amber-500/40' : 'bg-daw-surface text-slate-500 border-daw-border'} border text-[9px] font-mono font-bold">VC</button>
-            <button data-a2m="${tr.id}" title="Melodie aus dieser Spur in Piano Roll extrahieren" class="tr-a2m-btn px-1.5 py-0.5 rounded bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/40 text-[9px] font-mono font-bold">→ MIDI</button>
+            ${pairHtml ? '' : `<button data-a2m="${tr.id}" title="Melodie aus dieser Spur in Piano Roll extrahieren" class="tr-a2m-btn px-1.5 py-0.5 rounded bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border border-purple-500/40 text-[9px] font-mono font-bold">→ MIDI</button>`}
           `;
         } else if (tr.type === 'mic') {
           const isThisRec = dawState.isRecordingMic && dawState.recordingMicTrackId === tr.id;
@@ -169,7 +160,7 @@
           <div class="flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold text-slate-950 shrink-0" style="background:${tr.color}">${tr.num}</span>
-              <span class="text-xs font-bold text-white truncate ${tr.mute ? 'line-through opacity-50' : ''}" title="${tr.name}">${tr.name}</span>
+              <span data-rename="${tr.id}" role="button" tabindex="0" class="text-xs font-bold text-white truncate ${tr.mute ? 'line-through opacity-50' : ''}" title="${escapeText(tr.name)} – antippen zum Umbenennen">${escapeText(tr.name)}</span>
               ${((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && dawState.buffers[tr.id]) ? `<span class="text-[9px] font-mono text-sky-300 shrink-0" title="Länge dieser Spur">${formatTimeStr(Math.max(0, dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000))}</span>` : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -196,6 +187,7 @@
               <span id="tr-pan-${tr.id}" class="font-mono text-[9px] text-slate-400 w-5">${panStr}</span>
             </div>
 
+            ${pairHtml}
             ${quickActionHtml}
           </div>
         `;
@@ -212,19 +204,19 @@
           clipBox.style.width = `${pct}%`;
           clipBox.className = `border-r border-daw-border/60 relative transition ${isClipOn ? 'bg-transparent' : 'bg-black/65'}`;
 
-          const togglePill = document.createElement('button');
-          togglePill.title = `Spur in „${sec.name}“ an/ausschalten`;
-          togglePill.className = `pointer-events-auto absolute top-1 right-1 px-1 py-0.2 rounded text-[8px] font-mono font-bold border transition ${
-            isClipOn ? 'bg-daw-panel/80 text-slate-300 border-daw-border hover:border-cyan-400' : 'bg-rose-950/80 text-rose-300 border-rose-500/40'
-          }`;
-          togglePill.textContent = isClipOn ? 'CLIP' : 'OFF';
-          togglePill.addEventListener('click', (e) => {
-            e.stopPropagation();
-            tr.sectionClips[sec.id] = !isClipOn;
-            renderMultiTrackLanes();
-          });
-
-          clipBox.appendChild(togglePill);
+          /* Schalter je Songteil: nur wo Platz ist (sonst im Fenster „Songaufbau“); aus = abgedunkelt mit „AUS“ */
+          if (pct / 100 * (container.clientWidth || 360) >= 30) {
+            const togglePill = document.createElement('button');
+            togglePill.type = 'button'; togglePill.title = `Spur in „${sec.name}“ an/ausschalten`; togglePill.setAttribute('aria-pressed', String(isClipOn));
+            togglePill.className = 'sa-pill' + (isClipOn ? '' : ' off'); togglePill.textContent = isClipOn ? '' : 'AUS'; togglePill.setAttribute('aria-label', `${tr.name} in ${sec.name}: ${isClipOn ? 'an' : 'aus'}`);
+            togglePill.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (window.__dawPushUndo) window.__dawPushUndo();
+              tr.sectionClips[sec.id] = !isClipOn; const mate = window.SunPairs && SunPairs.partner(tr); if (mate && mate.sectionClips) mate.sectionClips[sec.id] = !isClipOn;
+              renderMultiTrackLanes();
+            });
+            clipBox.appendChild(togglePill);
+          }
           clipsOverlay.appendChild(clipBox);
         });
 
@@ -244,6 +236,18 @@
         row.appendChild(headerDiv);
         row.appendChild(laneDiv);
         container.appendChild(row);
+      });
+
+      /* Name antippen → umbenennen */
+      container.querySelectorAll('[data-rename]').forEach(el => {
+        const start = () => {
+          const tr = dawState.tracks.find(t => t.id === el.dataset.rename); if (!tr) return;
+          const inp = document.createElement('input'); inp.type = 'text'; inp.value = tr.name; inp.maxLength = 48; inp.className = 'tr-name-in'; inp.setAttribute('aria-label', 'Spurname');
+          let done = false; const end = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== tr.name) { if (window.__dawPushUndo) window.__dawPushUndo(); SunNames.rename(tr, v); const m = window.SunPairs && SunPairs.partner(tr); if (m) { m.name = tr.name; m.named = true; } renderVerticalMixer(); updateAudioToMidiDropdown(); } renderMultiTrackLanes(); };
+          inp.addEventListener('blur', () => end(true)); inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); end(true); } else if (e.key === 'Escape') { e.preventDefault(); end(false); } });
+          el.replaceWith(inp); inp.focus(); inp.select();
+        };
+        el.addEventListener('click', start); el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); start(); } });
       });
 
       document.querySelectorAll('.tr-collapse-btn').forEach(btn => {

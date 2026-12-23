@@ -249,7 +249,7 @@
     $('ex-to').value = S.to = Math.min(total, Math.max(parseInt(S.to, 10) || 8, 1)); $('ex-to').max = $('ex-from').max = total;
     $('ex-fmt').innerHTML = `<option value="wav16">WAV 16-Bit</option><option value="wav24">WAV 24-Bit</option>${opusOk ? '<option value="opus">Opus komprimiert (.ogg, klein)</option>' : ''}<option value="mp3_128">MP3 128 kbit/s (.mp3, klein)</option><option value="mp3_192">MP3 192 kbit/s (.mp3, gut)</option><option value="mp3_320">MP3 320 kbit/s (.mp3, beste Qualität)</option>`; if (S.fmt === 'opus' && !opusOk) S.fmt = 'wav16'; $('ex-fmt').value = S.fmt;
     const list = $('ex-list'); list.innerHTML = '';
-    dawState.tracks.forEach((t, i) => { const empty = trackEmpty(t); if (S.pick[t.id] === undefined) S.pick[t.id] = !empty; const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" data-tid="${esc(t.id)}" ${S.pick[t.id] ? 'checked' : ''}><span>${String(i + 1).padStart(2, '0')} · ${esc(t.name)}${empty ? ' <em style="color:#64748b">(leer)</em>' : ''}</span>`; list.appendChild(l); });
+    dawState.tracks.forEach((t, i) => { const empty = trackEmpty(t); if (S.pick[t.id] === undefined) S.pick[t.id] = !empty && !t.pairOff; const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" data-tid="${esc(t.id)}" ${S.pick[t.id] ? 'checked' : ''}><span>${String(i + 1).padStart(2, '0')} · ${esc(t.name)}${empty ? ' <em style="color:#64748b">(leer)</em>' : ''}</span>`; list.appendChild(l); });
     if (!dawState.tracks.length) list.innerHTML = '<div class="lm-note">Noch keine Spuren.</div>';
   }
   async function open(what) {

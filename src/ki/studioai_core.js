@@ -139,7 +139,7 @@
     return { rmsDb, peak, peakDb: db(peak), band: frac, centroid: tot ? cen / tot : 0, mono: buf.numberOfChannels === 1 || corr > 0.98, corr, active: act.length / Math.max(1, nb), seconds: x.length / sr };
   };
 
-  const ROLE_RX = [['vocal', /vocal|vox|voice|sing|acap|rap|lead\s*voc|mic/i], ['drums', /drum|beat|perc|kick|snare|hat|cymbal|clap/i], ['bass', /bass|808|sub\b/i], ['fx', /\bfx\b|riser|impact|sweep|transition|noise/i], ['other', /pad|synth|keys|piano|klavier|guitar|gitarre|string|organ|lead|chord|arp|pluck|brass|choir|chor\b/i]];
+  const ROLE_RX = [['vocal', /vocal|vox|voice|sing|acap|rap|lead\s*voc|mic/i], ['drums', /drum|beat|perc|kick|snare|hat|cymbal|clap/i], ['bass', /bass|808|sub\b/i], ['fx', /\bfx\b|riser|impact|sweep|transition|noise/i], ['other', /pad|synth|keys|keyboard|piano|klavier|violin|geige|flute|trumpet|sax|wind|bell|harp|melod|instrument|other|sonstig|guitar|gitarre|string|organ|lead|chord|arp|pluck|brass|choir|chor\b/i]];
   dsp.roleOf = function (name, type, st) {
     if (type === 'mic') return 'vocal'; if (type === 'kick') return 'drums'; if (type === 'bass') return 'bass'; if (type === 'fx') return 'fx';
     for (const [r, rx] of ROLE_RX) if (rx.test(name || '')) return r;

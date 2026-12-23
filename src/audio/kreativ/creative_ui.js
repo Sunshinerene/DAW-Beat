@@ -327,9 +327,15 @@
   const LS = 'sunshine-import-assist', ROLE_COL = { vocal: '#f472b6', drums: '#fb923c', bass: '#60a5fa', fx: '#c084fc', other: '#34d399' };
   const autoOn = () => { try { return localStorage.getItem(LS) !== 'off'; } catch (_) { return true; } };
   const IA = { ids: [], tempo: null, key: null, rows: [], busy: false };
+  /* Takt 1: Die Tempo-Messung meldet den ersten Takt mit deutlichem Schlag. Spielt davor schon Musik (Intro ohne Schlagzeug), um ganze Takte zurückgehen – sonst würde das Intro abgeschnitten */
+  function iaBar1() {
+    const T = IA.tempo; if (!T) return 0; let b = T.firstBarSec != null ? T.firstBarSec : T.firstBeatSec || 0; const bar = 240 / (T.bpmApp || dawState.bpm); if (b < bar * 0.9) return b;
+    if (IA.first == null) { IA.first = b; IA.ids.forEach(id => { try { const u = dawState.buffers[id], d = u.getChannelData(0), z = Math.min(d.length, Math.round(IA.first * u.sampleRate)); for (let i = 0; i < z; i += 3) if (Math.abs(d[i]) > 0.012) { IA.first = i / u.sampleRate; break; } } catch (_) {} }); }
+    while (b - bar >= IA.first - 0.06) b -= bar; return Math.max(0, b);
+  }
   async function iaOpen(ids) {
     hideMenu(); const r = sheet('ia-root', '🧭 Import-Assistent'), body = r.querySelector('.cr-body');
-    IA.ids = (ids && ids.length ? ids : audioTracks().map(t => t.id)).filter(id => dawState.buffers[id]); IA.tempo = IA.key = null; IA.rows = [];
+    IA.ids = (ids && ids.length ? ids : audioTracks().map(t => t.id)).filter(id => dawState.buffers[id]); IA.tempo = IA.key = IA.first = null; IA.rows = [];
     if (!IA.ids.length) { body.innerHTML = '<div class="cr-hint" style="margin-top:14px">Keine Audio-Spuren zum Analysieren.</div>'; r.hidden = false; return; }
     body.innerHTML = '<div class="cr-hint" style="margin-top:14px">Analysiere Tempo, Tonart und Rollen … <span id="ia-st"></span></div>'; r.hidden = false; await nextFrame(); await audioEngine.ensureCtx();
     const tr = IA.ids.map(trackOf).filter(Boolean), bufs = tr.map(t => dawState.buffers[t.id]);
@@ -345,7 +351,7 @@
     iaRender();
   }
   function iaRender() {
-    const body = $('ia-root').querySelector('.cr-body'), T = IA.tempo, K = IA.key, bar = T ? (T.firstBarSec != null ? T.firstBarSec : T.firstBeatSec || 0) : 0;
+    const body = $('ia-root').querySelector('.cr-body'), T = IA.tempo, K = IA.key, bar = iaBar1();
     body.innerHTML = `<div class="cr-hint" style="margin:8px 0">Ich habe die neuen Spuren angehört. Hake an, was übernommen werden soll – alles in einem Schritt, mit „↩ Zurück“ umkehrbar.</div>
     <div class="cr-box"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ia-bpm" ${T ? 'checked' : 'disabled'}><span><b>Tempo:</b> ${T ? `<span style="color:#fbbf24;font-weight:800">${T.bpmApp} BPM</span> <span class="cr-hint">(Sicherheit ${Math.round((T.confidence || 0) * 100)} %)</span>` : '<span class="cr-hint">nicht erkannt</span>'}${T && T.bpmApp === dawState.bpm ? ' <span class="cr-hint">– entspricht schon dem Projekt</span>' : ''}</span></label>
       <label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="ia-bar" ${T && bar > 0.02 ? 'checked' : (T ? '' : 'disabled')}><span><b>Takt 1 ausrichten:</b> ${T ? bar.toFixed(2) + ' s <span class="cr-hint">(Vorspann/Stille wird übersprungen)</span>' : '–'}</span></label></div>
@@ -353,6 +359,7 @@
     <div class="cr-box" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ia-col" checked><span><b>Farben nach Rolle</b> <span class="cr-hint">(Gesang · Drums · Bass · FX · Sonstiges)</span></span></label>
       <div style="margin-top:6px">${IA.rows.map(r => `<div class="cr-hint" style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;border-radius:50%;background:${ROLE_COL[r.role] || '#94a3b8'};display:inline-block"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e2e8f0">${esc(r.name)}</span><span>${esc(r.roleName)}${r.silent ? ' · stumm' : ''}</span></div>`).join('')}</div></div>
     <div class="cr-box" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ia-mix" checked><span><b>Start-Mischung</b> <span class="cr-hint">(Pegel, Panorama, Low-Cut je Rolle – wie beim Auto-Mix)</span></span></label></div>
+    ${window.SunParts ? `<div class="cr-box" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ia-sa" ${SunParts.needsFit() ? 'checked' : ''}><span><b>Songaufbau erkennen</b> <span class="cr-hint">(Intro, Strophe, Refrain … aus den Spuren, statt fester 24 Takte)</span></span></label></div>` : ''}
     <div class="cr-row"><button type="button" class="cr-btn pri" id="ia-ok" style="flex:1">✔ Übernehmen</button><button type="button" class="cr-btn" data-cr-close>Später</button></div>
     <label class="cr-hint" style="display:flex;gap:6px;margin-top:10px"><input type="checkbox" id="ia-auto" ${autoOn() ? 'checked' : ''}> Nach jedem Import automatisch anzeigen (jederzeit auch über ☰ → 🧭 Import-Assistent)</label>`;
     $('ia-auto').onchange = e => { try { localStorage.setItem(LS, e.target.checked ? 'on' : 'off'); } catch (_) {} };
@@ -363,7 +370,7 @@
     try {
       push();
       if ($('ia-bpm').checked && T) { const inp = $('input-bpm'); inp.value = clamp(T.bpmApp, 60, 180); inp.dispatchEvent(new Event('change', { bubbles: true })); done.push(dawState.bpm + ' BPM'); }
-      if ($('ia-bar').checked && T) { const b = T.firstBarSec != null ? T.firstBarSec : T.firstBeatSec || 0; dawState.startOffsetMs = Math.max(0, Math.round(b * 1000)); const l = $('lbl-trim-offset'); if (l) l.textContent = dawState.startOffsetMs + ' ms'; done.push('Takt 1 bei ' + dawState.startOffsetMs + ' ms'); }
+      if ($('ia-bar').checked && T) { const b = iaBar1(); dawState.startOffsetMs = Math.max(0, Math.round(b * 1000)); const l = $('lbl-trim-offset'); if (l) l.textContent = dawState.startOffsetMs + ' ms'; done.push('Takt 1 bei ' + dawState.startOffsetMs + ' ms'); }
       if ($('ia-key').checked && K) { setProjectKey(K.root, K.mode); done.push(K.name); }
       if ($('ia-col').checked) { IA.rows.forEach(r => { const t = trackOf(r.id); if (t && ROLE_COL[r.role]) t.color = ROLE_COL[r.role]; }); done.push('Farben'); }
       if ($('ia-mix').checked) {
@@ -371,6 +378,7 @@
         $('ia-ok').textContent = 'Mische …'; await nextFrame(); const r = D.suggestMix(items, {}); let n = 0;
         (r.rows || []).forEach(x => { if (x.skipped || x.silent || x.newVol == null) return; const t = trackOf(x.id); if (t) { t.vol = x.newVol; t.pan = x.newPan; t.lowCut = !!x.newLowCut; n++; } }); done.push(n + ' Spuren gemischt');
       }
+      if ($('ia-sa') && $('ia-sa').checked && window.SunParts) { $('ia-ok').textContent = 'Erkenne den Aufbau …'; if (await SunParts.runDetect(true)) done.push(dawState.sections.length + ' Songteile'); }
       refresh(); say('Übernommen: ' + (done.join(' · ') || 'nichts'), 'success'); $('ia-root').hidden = true;
     } catch (e) { say('Fehler: ' + (e && e.message), 'warn'); } finally { IA.busy = false; }
   }
@@ -380,11 +388,11 @@
   function addMenu(tries) {
     const menu = $('file-menu'); if (!menu) { if (tries > 0) setTimeout(() => addMenu(tries - 1), 250); return; }
     const ref = $('btn-settings');
-    [['btn-key-tempo', '🎼 Tonart &amp; Tempo', openKey], ['btn-slicer', '✂️ Beat-Slicer', openSlicer], ['btn-markers', '🚩 Strukturmarker', mkOpen], ['btn-import-assist', '🧭 Import-Assistent', () => iaOpen()]].forEach(([id, label, fn]) => {
+    [['btn-key-tempo', '🎼 Tonart &amp; Tempo', openKey], ['btn-slicer', '✂️ Beat-Slicer', openSlicer], ['btn-parts', '🧱 Songaufbau', () => window.SunParts && SunParts.open()], ['btn-markers', '🚩 Strukturmarker', mkOpen], ['btn-import-assist', '🧭 Import-Assistent', () => iaOpen()]].forEach(([id, label, fn]) => {
       if ($(id)) return; const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'fm-item'; b.setAttribute('role', 'menuitem'); b.innerHTML = label;
       if (ref && ref.parentNode === menu) menu.insertBefore(b, ref); else menu.appendChild(b); b.addEventListener('click', () => fn());
     });
   }
   addMenu(40); stripRender();
-  window.CreativeUI = { openKey, openSlicer, openMarkers: mkOpen, openAssistant: iaOpen, KT, BS, IA, stripRender, setProjectKey, _play: () => playing };
+  window.CreativeUI = { sheet, openKey, openSlicer, openMarkers: mkOpen, openAssistant: iaOpen, KT, BS, IA, stripRender, setProjectKey, _play: () => playing };
 })();

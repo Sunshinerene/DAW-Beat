@@ -101,6 +101,8 @@
     const active = dawState.tracks.find(t => t.id === dawState.activeMidiTrackId && t.type === 'midi');
     dawState.midiNotes = active ? JSON.parse(JSON.stringify(active.midiNotes || [])) : [];
     dawState.stepVelocities = active && active.stepVelocities ? [...active.stepVelocities] : new Array(32).fill(108);
+    if (window.SunNames) { try { SunNames.repair(dawState.tracks, t => { const b = dawState.buffers[t.id], s = b && compactSource(b); return s ? s.name : ''; }); } catch (e) { console.warn(e); } }
+    if (window.SunPairs) SunPairs.check();
     renumberTracks();
 
     if (audioEngine.channelNodes) {
