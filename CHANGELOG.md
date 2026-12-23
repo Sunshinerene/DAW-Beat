@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.83 · 2026-12-23 · DJ Sunny tanzt ohne Hänger durch
+- Fix: **Hänger am Ende der Sunny-Videos.** Beide Videos stehen bei Sekunde 9 rund eine Sekunde lang fast still. Diese Stelle wird jetzt übersprungen, und Sunny tanzt direkt weiter.
+- Besser: **Weniger Wiederholung.** Das zweite Video beginnt mit denselben zehn Sekunden wie das erste. Die laufen jetzt nur noch einmal pro Schleife.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.82 · 2026-12-23 · DJ Sunny flüssiger, Dockbar-Effekt mit Seiten
 - Fix: **Kein graues Abspiel-Symbol mehr.** DJ Sunny steht sofort als Bild da, auch bevor das Video geladen ist oder solange die Musik pausiert.
 - Besser: **Weicher Wechsel in der Video-Schleife.** Das nächste Video läuft schon unsichtbar mit, bevor es eingeblendet wird, und liegt ganz im Speicher. Außerdem wird das Bild beim Überblenden nicht mehr kurz dunkler.

@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.83 – in Arbeit
+## Version 1.84 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,7 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
-- DJ Sunny (1.82): Player öffnen, ohne die Musik zu starten – steht Sunny sofort da statt des grauen Symbols? Musik starten und ein, zwei Minuten zusehen: Läuft der Wechsel (alle 10 bzw. 20 Sekunden) jetzt ohne Ruckler? Vollbild im Hochformat: Gefällt „füllend“, oder lieber „ganzes Bild“?
+- DJ Sunny (1.83): Player öffnen, ohne die Musik zu starten – steht Sunny sofort da statt des grauen Symbols? Musik ein, zwei Minuten laufen lassen: Tanzt Sunny jetzt ohne Hänger durch? Vollbild im Hochformat: Gefällt „füllend“, oder lieber „ganzes Bild“?
 - Dockbar-Effekt (1.82): Leuchtet er nur an den Seiten, die du gewählt hast – in der DAW, im Player und auf der Startseite?
 - Jam in der Haupt-App (1.81): Optionen → Labor → „Jam“ einschalten, Song mit Stems laden, Menü ☰ → „🎹 Jam“. Läuft alles so wie in der Test-App? Rückblick → „In DAW-Spur“: Passt die neue Spur zum Rest deines Projekts?
 - Beat-Sync (1.75): Im DJ-Bildschirm zwei Titel mit ähnlichem Tempo laden, A starten, bei B „Sync“ drücken und B starten. Setzt B auf dem Schlag von A ein (Bassdrums übereinander, kein „Flammen“)? Schleicht es sich über ein, zwei Minuten auseinander (Titel mit leicht schwankendem Tempo)? Stimmt „×1/×2/÷2“ neben der BPM, wenn die Erkennung um die Hälfte oder das Doppelte danebenliegt? Bei großen MP3-DJ-Sets sagt Sync, dass der Takt-Anfang unbekannt ist: ist das ein Problem?
