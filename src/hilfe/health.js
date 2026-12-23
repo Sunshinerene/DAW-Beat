@@ -42,7 +42,7 @@
     const mb = bytes / 1048576, level = mb >= lim[1] ? 'high' : mb >= lim[0] ? 'warn' : 'ok';
     return { bytes, mb: Math.round(mb), tracks: n, seconds: Math.round(secs), top: top.slice(0, 4), heapUsed: pm ? pm.usedJSHeapSize : null, heapLimit: pm ? pm.jsHeapSizeLimit : null, deviceGB: dm || null, level, limits: lim };
   }
-  const TIP = 'Tipp: Nicht benötigte Spuren löschen oder mehrere Stems zu einer Spur zusammenfassen, dann die App neu starten – das gibt Speicher frei.';
+  const TIP = 'Tipp: Optionen → Leistung → Speicher-Sparer → „Lange Spuren direkt von der Datei abspielen“ auf „Automatisch“ stellen oder nicht benötigte Spuren löschen.';
   let lastLevel = 'ok';
   function watch() {
     if (document.hidden) return;

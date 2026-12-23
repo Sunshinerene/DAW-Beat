@@ -371,6 +371,7 @@
         lowCut.type = 'highpass';
         lowCut.Q.value = 0.85;
         lowCut.frequency.value = track.lowCut ? dawState.lowCutFreq : 10;
+        try { lowCut.frequency.automationRate = 'k-rate'; } catch (_) {}   // sonst rechnet der Filter seine Werte für jede einzelne Abtastung neu
 
         let postFilter = lowCut;
         let vocalChain = null;
@@ -402,13 +403,17 @@
           comp.attack.value = 0.004;
           comp.release.value = 0.085;
 
-          lowCut.connect(deHarsh);
           deHarsh.connect(presence);
           presence.connect(deEsser);
           deEsser.connect(comp);
 
-          postFilter = comp;
-          vocalChain = { deHarsh, presence, deEsser, comp };
+          /* Vocal-Rack aus → die vier Bausteine werden umgangen und kosten nichts. Der Kompressor verzögert um 6 ms, auf ganze Abtastungen abgerundet; der Umweg hat dieselbe Verzögerung, damit alle Spuren gleichauf bleiben */
+          const bypass = ctx.createDelay(0.02), join = ctx.createGain(); bypass.delayTime.value = Math.floor(0.006 * ctx.sampleRate) / ctx.sampleRate; let state = null;
+          const route = on => { on = !!on; if (on === state) return; state = on; try { lowCut.disconnect(); } catch (_) {} try { comp.disconnect(); } catch (_) {} try { bypass.disconnect(); } catch (_) {} if (on) { lowCut.connect(deHarsh); comp.connect(join); } else { lowCut.connect(bypass); bypass.connect(join); } };
+          route(vcOn);
+
+          postFilter = join;
+          vocalChain = { deHarsh, presence, deEsser, comp, route };
         }
 
         // Individuelle Effektkette pro Spur (wird im Spur-FX-Rack bearbeitet)
@@ -443,8 +448,10 @@
         analyser.fftSize = 128;
         /* Automation: Pegel (Multiplikator), Pan- und Filter-Versatz als Zusatzsignal auf die Parameter */
         const autoGain = ctx.createGain(); autoGain.gain.value = 1;
-        const panAuto = ctx.createConstantSource(); panAuto.offset.value = 0; panAuto.connect(panner.pan); panAuto.start();
-        const filtAuto = ctx.createConstantSource(); filtAuto.offset.value = 0; filtAuto.connect(lowCut.frequency); filtAuto.start();
+        const panAuto = ctx.createConstantSource(); panAuto.offset.value = 0; panAuto.start();
+        const filtAuto = ctx.createConstantSource(); filtAuto.offset.value = 0; filtAuto.start();
+        /* erst anschließen, wenn die Spur wirklich Automation dafür hat */
+        const wired = {}, autoWire = k => { if (wired[k]) return; wired[k] = true; if (k === 'pan') panAuto.connect(panner.pan); else if (k === 'filt') filtAuto.connect(lowCut.frequency); };
 
         input.connect(lowCut);
         scGain.connect(sectionGate);
@@ -462,7 +469,13 @@
         }
 
         this.channelNodes[track.id] = {
-          input, lowCut, scGain, sectionGate, panner, fader, analyser, vocalChain, revSend, fxInput, fxNodes, autoGain, panAuto, filtAuto
+          input, lowCut, scGain, sectionGate, panner, fader, analyser, vocalChain, revSend, fxInput, fxNodes, autoGain, panAuto, filtAuto, autoWire,
+          /* ausgeblendete MIDI-Hälfte eines Paars ganz vom Mischer trennen */
+          linked: true, link(on) {   // ausgeblendete MIDI-Hälfte: erst ausblenden (Knackser), dann vom Mischer trennen
+            on = !!on; if (on === this.linked) return; this.linked = on; clearTimeout(this.linkT);
+            if (on) { if (this.cut) { this.cut = false; autoGain.connect(analyser); } return; }
+            this.linkT = setTimeout(() => { if (this.linked) return; try { const g = this.fader.gain; g.cancelScheduledValues(0); g.value = 0; autoGain.disconnect(analyser); this.cut = true; } catch (_) {} }, 150);
+          }
         };
       }
 
@@ -486,6 +499,7 @@
           if (!node) return;
 
           const audible = (anySolo ? tr.solo : !tr.mute) && !tr.pairOff;
+          if (tr.type === 'midi' && node.link) node.link(!tr.pairOff);
           node.fader.gain.setTargetAtTime(audible ? tr.vol : 0, now, 0.015);
           node.panner.pan.setTargetAtTime(tr.pan, now, 0.015);
 
@@ -494,6 +508,7 @@
             const hpfFreq = (vcOn && tr.lowCut) ? dawState.vocalHpfHz : (tr.lowCut ? dawState.lowCutFreq : 10);
             node.lowCut.frequency.setTargetAtTime(hpfFreq, now, 0.02);
             if (node.vocalChain) {
+              if (node.vocalChain.route) node.vocalChain.route(vcOn);
               node.vocalChain.deHarsh.gain.setTargetAtTime(vcOn ? -dawState.vocalDeHarshDb : 0, now, 0.02);
               node.vocalChain.presence.gain.setTargetAtTime(vcOn ? dawState.vocalPresenceDb : 0, now, 0.02);
               node.vocalChain.deEsser.gain.setTargetAtTime(vcOn ? -dawState.vocalDeEssDb : 0, now, 0.02);
@@ -562,7 +577,8 @@
         dawState.isPlaying = true;
         updatePlayButtonUI();
 
-        const now = this.ctx.currentTime;
+        /* 40 ms Vorlauf: „jetzt“ ist für den Ton-Thread schon vorbei – so beginnen alle Spuren, Drums und Noten exakt gleichzeitig */
+        const now = Math.ceil((this.ctx.currentTime + 0.04) * this.ctx.sampleRate) / this.ctx.sampleRate;
         this.playStartCtxTime = now;
         this.playStartOffsetSec = dawState.playheadSec;
 
@@ -619,48 +635,49 @@
       // Startet alle Audiospuren zum Zeitpunkt `when` ab Zeitleisten-Position `offsetSec`.
       scheduleStemPass(when, offsetSec, stopAt) {
         if (window.AutoModel) { try { AutoModel.schedule(this, when, offsetSec, stopAt); } catch (e) { console.warn('[Automation]', e); } }
-        const trimSec = dawState.startOffsetMs / 1000;
-        const barSec = 4 * (60 / dawState.bpm);
-        const totalArrSec = this.getTotalArrangementBars() * barSec;
+        dawState.tracks.forEach(tr => this.scheduleOne(tr, when, offsetSec, stopAt));
+      }
 
-        dawState.tracks.forEach(tr => {
-          const buf = dawState.buffers[tr.id];
-          const node = this.channelNodes[tr.id];
-          if (Array.isArray(tr.clips) && node) { ClipModel.schedule(this, tr, node, when, offsetSec, stopAt); return; }
-          if (!buf || !node || buf.__parked) return;   /* entladen (Speicher-Sparer) */
+      scheduleOne(tr, when, offsetSec, stopAt) {
+        const trimSec = dawState.startOffsetMs / 1000, barSec = 4 * (60 / dawState.bpm), totalArrSec = this.getTotalArrangementBars() * barSec;
+        const buf = dawState.buffers[tr.id], node = this.channelNodes[tr.id];
+        if (Array.isArray(tr.clips) && node) { ClipModel.schedule(this, tr, node, when, offsetSec, stopAt); return; }
+        if (!buf || !node || (buf.__parked && !buf.stream)) return;   /* entladen (Speicher-Sparer) */
 
-          const usable = Math.max(0.1, buf.duration - trimSec);
-          // Nur deutlich kürzere Samples (> 1 Takt kürzer als die Zeitleiste) wiederholen sich selbst
-          const loopInside = dawState.isLooping && usable < totalArrSec - barSec;
+        const usable = Math.max(0.1, buf.duration - trimSec);
+        // Nur deutlich kürzere Samples (> 1 Takt kürzer als die Zeitleiste) wiederholen sich selbst
+        const loopInside = dawState.isLooping && usable < totalArrSec - barSec;
 
-          let posInBuf;
-          if (loopInside) {
-            posInBuf = trimSec + (offsetSec % usable);
-          } else {
-            if (offsetSec >= usable) return;
-            posInBuf = trimSec + offsetSec;
-          }
-          if (posInBuf >= buf.duration) return;
+        let posInBuf;
+        if (loopInside) {
+          posInBuf = trimSec + (offsetSec % usable);
+        } else {
+          if (offsetSec >= usable) return;
+          posInBuf = trimSec + offsetSec;
+        }
+        if (posInBuf >= buf.duration) return;
+        if (buf.__parked) { if (window.Saver && Saver.streams(tr.id) && (SunStrom.running(tr.id) || Saver.needed().indexOf(String(tr.id)) >= 0)) SunStrom.start(this, tr, node, buf, when, posInBuf, stopAt, loopInside ? trimSec : null); return; }
 
-          const src = this.ctx.createBufferSource();
-          src.buffer = buf;
-          src.connect(node.input); // Quelle in die Kanalkette (Filter → Fader → Master) einspeisen
-          if (loopInside) {
-            src.loop = true;
-            src.loopStart = trimSec;
-            src.loopEnd = buf.duration;
-          }
-          src.onended = () => {
-            this.activeStemSources = this.activeStemSources.filter(x => x !== src);
-            try { src.disconnect(); } catch (e) {}
-          };
-          src.start(when, posInBuf);
-          if (stopAt != null) src.stop(stopAt);
-          this.activeStemSources.push(src);
-        });
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(node.input); // Quelle in die Kanalkette (Filter → Fader → Master) einspeisen
+        if (loopInside) {
+          src.loop = true;
+          src.loopStart = trimSec;
+          src.loopEnd = buf.duration;
+        }
+        src.onended = () => {
+          this.activeStemSources = this.activeStemSources.filter(x => x !== src);
+          try { src.disconnect(); } catch (e) {}
+        };
+        const R = buf.sampleRate, Q = this.ctx.sampleRate;   // auf ganze Abtastungen gerundet, deckungsgleich mit den Strom-Spuren
+        src.start(Math.round(when * Q) / Q, Math.round(posInBuf * R) / R);
+        if (stopAt != null) src.stop(stopAt);
+        this.activeStemSources.push(src);
       }
 
       stopAudioStemSources() {
+        if (window.SunStrom) SunStrom.stop();
         this.activeStemSources.forEach(src => {
           try { src.onended = null; src.stop(); src.disconnect(); if (src._g) src._g.disconnect(); } catch (e) {}
         });
@@ -673,6 +690,7 @@
 
         const secPer16th = (60 / dawState.bpm) / 4;
         const lookaheadSec = document.hidden ? 0.6 : 0.11;
+        if (window.SunStrom) SunStrom.pump();
         SunMidi.sync();
         const totalBars = this.getTotalArrangementBars();
         const totalArrSec = totalBars * 4 * (60 / dawState.bpm);
@@ -686,7 +704,7 @@
           this.playStartOffsetSec = 0;
           currentTimeline = currentTimeline % totalArrSec;
         }
-        dawState.playheadSec = currentTimeline;
+        dawState.playheadSec = Math.max(0, currentTimeline);
 
         // Audio-Spuren für die nächste Loop-Runde sample-genau vorplanen
         if (dawState.isLooping) {

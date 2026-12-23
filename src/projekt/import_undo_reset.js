@@ -64,6 +64,10 @@
     toast('Schritt wiederhergestellt.', 'success');
   }
   window.__dawUndo = undo; window.__dawRedo = redo;
+  /* Speicher-Sparer: Puffer im Verlauf durch Platzhalter ersetzen bzw. die finden, die nur noch der Verlauf festhält */
+  const snaps = () => undoStack.concat(redoStack);
+  window.__undoSwap = (a, b) => snaps().forEach(s => { for (const k in s.buffers) if (s.buffers[k] === a) s.buffers[k] = b; });
+  window.__undoOrphans = () => { const live = new Set(Object.values(dawState.buffers || {})), o = new Set(); snaps().forEach(s => { for (const k in s.buffers) { const b = s.buffers[k]; if (b && !b.__parked && b.length && !live.has(b)) o.add(b); } }); return [...o]; };
   ['autoTrimSilence', 'applyArpGenerator', 'extractMidiFromStem'].forEach(n => {
     const orig = window[n];
     if (typeof orig === 'function') window[n] = function (...a) { pushUndo(); return orig.apply(this, a); };
@@ -318,6 +322,21 @@
     return out.sort((a, b) => b.savedAt - a.savedAt);
   }
 
+  /* Früher wurde jede importierte Audiodatei zusätzlich hier abgelegt und nie wieder gelesen oder gelöscht. Diese Kopien entfernen; MIDI bleibt. */
+  async function cleanStemCache() {
+    let bytes = 0, n = 0; const isMidi = x => /\.midi?$/i.test(String(x || ''));
+    try {
+      const dir = navigator.storage?.getDirectory ? await (await navigator.storage.getDirectory()).getDirectoryHandle(STEM_CACHE_DIR).catch(() => null) : null;
+      if (dir) { const del = []; for await (const [name, h] of dir.entries()) { if (/\.json$/.test(name)) { try { const m = JSON.parse(await (await h.getFile()).text()); if (m.name && !isMidi(m.name)) del.push([name, 0]); } catch (_) {} } else if (!isMidi(name)) { let z = 0; try { z = (await h.getFile()).size; } catch (_) {} del.push([name, z]); } }
+        for (const [name, z] of del) { try { await dir.removeEntry(name); bytes += z; if (z) n++; } catch (_) {} } }
+    } catch (e) { console.warn('[Import-Kopien]', e); }
+    try {
+      const db = await openStemCacheDB(), ids = await new Promise((ok, no) => { const l = [], q = db.transaction('stems').objectStore('stems').openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(l); if (!isMidi(c.value.name)) l.push([c.key, c.value.size || 0]); c.continue(); }; q.onerror = () => no(q.error); });
+      if (ids.length) await new Promise(ok => { const t = db.transaction('stems', 'readwrite'); ids.forEach(([k]) => t.objectStore('stems').delete(k)); t.oncomplete = t.onerror = t.onabort = ok; }); ids.forEach(([, z]) => { bytes += z; n++; });
+    } catch (_) {}
+    return { bytes, n };
+  }
+
   async function getStemCacheUsage() {
     try {
       const estimate = await navigator.storage?.estimate?.();
@@ -332,6 +351,7 @@
     const blob = value instanceof Blob ? value : new Blob([value], {
       type: item.kind === 'midi' ? 'audio/midi' : 'application/octet-stream'
     });
+    if (item.kind !== 'midi') return await blob.arrayBuffer();   // Audio liegt schon im Projekt – nur MIDI-Dateien werden aufgehoben (zum Nachladen in voller Länge)
     try {
       const dir = await getStemCacheDir();
       if (dir) {
@@ -424,6 +444,7 @@
     return items;
   }
   async function applyImport(items, sel, mode, useAutoTrim = false) {
+    if (window.Saver) Saver.hold(600000);   // während des Ladens und kurz danach (Assistent) bleiben die Spuren ganz geladen
     await audioEngine.ensureCtx();
     pushUndo();
     if (mode === 'replace') {
@@ -497,6 +518,7 @@
     $('status-subtitle').textContent = spurenText();
     toast(ok + midi ? `${ok} Audio-Spur(en), ${midi} MIDI geladen.${paired ? ` ${paired} ${paired === 1 ? 'Instrument' : 'Instrumente'} zusammengefasst: Es spielt das Audio, MIDI schaltest du an der Spur um.` : ''}` : `Keine Datei importiert.`, ok + midi ? 'success' : 'warn');
     if (failed.length) toast(`Importfehler (${failed.length}): ${failed[0].slice(0, 150)}`, 'error');
+    if (window.Saver) Saver.hold(8000);
     try { if (ok > 0 && window.__afterImport) window.__afterImport({ ok, midi, ids: newIds, mode }); } catch (e) { console.warn(e); }
   }
 
@@ -574,7 +596,9 @@
     return { id: tr.id, num: tr.num, name: tr.name, seconds: decoded.duration };
   };
 
-  window.__importTools = { cachedFiles, collect };
+  window.__importTools = { cachedFiles, collect, cleanStemCache };
+  /* einmal je Start, in Ruhe */
+  window.addEventListener('load', () => setTimeout(async function run() { if (dawState.isPlaying) { setTimeout(run, 30000); return; } const r = await cleanStemCache(); if (r.bytes > 5e6) toast(`${r.bytes >= 1e9 ? (r.bytes / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.round(r.bytes / 1e6) + ' MB'} Gerätespeicher frei: überflüssige Kopien alter Importe gelöscht. Deine Projekte sind unverändert.`, 'success'); }, 20000));
 
   window.handleUniversalFileImport = async function (fileList) {
     const files = Array.from(fileList || []);

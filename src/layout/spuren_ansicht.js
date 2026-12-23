@@ -481,7 +481,7 @@
         if (box && (rect.bottom < box.top - 60 || rect.top > box.bottom + 60)) return;   // aus dem Bild gescrollt
         if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
           canvas.width = w * dpr;
-          canvas.height = h * dpr;
+          canvas.height = h * dpr; canvas.__bg = '';
         }
 
         /* Raster und Wellenform/Noten ändern sich beim Abspielen nicht: einmal zeichnen, danach nur das fertige Bild und den Strich */
@@ -491,21 +491,9 @@
           bg = { sig, c: (bg && bg.c) || document.createElement('canvas') }; bg.c.width = w * dpr; bg.c.height = h * dpr;
           const g = bg.c.getContext('2d'); g.scale(dpr, dpr); drawLaneStatic(g, tr, w, h, totalBars, totalSec, trimSec); laneCache.set(canvas, bg);
         }
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bg.c, 0, 0);
-        ctx.scale(dpr, dpr);
-        ctx.globalAlpha = 1.0;
-
-        // Playhead Line
-        const px = playRatio * w;
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(px, 0);
-        ctx.lineTo(px, h);
-        ctx.stroke();
-
-        ctx.restore();
+        if (canvas.__bg !== bg.sig) { canvas.__bg = bg.sig; const ctx = canvas.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bg.c, 0, 0); }
+        /* Der Positionsstrich ist ein eigenes Element: beim Abspielen wird nur er verschoben, das Spurbild muss nicht neu übertragen werden */
+        let ph = canvas.__ph; if (!ph || !ph.isConnected) { ph = canvas.__ph = document.createElement('i'); ph.className = 'lane-ph'; canvas.parentElement.appendChild(ph); }
+        const px = (playRatio * w).toFixed(1); if (ph.__x !== px) { ph.__x = px; ph.style.transform = `translateX(${px}px)`; }
       });
     }

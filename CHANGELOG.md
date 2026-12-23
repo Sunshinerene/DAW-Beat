@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.87 · 2026-12-24 · Weniger Speicher, weniger Ruckler
+- Neu: **Große Projekte brauchen viel weniger Arbeitsspeicher.** Lange Spuren werden beim Abspielen Stück für Stück aus der Datei gelesen, statt komplett geladen zu sein. Ein Projekt mit 12 Spuren à 4:31 belegt damit rund ein Viertel. Klang und Takt bleiben gleich. Einstellbar unter **Optionen → Speicher-Sparer**.
+- Besser: **Der Ton braucht weniger Rechenzeit.** Nicht benutzte Filter, Kompressoren und Automation werden übersprungen, ausgeblendete MIDI-Spuren vom Mischer getrennt.
+- Besser: **Flüssigere Spuransicht.** Beim Abspielen bewegt sich nur noch der Positionsstrich, die Spurbilder werden nicht mehr bei jedem Bild neu übertragen.
+- Besser: Gelöschte Spuren belegen keinen Speicher mehr, „Zurück“ holt sie trotzdem wieder.
+- Fix: Bei jedem Import blieben **überflüssige Kopien der Audiodateien** auf dem Gerät. Sie werden beim Start einmal gelöscht, deine Projekte bleiben unverändert.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.86 · 2026-12-23 · MIDI läuft in voller Songlänge und ohne Hänger
 - Fix: **MIDI brachte die App zum Stottern.** Beim Laden wurden alle Noten eines Songs auf zwei Takte zusammengestaucht, dadurch starteten Dutzende Töne gleichzeitig. Jetzt steht jede Note an ihrer Stelle im Song, und die Zahl gleichzeitiger Töne ist begrenzt.
 - Neu: **Vorhandene Projekte reparieren.** Die Leiste über den Spuren bietet „In voller Länge laden“ an. Die App holt deine Original-MIDI-Dateien aus ihrem Speicher; fehlen sie, wählst du die ZIP von Suno noch einmal.

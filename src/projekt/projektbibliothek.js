@@ -25,6 +25,9 @@
     if (!list.length) return { ok: 0, failed: [] };
     await audioEngine.ensureCtx();
     if (list.length >= 4) { try { toast('Audio wird geladen … (' + list.length + ' Dateien)', 'info'); } catch (_) {} }
+    /* großes Projekt: Spuren direkt nach dem Dekodieren als Strom ablegen, damit nie alles gleichzeitig im Arbeitsspeicher liegt */
+    const trOf = id => ((payload.state && payload.state.tracks) || []).find(t => String(t.id) === String(id)), est = Object.values(payload.buffers).reduce((m, it) => m + ((it && it.length) || 0) * 8, 0) / 1048576;
+    const strom = window.SunStrom && window.Saver && (SunStrom.mode() === 'on' || (SunStrom.mode() === 'auto' && est >= SunStrom.limitMB()));
     const failed = []; let next = 0, ok = 0;
     const worker = async () => {
       while (next < list.length) {
@@ -33,7 +36,7 @@
           const ab = await it.src.arrayBuffer();
           const decoded = await audioEngine.ctx.decodeAudioData(ab);
           SRC.set(decoded, { blob: it.src, name: it.name || '' });
-          it.audioBuffer = decoded; ok++;
+          it.audioBuffer = strom && SunStrom.fits(trOf(id), decoded) ? await Saver.fresh(id, decoded, it.src, it.name || '') : decoded; ok++;
         } catch (e) { console.warn('Audio konnte nicht dekodiert werden:', id, e); failed.push(id); it.src = null; }
       }
     };

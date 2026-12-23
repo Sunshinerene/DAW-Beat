@@ -37,7 +37,8 @@
     lastJson = json;
     if (!hasContent()) return false;
     const bufs = Object.entries(dawState.buffers || {}).filter(([, b]) => b && b.numberOfChannels);
-    const changed = bufs.filter(([id, b]) => savedBuf.get(id) !== b);
+    const ident = b => { const c = window.__projectIO.compactOf && window.__projectIO.compactOf(b); return c ? c.blob : b; };
+    const changed = bufs.filter(([id, b]) => savedBuf.get(id) !== ident(b));
     const removed = [...savedBuf.keys()].filter(id => !bufs.some(([i]) => i === id));
     if (!force && !changed.length && !removed.length && lastInfo && lastInfo.json === json) return false;
     try {
@@ -51,7 +52,7 @@
         const cs = window.__projectIO.compactOf && window.__projectIO.compactOf(b);   // Original-Datei statt Rohdaten, wenn kleiner
         if (cs) await tx('buf', 'readwrite', s => s.put({ sampleRate: b.sampleRate, length: b.length, src: cs.blob, name: cs.name || '' }, id));
         else { const ch = []; for (let c = 0; c < b.numberOfChannels; c++) ch.push(b.getChannelData(c)); await tx('buf', 'readwrite', s => s.put({ sampleRate: b.sampleRate, length: b.length, channels: ch }, id)); }
-        savedBuf.set(id, b); stats.bufWrites++;
+        savedBuf.set(id, ident(b)); stats.bufWrites++;
       }
       const keep = partial ? [...savedBuf.keys()] : bufs.map(([i]) => i);
       if (!partial) for (const id of removed) { await tx('buf', 'readwrite', s => s.delete(id)); savedBuf.delete(id); }
@@ -83,7 +84,7 @@
       const rec = await tx('buf', 'readonly', s => s.get(id)); if (rec) buffers[id] = rec;
     }
     await window.__projectIO.restorePayload({ state: meta.state, buffers });
-    Object.entries(buffers).forEach(([id]) => { if (dawState.buffers[id]) savedBuf.set(id, dawState.buffers[id]); });
+    Object.entries(buffers).forEach(([id]) => { const b = dawState.buffers[id], c = b && window.__projectIO.compactOf && window.__projectIO.compactOf(b); if (b) savedBuf.set(id, c ? c.blob : b); });
     const st = $('status-subtitle'); if (st && meta.name) { st.textContent = 'Projekt: ' + meta.name; st.dataset.projectName = meta.name; }
     baseline = null; lastJson = stateJson();
   }

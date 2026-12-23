@@ -52,7 +52,7 @@
   const targets = (n) => n ? { vol: n.autoGain && n.autoGain.gain, pan: n.panAuto && n.panAuto.offset, filt: n.filtAuto && n.filtAuto.offset } : {};
   function scheduleTrack(tr, nodes, when, offsetSec, stopAt) {
     const T = targets(nodes), off = tr.autoOff === true;
-    Object.keys(P).forEach(k => { if (T[k]) applyParam(T[k], k, off ? [] : get(tr, k), when, offsetSec, stopAt); });
+    Object.keys(P).forEach(k => { if (!T[k]) return; const pts = off ? [] : get(tr, k); if (pts.length && nodes.autoWire) nodes.autoWire(k); applyParam(T[k], k, pts, when, offsetSec, stopAt); });
   }
   function schedule(eng, when, offsetSec, stopAt) { dawState.tracks.forEach(tr => scheduleTrack(tr, eng.channelNodes[tr.id], when, offsetSec, stopAt)); }
   function scheduleOffline(tr, nodes, totalSec) { scheduleTrack(tr, nodes, 0, 0, totalSec); }
