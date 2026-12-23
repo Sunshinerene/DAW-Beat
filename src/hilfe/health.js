@@ -119,7 +119,7 @@
     ph.addEventListener('click', async e => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.matches('[data-hl-copy]')) say((await copyText(report())) ? 'Bericht kopiert.' : 'Kopieren nicht möglich – nutze „Als Datei“.', 'info');
-      else if (t.matches('[data-hl-file]')) { try { const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''); const b = new Blob([report()], { type: 'text/plain' }); if (typeof saveOrShareBlob === 'function') await saveOrShareBlob(b, 'Sunshine-Fehlerbericht-' + stamp + '.txt'); } catch (err) { say('Speichern fehlgeschlagen: ' + (err && err.message || err), 'warn'); } }
+      else if (t.matches('[data-hl-file]')) { try { const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''); const b = new Blob([report()], { type: 'text/plain' }); const nm = 'Sunshine-Fehlerbericht-' + stamp + '.txt'; if (typeof saveOrShareBlob === 'function') { const w = SunSave.where(await saveOrShareBlob(b, nm), nm); if (w) say(w, 'success'); } } catch (err) { say('Speichern fehlgeschlagen: ' + (err && err.message || err), 'warn'); } }
       else if (t.matches('[data-hl-clear]')) { E = []; saveE(); paint(); }
       else if (t.matches('[data-hl-fps]')) { t.disabled = true; const r = q('[data-hl-fpsres]'); r.classList.remove('hidden'); r.textContent = 'Messe …'; const x = await fpsTest(2000); t.disabled = false; const v = x.fps >= 55 ? 'flüssig' : x.fps >= 40 ? 'in Ordnung' : 'ruckelig'; r.innerHTML = '<b>' + x.fps + ' Bilder/s</b> (' + v + '; längste Lücke ' + x.worst + ' ms)' + (x.fps < 45 && !perfOn() ? '<br>Tipp: Sparmodus einschalten.' : ''); }
     });

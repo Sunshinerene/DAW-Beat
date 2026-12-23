@@ -20,6 +20,9 @@
       const cap = window.Capacitor;
       const isNative = Boolean(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) || cap.Plugins?.Filesystem));
 
+      // Android-App: über die App-Hülle nach Download/SunshineDAW (ein Browser-Download würde dort stumm verworfen)
+      if (window.SunSave && SunSave.can()) { await SunSave.blob(blob, filename); return 'saved-downloads'; }
+
       if (isNative && cap.Plugins?.Filesystem) {
         const base64Data = await blobToBase64(blob);
         const Filesystem = cap.Plugins.Filesystem;
@@ -52,6 +55,7 @@
         });
         return 'saved-documents';
       }
+      if (window.SunSave && SunSave.native()) throw new Error('Diese App-Version kann noch keine Dateien speichern. Bitte die neue App-Version (APK) installieren: Optionen → Updates & Datensicherung.');
 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -124,14 +128,14 @@
         const filename = `Sunshine-R_Stem_DAW_MIDI_${dawState.bpm}BPM.mid`;
         const status = await saveOrShareBlob(blob, filename);
 
-        if (status === 'saved-documents') {
-          toast(`MIDI gespeichert unter Dokumente/SunshineDAW/${filename}`, 'success');
+        if (SunSave.where(status, filename)) {
+          toast(SunSave.where(status, filename), 'success');
         } else if (status !== 'cancelled') {
           toast('Standard MIDI Datei (.mid) exportiert!', 'success');
         }
       } catch (err) {
         console.error(err);
-        toast('Fehler beim MIDI-Export.', 'error');
+        toast('Fehler beim MIDI-Export' + (err && err.message ? ': ' + err.message : '.'), 'error');
       }
     }
 

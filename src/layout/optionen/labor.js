@@ -1,7 +1,8 @@
 /* ===== Sunshine@R · Labor (Beta) – neue Ideen zum Ausprobieren, erst nach dem Einschalten aktiv =====
    Optionen → „Labor (Beta)“. Jede Idee ist einzeln einschaltbar (Standard: aus) und hat einen Feedback-Knopf.
    Gefällt sie, wird sie fest in die App übernommen oder ausgebaut; sonst verschwindet sie wieder.
-   Für Bausteine:  Labor.register({ id, title, desc, needs: '' | 'apk', status: 'beta' | 'geplant', onChange(on) })
+   Für Bausteine:  Labor.register({ id, title, desc, needs: '' | 'apk', status: 'beta' | 'geplant', nurBeta: true, onChange(on) })
+                   nurBeta: Idee erscheint nur in der Test-App „DAW Beta“, nicht in der Haupt-App (gleicher Quellstand in beiden Repos)
                    Labor.isOn(id)      – ist die Idee eingeschaltet?
                    Labor.use(id, fn)   – fn(on) sofort und bei jeder Änderung
    Alles, was im Labor steckt, muss bei „aus“ genau so laufen wie ohne Labor. */
@@ -13,6 +14,7 @@
   const save = () => { try { SunStore.save(KEY, st); } catch (_) {} };
   const defs = [], subs = {};
   const esc = SunUtil.esc;
+  const HAUPT = /\/DAW-Studio-by-Sunshine-R$/i.test(String((window.SUNSHINE_BUILD || {}).repo || ''));   // gebaute Haupt-App?
   const guard = f => { try { return f(); } catch (e) { try { console.error('[Labor]', e); } catch (_) {} } };
   const def = id => defs.find(d => d.id === id) || null;
   const isOn = id => { const d = def(id); return !!d && d.status === 'beta' && st.on[id] === true; };
@@ -26,6 +28,7 @@
   }
   function register(d) {
     if (!d || !d.id || !d.title || def(d.id)) return false;
+    if (d.nurBeta && HAUPT) return false;
     const x = Object.assign({ status: 'beta', needs: '', desc: '' }, d); defs.push(x);
     if (x.status === 'beta' && st.on[x.id] === true) setTimeout(() => notify(x.id), 0);   /* war beim letzten Mal an → Baustein darf starten */
     paintAll(); return true;
@@ -79,5 +82,5 @@
   /* Platzhalter: kommt später, braucht die neue App-Version (nativer Dienst für Hintergrund-Wiedergabe und große Dateien) */
   register({ id: 'native-player', title: 'Nativer Player (Android)', status: 'geplant', needs: 'apk', desc: 'Ein Player, der direkt in Android läuft – für zuverlässige Wiedergabe bei ausgeschaltetem Bildschirm und sehr große Dateien.' });
 
-  window.Labor = { register, use, isOn, set, active, list: () => defs.map(d => ({ id: d.id, title: d.title, status: d.status, on: isOn(d.id) })), allOff };
+  window.Labor = { haupt: HAUPT, register, use, isOn, set, active, list: () => defs.map(d => ({ id: d.id, title: d.title, status: d.status, on: isOn(d.id) })), allOff };
 })();

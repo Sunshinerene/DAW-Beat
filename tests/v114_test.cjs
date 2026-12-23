@@ -14,13 +14,13 @@ const openOpt=async pg=>{await pg.evaluate(()=>document.getElementById('btn-menu
 // ================= NEWS
 let pg=await mk(()=>{try{localStorage.setItem('sunshine.home','off')}catch(e){}});   // Bestandsnutzer (hat schon sunshine.*-Einstellung)
 let r=await pg.evaluate(()=>({v:News.version(),n:News.list().length,top:News.list()[0],has:News.hasUnseen()}));
-T('Changelog eingebettet: 50 Abschnitte, oben 1.76 mit Titel und Punkten',r.n===77&&r.top.v==="1.76"&&/Jam/.test(r.top.title)&&r.top.items.length>=3&&r.top.date==='2026-12-11',r);
+T('Changelog eingebettet: 50 Abschnitte, oben 1.77 mit Titel und Punkten',r.n===78&&r.top.v==="1.77"&&/gespeichert/.test(r.top.title)&&r.top.items.length>=3&&r.top.date==='2026-12-23',r);
 T('Bestandsnutzer: Neuerungen ungelesen',r.has);
 await pg.evaluate(()=>Home.open());await pg.waitForTimeout(500);
-T('Startseite: Karte „Neu in Version 1.76“',await pg.evaluate(()=>{const e=document.querySelector('#hm-update [data-nw-card]');return !!e&&/Version 1\.76/.test(e.textContent)}));
+T('Startseite: Karte „Neu in Version 1.77“',await pg.evaluate(()=>{const e=document.querySelector('#hm-update [data-nw-card]');return !!e&&/Version 1\.77/.test(e.textContent)}));
 await pg.screenshot({path:path.join(SHOT,'v114_homecard.png')});
 await pg.evaluate(()=>document.querySelector('#hm-update [data-nw="open"]').click());await pg.waitForTimeout(300);
-T('„Ansehen“ öffnet „Was ist neu“ mit allen Versionen',await pg.evaluate(()=>{const e=document.getElementById('nw-root');return !!e&&e.querySelectorAll(".nw-e:not(.pv)").length===77&&/installiert/.test(e.textContent)&&e.querySelector('.nw-tag.nw-neu')}));
+T('„Ansehen“ öffnet „Was ist neu“ mit allen Versionen',await pg.evaluate(()=>{const e=document.getElementById('nw-root');return !!e&&e.querySelectorAll(".nw-e:not(.pv)").length===78&&/installiert/.test(e.textContent)&&e.querySelector('.nw-tag.nw-neu')}));
 await pg.screenshot({path:path.join(SHOT,'v114_news.png')});
 T('Android-Zurück schließt „Was ist neu“',await pg.evaluate(()=>{const x=window.__androidBack();return x===true&&!document.getElementById('nw-root')}));
 T('Nach dem Ansehen gilt es als gelesen (Karte weg)',await pg.evaluate(()=>{Home.close();Home.open();return !News.hasUnseen()&&!document.querySelector('#hm-update [data-nw-card]')}));
@@ -34,7 +34,7 @@ await pg.evaluate(()=>News.close());
 T('Keine JS-Fehler (News)',pg.errs.length===0,pg.errs);await pg.context().close();
 // frische Installation
 pg=await mk();
-T('Frische Installation: keine „Neu in…“-Karte, Merker = aktuelle Version',await pg.evaluate(()=>{Home.open();return News._state().seen==='1.76'&&!document.querySelector('#hm-update [data-nw-card]')}));
+T('Frische Installation: keine „Neu in…“-Karte, Merker = aktuelle Version',await pg.evaluate(()=>{Home.open();return News._state().seen==='1.77'&&!document.querySelector('#hm-update [data-nw-card]')}));
 await pg.context().close();
 
 // ================= WÖCHENTLICHE SICHERUNG (Browser: Erinnerung)
@@ -66,13 +66,13 @@ await pg.evaluate(async()=>{for(const n of ['SunshineRStemStudioProjects','Sunsh
 wr=await pg.evaluate(()=>Update.weeklyTick());
 T('Ohne Projekte/Daten: keine Sicherung, kein Alarm',wr.ran===false&&await pg.evaluate(()=>!Update._state().weekly.pending),wr);
 await pg.context().close();
-// stille Sicherung mit (nachgebautem) Dateizugriff der Android-App
-pg=await mk(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.16"}');window.__fs={w:[],d:[]};window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async o=>{window.__fs.w.push({p:o.path,dir:o.directory,rec:o.recursive,len:o.data.length});return {uri:'file://x'}},readdir:async()=>({files:['Sunshine-Sicherung-20260101-0000.zip','Sunshine-Sicherung-20260102-0000.zip','Sunshine-Sicherung-20260103-0000.zip','Sunshine-Sicherung-20260104-0000.zip','Sunshine-Sicherung-20260105-0000.zip','fremd.txt'].map(name=>({name}))}),deleteFile:async o=>{window.__fs.d.push(o.path)}}}}}catch(e){}});
+// stille Sicherung mit (nachgebauter) App-Hülle: ab 1.77 schreibt SunshineMedia.saveOpen/saveWrite/saveClose nach Download/SunshineDAW (Einzelheiten: speichern_test)
+pg=await mk(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.16"}');const W=window.__fs={w:[],d:[]};let cur=null;window.Capacitor={isNativePlatform:()=>true,Plugins:{SunshineMedia:{update:async()=>{},stop:async()=>{},saveOpen:async o=>{cur={p:'Download/SunshineDAW/'+o.sub+'/'+o.name,name:o.name,len:0};return{id:'1',path:cur.p}},saveWrite:async o=>{cur.len+=atob(o.b64).length},saveClose:async o=>{if(o.keep)W.w.push(cur);return{name:cur.name,path:cur.p,bytes:cur.len}},savePrune:async o=>{W.d.push(o);return{deleted:1}}}}}}catch(e){}});
 await seed(pg);await pg.evaluate(()=>Update._setWeekly({last:Date.now()-9*864e5,on:true}));
 wr=await pg.evaluate(()=>Update.weeklyTick());
 const fs1=await pg.evaluate(()=>window.__fs);
-T('Android: still nach Documents/SunshineDAW/Sicherung geschrieben (rekursiv, Base64)',wr.ran&&wr.result.ok&&fs1.w.length===1&&/^SunshineDAW\/Sicherung\/Sunshine-Sicherung-.*\.zip$/.test(fs1.w[0].p)&&fs1.w[0].dir==='DOCUMENTS'&&fs1.w[0].rec===true&&fs1.w[0].len>100,[wr,fs1]);
-T('Rotation: nur die letzten 4 bleiben (älteste gelöscht, Fremdes unberührt)',fs1.d.length===1&&/20260101/.test(fs1.d[0]),fs1.d);
+T('Android: still nach Download/SunshineDAW/Sicherung geschrieben',wr.ran&&wr.result.ok&&fs1.w.length===1&&/^Download\/SunshineDAW\/Sicherung\/Sunshine-Sicherung-.*\.zip$/.test(fs1.w[0].p)&&fs1.w[0].len>100,[wr,fs1]);
+T('Rotation: nur die letzten 4 Sicherungen bleiben (nur Dateien mit eigenem Namen)',fs1.d.length===1&&fs1.d[0].keep===4&&fs1.d[0].sub==='Sicherung'&&fs1.d[0].prefix==='Sunshine-Sicherung-',fs1.d);
 T('Danach nicht mehr fällig, keine Karte',await pg.evaluate(()=>!Update.weeklyDue()&&!Update._state().weekly.pending));
 T('Keine JS-Fehler (stille Sicherung)',pg.errs.length===0,pg.errs);await pg.context().close();
 
@@ -84,7 +84,7 @@ await pg.evaluate(()=>{window.dispatchEvent(new ErrorEvent('error',{message:'Boo
 Promise.resolve();await pg.evaluate(()=>{Promise.reject(new Error('Nope Test'))});await pg.waitForTimeout(200);
 r=await pg.evaluate(()=>Health.errors());
 T('Fehlerprotokoll: Fehler gesammelt, Wiederholung gezählt, ResizeObserver ignoriert, Promise-Fehler erfasst',r.some(e=>e.m==='Boom Test'&&e.c===2&&e.s==='app.js:7')&&!r.some(e=>/ResizeObserver/.test(e.m))&&r.some(e=>/Promise: Nope Test/.test(e.m)),r);
-T('Bericht enthält Version, Gerät, Speicher und Fehler',await pg.evaluate(()=>{const t=Health.report();return /Version 1\.76/.test(t)&&/Gerät:/.test(t)&&/Audio im Speicher/.test(t)&&/Boom Test/.test(t)}));
+T('Bericht enthält Version, Gerät, Speicher und Fehler',await pg.evaluate(()=>{const t=Health.report();return /Version 1\.77/.test(t)&&/Gerät:/.test(t)&&/Audio im Speicher/.test(t)&&/Boom Test/.test(t)}));
 r=await pg.evaluate(()=>{dawState.buffers.__t1={length:44100*300,numberOfChannels:2,duration:300};dawState.buffers.__t2={length:44100*300,numberOfChannels:2,duration:300};return Health.memory()});
 T('Speicherschätzung: 2 × 300 s Stereo = 202 MB (Float32)',r.mb===202&&r.tracks>=2&&r.level==='ok',r);
 r=await pg.evaluate(()=>{Object.defineProperty(navigator,'deviceMemory',{get:()=>2,configurable:true});return Health.memory().level});

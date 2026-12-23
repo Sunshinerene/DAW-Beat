@@ -1,0 +1,52 @@
+/* 1.77: Dateien speichern (SunSave, nachgebaute App-Hülle), ZIP in Stücken (SunZip), Sicherung → Wiederherstellung, Kanal „nur Beta“ */
+const {chromium}=require('playwright');const path=require('path'),fs=require('fs'),cp=require('child_process'),os=require('os');
+const D=path.resolve(process.argv[2]||'dist'),U='file://'+D+'/index_ueberarbeitet.html';let ok=0,bad=0;
+const T=(n,c,x)=>{c?ok++:bad++;console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(x)))};
+const base=()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"9.99"}');localStorage.setItem('sunshine.intro','off')}catch(e){}};
+/* App-Hülle: hält geschriebene Dateien fest, damit der Test sie lesen kann */
+const shell=()=>{const W=window.__sv={files:{},open:{},prune:[],n:0,max:0,failAt:0};const P={SunshineMedia:{update:async()=>{},stop:async()=>{},
+  saveOpen:async o=>{const id='s'+(++W.n);W.open[id]={name:o.name,dir:'Download/SunshineDAW'+(o.sub?'/'+o.sub:''),p:[],b:0};return{id,path:W.open[id].dir+'/'+o.name}},
+  saveWrite:async o=>{const j=W.open[o.id];if(!j)throw new Error('Datei ist nicht mehr offen');const s=atob(o.b64);W.max=Math.max(W.max,s.length);if(W.failAt&&j.b+s.length>W.failAt){delete W.open[o.id];throw new Error('Der Speicher des Geraets ist voll')}const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);j.p.push(u);j.b+=u.length},
+  saveClose:async o=>{const j=W.open[o.id];if(!j)throw new Error('Datei ist nicht mehr offen');delete W.open[o.id];if(!o.keep)return{};W.files[j.dir+'/'+j.name]=new Blob(j.p);return{name:j.name,path:j.dir+'/'+j.name,bytes:j.b}},
+  savePrune:async o=>{W.prune.push(o);return{deleted:0}}}};
+  window.Capacitor={isNativePlatform:()=>true,Plugins:P,PluginHeaders:[{name:'SunshineMedia',methods:Object.keys(P.SunshineMedia).map(name=>({name}))}]}};
+(async()=>{const b=await chromium.launch();
+const mk=async(...inits)=>{const cx=await b.newContext({viewport:{width:412,height:915},acceptDownloads:true});await cx.addInitScript(base);for(const f of inits)typeof f==='string'?await cx.addInitScript(f):await cx.addInitScript(f);const p=await cx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto(U);await p.waitForFunction(()=>window.Update&&window.SunSave&&window.Labor);await p.waitForTimeout(500);return p};
+const seed=p=>p.evaluate(()=>new Promise((res,rej)=>{const q=indexedDB.open('SunshineRStemStudioProjects');q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('projects'))q.result.createObjectStore('projects')};q.onsuccess=()=>{const d=q.result,sn=d.objectStoreNames[0],t=d.transaction(sn,'readwrite'),s=t.objectStore(sn);const a=new Float32Array(1200000);for(let i=0;i<a.length;i++)a[i]=Math.sin(i/9);const v={id:'tst1',name:'Prüf ü€',audio:a,blob:new Blob(['hallo'],{type:'text/plain'}),when:new Date(5)};if(s.keyPath==null)s.put(v,'tst1');else{v[s.keyPath]='tst1';s.put(v)}t.oncomplete=()=>{d.close();res(sn)};t.onerror=()=>rej(t.error)};q.onerror=()=>rej(q.error)}));
+/* ---------- ZIP */
+let p=await mk();
+const z=await p.evaluate(async()=>{const s=SunZip.blobSink(),w=SunZip.writer(s),big=new Uint8Array(5e6);for(let i=0;i<big.length;i++)big[i]=(i*7919)>>3;await w.file('a/ä.txt','Grüße');await w.file('leer',new Uint8Array(0));await w.file('big.bin',big);const n=await w.end(),bl=await s.close();const r=await SunZip.reader(bl);const bb=await r.file('big.bin').async('uint8array');const u=new Uint8Array(await bl.arrayBuffer());let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+ const k=u.slice();k[k.length>>1]^=1;let cor='';try{await (await SunZip.reader(new Blob([k]))).file('big.bin').async('uint8array')}catch(e){cor=e.message}
+ await SunLazy.zip();const J=await JSZip.loadAsync(bl);const jt=await J.file('a/ä.txt').async('string');const z2=new JSZip();z2.file('x.json','{"a":'+'1'.repeat(500)+'}',{compression:'DEFLATE'});const old=await SunZip.reader(await z2.generateAsync({type:'blob',streamFiles:true,compression:'DEFLATE'}));
+ return{n,size:bl.size,txt:await r.file('a/ä.txt').async('string'),leer:(await r.file('leer').async('arraybuffer')).byteLength,same:bb.length===big.length&&bb.every((x,i)=>x===big[i]),none:r.file('nix'),cor,jt,old:(await old.file('x.json').async('string')).length,b64:btoa(t)}});
+T('ZIP: schreiben und lesen (Umlaute, leer, 5 MB)',z.n===z.size&&z.txt==='Grüße'&&z.leer===0&&z.same&&z.none===null,{...z,b64:0});
+T('ZIP: beschädigte Datei wird erkannt (Prüfsumme)',/beschädigt/.test(z.cor),z.cor);
+T('ZIP: JSZip liest neue Dateien, SunZip liest alte (Deflate)',z.jt==='Grüße'&&z.old===506,[z.jt,z.old]);
+const tf=path.join(os.tmpdir(),'sz_'+process.pid+'.zip');fs.writeFileSync(tf,Buffer.from(z.b64,'base64'));const py=cp.spawnSync('python3',['-I','-c','import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip(),len(z.namelist()))',tf]).stdout.toString().trim();fs.unlinkSync(tf);T('ZIP: unabhängig geprüft (Python zipfile)',py==='None 3',py);
+T('Browser: SunSave meldet „kann nicht“, Download bleibt wie gehabt',await p.evaluate(()=>!SunSave.can()&&!SunSave.native()));
+{const w=p.waitForEvent('download');const st=await p.evaluate(()=>saveOrShareBlob(new Blob(['x']),'t.txt'));await w;T('Browser: saveOrShareBlob lädt herunter',st==='downloaded',st)}
+await p.context().close();
+/* ---------- alte App-Hülle ohne Speichern */
+p=await mk(()=>{window.Capacitor={isNativePlatform:()=>true,Plugins:{SunshineMedia:{update:async()=>{},stop:async()=>{}}},PluginHeaders:[{name:'SunshineMedia',methods:[{name:'update'},{name:'stop'}]}]}});
+const o=await p.evaluate(async()=>{const r={};try{r.a=await saveOrShareBlob(new Blob(['x']),'t.wav')}catch(e){r.a='!'+e.message}const l=Update._state().weekly.last;try{r.b=(await Backup.export({})).how}catch(e){r.b='!'+e.message}r.same=Update._state().weekly.last===l;return r});
+T('Alte App-Hülle: klare Fehlermeldung statt falschem „gespeichert“',/^!.*neue App-Version/.test(o.a)&&/^!.*neue App-Version/.test(o.b)&&o.same,o);
+await p.context().close();
+/* ---------- App-Hülle mit Speichern */
+p=await mk(shell);await seed(p);
+const e1=await p.evaluate(async()=>{const b=new Blob([new Uint8Array(4000000).fill(7)]);const st=await saveOrShareBlob(b,'Mix.wav');const f=__sv.files['Download/SunshineDAW/Mix.wav'];return{st,size:f&&f.size,max:__sv.max,txt:SunSave.where(st,'Mix.wav')}});
+T('App: Export landet stückweise in Download/SunshineDAW',e1.st==='saved-downloads'&&e1.size===4000000&&e1.max<=1572864&&e1.txt==='Gespeichert: Download/SunshineDAW/Mix.wav',e1);
+const m=await p.evaluate(()=>{const w=Update._state().weekly;return{real:w.real,none:w.none,due:Update.weeklyDue()}});T('Erster Start mit Speicher-Hülle: Sicherung ist sofort fällig (frühere gab es nur scheinbar)',m.real&&m.none&&m.due,m);
+const wr=await p.evaluate(async()=>{const r=await Update.weeklyTick();const w=Update._state().weekly;return{r,none:w.none,pend:w.pending,due:Update.weeklyDue(),files:Object.keys(__sv.files),prune:__sv.prune,open:Object.keys(__sv.open).length}});
+T('Stille Sicherung: Datei in Download/SunshineDAW/Sicherung, danach nicht mehr fällig, 4 bleiben',wr.r.ran&&wr.r.result.ok&&!wr.due&&!wr.none&&!wr.pend&&wr.files.some(f=>/^Download\/SunshineDAW\/Sicherung\/Sunshine-Sicherung-\d{8}-\d{4}\.zip$/.test(f))&&wr.prune.length===1&&wr.prune[0].keep===4&&wr.open===0,wr);
+const rs=await p.evaluate(async()=>{const k=Object.keys(__sv.files).find(f=>/Sicherung-/.test(f)),f=__sv.files[k];const q=await new Promise(r=>{const x=indexedDB.open('SunshineRStemStudioProjects');x.onsuccess=()=>r(x.result)}),sn=q.objectStoreNames[0];await new Promise(r=>{const t=q.transaction(sn,'readwrite');t.objectStore(sn).clear();t.oncomplete=r});q.close();const r=await Backup.restore(new File([f],'s.zip'));const d=await new Promise(r=>{const x=indexedDB.open('SunshineRStemStudioProjects');x.onsuccess=()=>r(x.result)});const v=await new Promise(r=>{const g=d.transaction(sn).objectStore(sn).getAll();g.onsuccess=()=>r(g.result.find(x=>x.name==='Prüf ü€'))});d.close();return{rec:r.records,name:v&&v.name,len:v&&v.audio.length,s:v&&v.audio[100],soll:Math.fround(Math.sin(100/9)),blob:v&&await v.blob.text(),when:v&&v.when.getTime()}});
+T('Geschriebene Sicherung lässt sich wiederherstellen (Audio, Blob, Datum gleich)',rs.name==='Prüf ü€'&&rs.len===1200000&&rs.s===rs.soll&&rs.blob==='hallo'&&rs.when===5,rs);
+const fl=await p.evaluate(async()=>{__sv.failAt=2000000;const l=Update._state().weekly.last,n=Object.keys(__sv.files).length;let e='';try{await Backup.export({})}catch(x){e=x.message}__sv.failAt=0;return{e,same:Update._state().weekly.last===l,n:Object.keys(__sv.files).length===n,open:Object.keys(__sv.open).length}});
+T('Speicher voll: Fehlermeldung, keine halbe Datei, „letzte Sicherung“ bleibt',/voll/.test(fl.e)&&fl.same&&fl.n&&fl.open===0,fl);
+const tb=await p.evaluate(async()=>{let e='';const s=await SunSave.sink('g.zip','Sicherung',1000);try{await s.write(new Uint8Array(2000))}catch(x){e=x}return{big:!!e.tooBig,open:Object.keys(__sv.open).length}});T('Zu groß für die stille Sicherung: Abbruch, angefangene Datei verworfen',tb.big&&tb.open===0,tb);
+T('Keine JS-Fehler (App)',p.errs.length===0,p.errs);await p.context().close();
+/* ---------- Kanal */
+const page=fs.readFileSync(D+'/index_ueberarbeitet.html','utf8');
+for(const [repo,soll] of [['Sunshinerene/DAW-Studio-by-Sunshine-R',false],['Sunshinerene/DAW-Beat',true]]){const f=D+'/_kanal_test.html';fs.writeFileSync(f,page.replace("repo:'__BUILD_REPO__'","repo:'"+repo+"'"));const cx=await b.newContext({viewport:{width:412,height:915}});await cx.addInitScript(base);await cx.addInitScript(()=>{try{localStorage.setItem('sunshine.labor','{"on":{"jam":true}}')}catch(e){}});const q=await cx.newPage(),er=[];q.on('pageerror',e=>er.push(e.message));await q.goto('file://'+f);await q.waitForFunction(()=>window.Labor&&window.Help);await q.waitForTimeout(700);
+ const r=await q.evaluate(()=>{Help.openManual&&Help.openManual();const h=document.body.innerHTML;return{jam:Labor.list().some(x=>x.id==='jam'),btn:!!document.getElementById('btn-jam'),help:/🎹 Jam/.test((document.querySelector('.hp-list')||{}).innerHTML||''),dj:Labor.list().some(x=>x.id==='dj-light')}});
+ T((soll?'Beta':'Haupt-App')+': Jam '+(soll?'sichtbar':'ausgeblendet')+' (Labor, Menü, Handbuch), DJ-light da',r.jam===soll&&r.btn===soll&&r.help===soll&&r.dj&&er.length===0,[r,er]);await cx.close();fs.unlinkSync(f)}
+await b.close();console.log(`\n${ok} ok / ${bad} fail`);process.exit(bad?1:0)})();

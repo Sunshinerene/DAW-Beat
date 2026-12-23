@@ -2,6 +2,12 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.77 · 2026-12-23 · Dateien werden in der Android-App wirklich gespeichert
+- Fix: **Exporte und Sicherungen landen jetzt als Datei auf dem Handy.** In der Android-App fehlte bisher der Teil, der Dateien schreibt: „Alles sichern“ und der Export (WAV, MP3, Opus, MIDI, Stems) konnten „gespeichert“ melden, obwohl keine Datei entstand. Ab jetzt liegt alles unter **Download/SunshineDAW**, und die Meldung nennt den Ort. Klappt das Speichern nicht (z. B. Speicher voll), sagt die App das. **Dafür ist einmal die neue APK nötig.**
+- Fix: **Wöchentliche Sicherung** – sie konnte in der Android-App nie laufen. Jetzt schreibt sie still nach **Download/SunshineDAW/Sicherung** (die letzten 4 bleiben). Weil frühere Sicherungen nur scheinbar existieren, wird nach dem Update beim ersten Start gleich eine angelegt, sofern gerade keine Musik läuft.
+- Besser: **Große Sicherungen** werden Stück für Stück geschrieben und gelesen, statt komplett in den Arbeitsspeicher zu passen. Ist die Datenmenge für die stille Sicherung zu groß (über 250 MB), erinnert dich die App stattdessen. Alte Sicherungen lassen sich weiter einlesen; beschädigte werden erkannt.
+- Neu in der Haupt-App: **Alles aus der Beta seit 1.50** – DJ-light mit Pult-Optik, DJ Sunny, Titel überblenden, Wellenform & Marker, freier Equalizer, Playlists und Klangprofile. Du findest es unter **Optionen → Labor (Beta)**, einzeln einschaltbar. **Jam** bleibt vorerst in der Test-App „DAW Beta“, weil Funktionen und Bedienung noch überarbeitet werden.
+
 ## 1.76 · 2026-12-11 · Jam: Dauer – Schleifen laufen weiter, bis du sie abstellst (Live-Session)
 - Neu: Die Betriebsart-Taste hat jetzt drei Stufen: **Einzelschuss → Halten → Dauer**. Bei **„Dauer“** startet ein Tipp auf einen Pad den Slice als **Schleife, die ohne Festhalten weiterläuft**, bis du denselben Pad wieder antippst. Pro Spur läuft ein Slice: Tippst du einen anderen Pad derselben Spur, löst er den ersten ab; verschiedene Spuren laufen parallel.
 - Neu: Laufende Pads leuchten und pulsieren. Die Schleifen **laufen über Seitenwechsel und Ansichtswechsel weiter**; die rote Taste **„■ Stopp“** beendet alle auf einmal. Mit „Quant.“ starten und stoppen sie auf dem Raster.

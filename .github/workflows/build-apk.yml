@@ -106,12 +106,14 @@ jobs:
           KS2_ALIAS: ${{ secrets.ANDROID_KEY2_ALIAS }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # Fingerabdruck des neuen Zertifikats (öffentlich, nicht geheim): weicht er ab, bricht der Build ab
+          KS2_FP: "77:20:90:59:93:BD:46:BB:42:E8:26:ED:BE:52:77:9E:AB:E0:83:F3:BF:BA:51:26:B7:3F:07:EA:54:16:B4:1F"
         run: bash scripts/rotate-signing.sh real android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Signatur anzeigen (muss bei jedem Build gleich sein)
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
-          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | head -4 || true; else echo "apksigner nicht gefunden – übersprungen."; fi
+          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | head -6 || true; else echo "apksigner nicht gefunden – übersprungen."; fi
 
       - name: APK benennen
         run: |

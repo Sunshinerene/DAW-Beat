@@ -163,7 +163,7 @@
   function setBusy(b) { S.busy = b; root.querySelectorAll('[data-ex="go"]').forEach(x => x.disabled = b); const c = root.querySelector('[data-ex="cancel"]'); if (c) c.hidden = !b; }
   async function save(blob, name) {
     const r = await saveOrShareBlob(blob, name);
-    if (r === 'saved-documents') say(`Gespeichert unter Dokumente/SunshineDAW/${name}`, 'success'); else if (r !== 'cancelled') say(`${name} exportiert.`, 'success');
+    if (SunSave.where(r, name)) say(SunSave.where(r, name), 'success'); else if (r !== 'cancelled') say(`${name} exportiert.`, 'success');
     return r;
   }
   async function run() {

@@ -52,7 +52,7 @@
   function weeklyCard() {
     const w = U.weekly; if (!w.on || !w.pending || Date.now() < (w.snooze || 0)) return '';
     const d = w.last ? Math.floor((Date.now() - w.last) / 864e5) : null;
-    return '<div class="hp-new" data-card="wk"><span class="tx"><b>Wöchentliche Sicherung fällig</b><span class="s">' + (d == null ? 'Noch keine Sicherung.' : 'Die letzte ist ' + d + ' Tage alt.') + ' Alle Projekte in eine ZIP-Datei.</span></span><button type="button" data-wk="now">Sichern</button><button type="button" class="no" data-wk="later">Morgen</button></div>';
+    return '<div class="hp-new" data-card="wk"><span class="tx"><b>Wöchentliche Sicherung fällig</b><span class="s">' + (w.none || d == null ? 'Noch keine Sicherungsdatei vorhanden.' : 'Die letzte ist ' + d + ' Tage alt.') + ' Alle Projekte in eine ZIP-Datei.</span></span><button type="button" data-wk="now">Sichern</button><button type="button" class="no" data-wk="later">Morgen</button></div>';
   }
   function onHome(el) {
     if (!el) return; const l = U.latest, lo = liveOffer(); let h = '';
@@ -72,7 +72,7 @@
       else if (d.lv === 'go') Live.restart();
       else if (d.lv === 'later') { U.dismissedLive = lo.v; saveU(); onHome(el); }
       else if (d.nw) { try { News.handle(d.nw); } catch (_) {} onHome(el); }
-      else if (d.wk === 'now') { b.disabled = true; try { const r = await exportBackup({}); say(r.how === 'cancelled' ? 'Sicherung abgebrochen.' : 'Sicherung gespeichert (' + r.records + ' Datensätze).', r.how === 'cancelled' ? 'info' : 'success'); } catch (err) { say('Sicherung fehlgeschlagen: ' + (err && err.message || err), 'warn'); } onHome(el); }
+      else if (d.wk === 'now') { b.disabled = true; try { const r = await exportBackup({}); say(r.how === 'cancelled' ? 'Sicherung abgebrochen.' : 'Sicherung gespeichert (' + r.records + ' Datensätze)' + (r.path ? ': ' + r.path : '.'), r.how === 'cancelled' ? 'info' : 'success'); } catch (err) { say('Sicherung fehlgeschlagen: ' + (err && err.message || err), 'warn'); } onHome(el); }
       else if (d.wk === 'later') { U.weekly.snooze = Date.now() + 864e5; saveU(); onHome(el); }
     };
   }
@@ -92,9 +92,9 @@
     if (typeof v === 'number') return Number.isFinite(v) ? v : { $t: 'n', v: String(v) };
     if (typeof v === 'bigint') return { $t: 'bi', v: v.toString() };
     if (v instanceof Date) return { $t: 'd', v: v.getTime() };
-    if (v instanceof ArrayBuffer) { const f = 'bin/' + (ctx.n++); zip.file(f, v, { binary: true, compression: 'STORE' }); ctx.bytes += v.byteLength; return { $t: 'ab', f }; }
-    if (ArrayBuffer.isView(v)) { const f = 'bin/' + (ctx.n++); zip.file(f, new Uint8Array(v.buffer, v.byteOffset, v.byteLength), { binary: true, compression: 'STORE' }); ctx.bytes += v.byteLength; return { $t: 'ta', k: v.constructor.name, f }; }
-    if (typeof Blob !== 'undefined' && v instanceof Blob) { const f = 'bin/' + (ctx.n++); const ab = await v.arrayBuffer(); zip.file(f, ab, { binary: true, compression: 'STORE' }); ctx.bytes += ab.byteLength; return { $t: 'bl', t: v.type || '', f, name: v.name, lm: v.lastModified }; }
+    if (v instanceof ArrayBuffer) { const f = 'bin/' + (ctx.n++); await zip.file(f, v); ctx.bytes += v.byteLength; return { $t: 'ab', f }; }
+    if (ArrayBuffer.isView(v)) { const f = 'bin/' + (ctx.n++); await zip.file(f, new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); ctx.bytes += v.byteLength; return { $t: 'ta', k: v.constructor.name, f }; }
+    if (typeof Blob !== 'undefined' && v instanceof Blob) { const f = 'bin/' + (ctx.n++); const ab = await v.arrayBuffer(); await zip.file(f, ab); ctx.bytes += ab.byteLength; return { $t: 'bl', t: v.type || '', f, name: v.name, lm: v.lastModified }; }
     if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await enc(x, zip, ctx, depth + 1)); return o; }
     if (v instanceof Map) { const o = []; for (const [k, x] of v) o.push([await enc(k, zip, ctx, depth + 1), await enc(x, zip, ctx, depth + 1)]); return { $t: 'm', v: o }; }
     if (v instanceof Set) { const o = []; for (const x of v) o.push(await enc(x, zip, ctx, depth + 1)); return { $t: 's', v: o }; }
@@ -123,9 +123,10 @@
 
   async function make(opts) {
     opts = opts || {}; const prog = opts.onProgress || (() => {});
-    const JSZip = await SunLazy.zip().catch(() => { throw new Error('Das ZIP-Modul (JSZip) ist nicht geladen.'); });
     if (typeof indexedDB === 'undefined') throw new Error('IndexedDB ist nicht verfügbar.');
-    const zip = new JSZip(), ctx = { n: 0, bytes: 0 };
+    const fname = opts.name || 'Sunshine-Sicherung-' + stamp() + '.zip', out = opts.open ? await opts.open(fname) : SunZip.blobSink();   // opts.open: Ziel, das Stück für Stück schreibt (Android-App) – sonst entsteht ein Blob
+    const zip = SunZip.writer(out), ctx = { n: 0, bytes: 0 };
+    try {
     const names = (await listDbs()).filter(n => opts.all ? true : BASE.test(n));
     const man = { format: 1, app: 'Sunshine@R DAW Studio', build: BUILD, created: new Date().toISOString(), dbs: [], ls: {} };
     let records = 0;
@@ -141,7 +142,7 @@
           for (let n = 0; n < keys.length; n++) {
             const val = await idbp(db.transaction(sn, 'readonly').objectStore(sn).get(keys[n]));
             const ek = await enc(keys[n], zip, ctx), ev = await enc(val, zip, ctx);
-            zip.file('d' + i + '/s' + j + '/' + n + '.json', JSON.stringify({ k: ek, v: ev }), { compression: 'DEFLATE' }); sch.count++; records++;
+            await zip.file('d' + i + '/s' + j + '/' + n + '.json', JSON.stringify({ k: ek, v: ev })); sch.count++; records++;
             if (n % 5 === 0) prog(name + ' · ' + sn + ' ' + (n + 1) + '/' + keys.length);
           }
           d.stores.push(sch);
@@ -151,15 +152,19 @@
     }
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sunshine/i.test(k) && k !== LS) man.ls[k] = localStorage.getItem(k); } } catch (_) {}
     man.records = records; man.binBytes = ctx.bytes;
-    zip.file('manifest.json', JSON.stringify(man, null, 1));
-    prog('ZIP wird gepackt …');
-    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE', streamFiles: true }, m => prog('Packen ' + Math.round(m.percent) + ' %'));
-    return { blob, name: 'Sunshine-Sicherung-' + stamp() + '.zip', records, dbs: man.dbs.length, bytes: blob.size, manifest: man };
+    await zip.file('manifest.json', JSON.stringify(man, null, 1));
+    prog('Datei wird abgeschlossen …');
+    const size = await zip.end(), done = await out.close(), res = { name: fname, records, dbs: man.dbs.length, bytes: size, manifest: man };
+    if (opts.open) { res.path = done.path; res.name = done.name || fname; } else res.blob = done;
+    return res;
+    } catch (e) { try { await out.abort(); } catch (_) {} throw e; }
   }
   async function exportBackup(opts) {
-    const r = await make(opts);
-    let how = 'downloaded'; try { if (typeof saveOrShareBlob === 'function') how = await saveOrShareBlob(r.blob, r.name); else { const u = URL.createObjectURL(r.blob), a = document.createElement('a'); a.href = u; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } catch (e) { throw new Error('Speichern fehlgeschlagen: ' + (e && e.message || e)); }
-    if (how !== 'cancelled') { U.weekly.last = Date.now(); U.weekly.pending = false; saveU(); }
+    const app = window.SunSave && SunSave.can();   // Android-App: direkt in die Datei schreiben (auch mehrere GB, ohne den Arbeitsspeicher zu füllen)
+    if (!app && window.SunSave && SunSave.native()) throw new Error('Diese App-Version kann noch keine Dateien speichern. Bitte zuerst die neue App-Version (APK) installieren – nicht deinstallieren.');
+    const r = await make(app ? Object.assign({}, opts, { open: n => SunSave.sink(n) }) : opts);
+    let how = 'downloaded'; if (app) how = 'saved-downloads'; else try { if (typeof saveOrShareBlob === 'function') how = await saveOrShareBlob(r.blob, r.name); else { const u = URL.createObjectURL(r.blob), a = document.createElement('a'); a.href = u; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } catch (e) { throw new Error('Speichern fehlgeschlagen: ' + (e && e.message || e)); }
+    if (how !== 'cancelled') { U.weekly.last = Date.now(); U.weekly.pending = false; U.weekly.none = false; saveU(); }
     return Object.assign({ how }, r);
   }
   async function ensureStore(name, d) {
@@ -170,8 +175,9 @@
   }
   function mkStores(db, d) { d.stores.forEach(s => { if (db.objectStoreNames.contains(s.name)) return; const os = db.createObjectStore(s.name, s.keyPath == null ? { autoIncrement: !!s.autoIncrement } : { keyPath: s.keyPath, autoIncrement: !!s.autoIncrement }); (s.indexes || []).forEach(ix => { try { os.createIndex(ix.name, ix.keyPath, { unique: !!ix.unique, multiEntry: !!ix.multiEntry }); } catch (_) {} }); }); }
   async function inspect(file) {
-    const JSZip = await SunLazy.zip().catch(() => { throw new Error('Das ZIP-Modul (JSZip) ist nicht geladen.'); });
-    let zip; try { zip = await JSZip.loadAsync(file); } catch (_) { throw new Error('Das ist keine gültige ZIP-Datei.'); } const mf = zip.file('manifest.json'); if (!mf) throw new Error('Das ist keine Sunshine-Sicherung (manifest.json fehlt).');
+    let zip = null; try { zip = await SunZip.reader(file); const m = zip.methods(); m.delete(0); if (typeof DecompressionStream !== 'undefined') m.delete(8); if (m.size) zip = null; } catch (_) { zip = null; }   // liest nur die gerade benötigten Stücke
+    if (!zip) { const JSZip = await SunLazy.zip().catch(() => { throw new Error('Das ZIP-Modul (JSZip) ist nicht geladen.'); }); try { zip = await JSZip.loadAsync(file); } catch (_) { throw new Error('Das ist keine gültige ZIP-Datei.'); } }
+    const mf = zip.file('manifest.json'); if (!mf) throw new Error('Das ist keine Sunshine-Sicherung (manifest.json fehlt).');
     const man = JSON.parse(await mf.async('string')); if (man.format !== 1 || !Array.isArray(man.dbs)) throw new Error('Unbekanntes Sicherungsformat.');
     return { zip, man };
   }
@@ -206,8 +212,7 @@
   const mb = b => b == null ? '–' : (b / 1048576 >= 1024 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB');
 
   /* ================================================================ Wöchentliche Sicherung */
-  const WEEK = 7 * 864e5, SILENT_MAX = 100 * 1048576, DIR = 'SunshineDAW/Sicherung';
-  const toB64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1] || ''); f.onerror = () => rej(f.error || new Error('Lesefehler')); f.readAsDataURL(blob); });
+  const WEEK = 7 * 864e5, SILENT_MAX = 250 * 1048576, SUB = 'Sicherung', DIR = 'Download/SunshineDAW/' + SUB;
   async function hasData() {
     try {
       if (!indexedDB.databases) return true;
@@ -216,26 +221,24 @@
     return false;
   }
   const weeklyDue = () => U.weekly.on && Date.now() - (U.weekly.last || 0) > WEEK;
-  async function silentSave() {   // still in „Dokumente/SunshineDAW/Sicherung“ ablegen (nur Android-App mit Dateizugriff)
-    const cap = window.Capacitor, FS = cap && cap.Plugins && cap.Plugins.Filesystem;
-    if (!FS) return { ok: false, why: 'kein Dateizugriff' };
-    try { if (typeof dawState !== 'undefined' && dawState.isPlaying) return { ok: false, why: 'busy', quiet: true }; } catch (_) {}
-    const st = await storageInfo(); if (st.usage && st.usage > 1.5 * SILENT_MAX) return { ok: false, why: 'zu groß für die stille Sicherung' };
-    const r = await make({}); if (r.bytes > SILENT_MAX) return { ok: false, why: 'zu groß für die stille Sicherung' };
-    await FS.writeFile({ path: DIR + '/' + r.name, data: await toB64(r.blob), directory: 'DOCUMENTS', recursive: true });
-    try {   // nur die letzten 4 behalten
-      const d = await FS.readdir({ path: DIR, directory: 'DOCUMENTS' });
-      const names = (d.files || []).map(f => typeof f === 'string' ? f : f.name).filter(n => /^Sunshine-Sicherung-.*\.zip$/.test(n)).sort();
-      while (names.length > 4) await FS.deleteFile({ path: DIR + '/' + names.shift(), directory: 'DOCUMENTS' });
-    } catch (_) {}
-    return { ok: true, name: r.name, bytes: r.bytes, records: r.records };
+  const busy = () => { try { if (typeof dawState !== 'undefined' && dawState.isPlaying) return true; } catch (_) {} try { if (window.Player && Player.state().playing) return true; } catch (_) {} try { if (window.DjLight && DjLight.state().decks.some(d => d && d.playing)) return true; } catch (_) {} return false; };
+  async function silentSave() {   // still nach „Download/SunshineDAW/Sicherung“ schreiben (nur Android-App)
+    if (!(window.SunSave && SunSave.can())) return { ok: false, why: 'kein Dateizugriff' };
+    if (busy()) return { ok: false, why: 'busy', quiet: true };
+    const w = U.weekly; if (w.big && Date.now() - w.big < 4 * WEEK) return { ok: false, why: 'zu groß für die stille Sicherung' };   // nicht bei jedem Start erneut versuchen
+    try {
+      const r = await make({ open: n => SunSave.sink(n, SUB, SILENT_MAX) }); w.big = 0;
+      await SunSave.prune(SUB, 'Sunshine-Sicherung-', 4);   // nur die letzten 4 behalten
+      return { ok: true, name: r.name, path: r.path, bytes: r.bytes, records: r.records };
+    } catch (e) { if (e && e.tooBig) { w.big = Date.now(); saveU(); return { ok: false, why: e.message }; } throw e; }
   }
   async function weeklyTick() {
     const w = U.weekly; if (!w.on || !weeklyDue()) return { ran: false };
     if (!(await hasData())) { w.last = Date.now(); w.pending = false; saveU(); return { ran: false, why: 'keine Daten' }; }
     let r; try { r = await silentSave(); } catch (e) { r = { ok: false, why: String(e && e.message || e).slice(0, 80) }; }
-    if (r.ok) { w.last = Date.now(); w.pending = false; w.res = { ok: true, name: r.name, bytes: r.bytes, at: Date.now() }; saveU(); say('Wöchentliche Sicherung gespeichert: Dokumente/' + DIR + ' (' + mb(r.bytes) + ')', 'success'); }
-    else if (!r.quiet) { w.pending = true; w.res = { ok: false, why: r.why, at: Date.now() }; saveU(); say('Wöchentliche Sicherung ist fällig – siehe Startseite.', 'info'); }
+    if (r.ok) { w.last = Date.now(); w.pending = false; w.none = false; w.res = { ok: true, name: r.name, bytes: r.bytes, at: Date.now() }; saveU(); say('Wöchentliche Sicherung gespeichert: ' + DIR + ' (' + mb(r.bytes) + ')', 'success'); }
+    else if (r.quiet) setTimeout(weeklyTick, 10 * 60e3);   // gerade läuft Musik → später noch einmal
+    else { w.pending = true; w.res = { ok: false, why: r.why, at: Date.now() }; saveU(); say('Wöchentliche Sicherung ist fällig – siehe Startseite.', 'info'); }
     try { const h = $('hm-update'); if (h && window.Home && Home.isOpen()) onHome(h); } catch (_) {}
     return { ran: true, result: r };
   }
@@ -263,7 +266,7 @@
     const showRes = h => { res.innerHTML = h; res.classList.remove('hidden'); }, showOut = t => { out.textContent = t; out.classList.remove('hidden'); };
     const refreshSt = async () => { const s = await storageInfo(); info.textContent = (s.persisted === null ? '' : (s.persisted ? 'dauerhaft · ' : 'nicht geschützt · ')) + mb(s.usage) + ' von ' + mb(s.quota); };
     refreshSt();
-    const wkInfo = () => { const w = U.weekly, e = ph.querySelector('[data-wk-info]'); if (!e) return; const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem; e.textContent = 'Letzte Sicherung: ' + (w.last ? dateDe(w.last) : 'noch keine') + (w.pending ? ' · fällig (siehe Startseite)' : '') + '. ' + (cap ? 'Läuft still im Hintergrund nach Documents/' + DIR + ' (die letzten 4 bleiben). Bei sehr großen Projekten erinnert dich die App stattdessen.' : 'Hier (Browser) erinnert dich die App einmal pro Woche.'); };
+    const wkInfo = () => { const w = U.weekly, e = ph.querySelector('[data-wk-info]'); if (!e) return; const cap = SunSave.can(); e.textContent = 'Letzte Sicherung: ' + (w.last && !w.none ? dateDe(w.last) : 'noch keine') + (w.pending ? ' · fällig (siehe Startseite)' : '') + '. ' + (cap ? (w.big ? 'Deine Daten sind für die stille Sicherung zu groß – die App erinnert dich einmal pro Woche, tippe dann auf „Alles sichern“.' : 'Läuft still beim Start der App nach ' + DIR + ' (die letzten 4 bleiben). Bei sehr großen Projekten erinnert dich die App stattdessen.') : SunSave.native() ? 'Diese App-Version kann noch keine Dateien speichern – bitte die neue APK installieren.' : 'Im Browser erinnert dich die App einmal pro Woche.'); };
     wkInfo();
     try { const box = ph.querySelector('[data-lv-box]'); if (window.Live) Live.mount(box); else box.remove(); } catch (_) {}
     const paintUpdate = r => {
@@ -284,7 +287,7 @@
       else if (t.matches('[data-lv-dl]')) { t.disabled = true; showRes('Lade …'); try { const r = await Live.download(U.latest, { onProgress: m => showRes(esc(m)) }); showRes(`<b class="text-emerald-300">Oberfläche ${esc(r.v)} geladen (${mb(r.size)}).</b> Sie wird beim nächsten Start aktiv.<button type="button" data-lv-go class="mt-2 w-full py-2.5 text-sm font-bold rounded-xl bg-amber-400 text-slate-900">Jetzt neu starten</button>`); try { const h = $('hm-update'); if (h) onHome(h); } catch (_) {} } catch (err) { showRes('<span class="text-amber-300">' + esc(err && err.message || err) + '</span>'); t.disabled = false; } }
       else if (t.matches('[data-bk-make]')) {
         t.disabled = true; showOut('Sicherung wird erstellt …');
-        try { const r = await exportBackup({ all: ph.querySelector('[data-bk-all]').checked, onProgress: showOut }); showOut(r.how === 'cancelled' ? 'Abgebrochen.' : '✓ Gesichert: ' + r.records + ' Datensätze aus ' + r.dbs + ' Datenbanken (' + mb(r.bytes) + ')\n' + r.name + (r.how === 'downloaded' ? '\nDie Datei liegt im Download-Ordner.' : '')); }
+        try { const r = await exportBackup({ all: ph.querySelector('[data-bk-all]').checked, onProgress: showOut }); showOut(r.how === 'cancelled' ? 'Abgebrochen.' : '✓ Gesichert: ' + r.records + ' Datensätze aus ' + r.dbs + ' Datenbanken (' + mb(r.bytes) + ')\n' + r.name + (r.path ? '\nOrdner: ' + String(r.path).replace(/\/[^/]*$/, '') : r.how === 'downloaded' ? '\nDie Datei liegt im Download-Ordner.' : '')); }
         catch (err) { showOut('Fehler: ' + (err && err.message || err)); }
         t.disabled = false; refreshSt(); wkInfo();
       }
@@ -311,6 +314,7 @@
 
   function boot() {
     if (!U.weekly.last) { U.weekly.last = Date.now(); saveU(); }   // erste Sicherung frühestens in 7 Tagen
+    if (SunSave.can() && !U.weekly.real) { U.weekly.real = true; U.weekly.last = Math.min(U.weekly.last, Date.now() - WEEK - 1); U.weekly.none = true; U.weekly.snooze = 0; saveU(); }   // bis 1.76 meldete die App „gesichert“, ohne eine Datei zu schreiben → einmal gleich richtig sichern
     setTimeout(weeklyTick, 12000);
     persist();   // stilles Anfordern des dauerhaften Speichers (Android erteilt es oft erst später)
     if (REPO && U.auto && navigator.onLine !== false && Date.now() - (U.checked || 0) > 12 * 3600e3) setTimeout(async () => { const r = await check(); if (r.ok && r.available) { say('Update verfügbar: Build ' + r.latest.n + ' – Optionen → Updates & Datensicherung.', 'info'); try { const h = $('hm-update'); if (h && window.Home && Home.isOpen()) onHome(h); } catch (_) {} } }, 6000);

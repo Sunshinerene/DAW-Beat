@@ -222,14 +222,14 @@
         let filename = `Sunshine-R_Stem_DAW_Pro_${dawState.bpm}BPM.wav`;
         try { if (window.Cover && Cover.hasTags()) { const _m = await Cover.exportMeta(); if (_m) blob = Cover.tagWav(blob, _m); const _fb = Cover.fileBase(); if (_fb) filename = _fb + '.wav'; } } catch (_e) { console.warn('Tags:', _e); }
         const status = await saveOrShareBlob(blob, filename);
-        if (status === 'saved-documents') {
-          toast(`Master WAV gespeichert unter Dokumente/SunshineDAW/${filename}`, 'success');
+        if (SunSave.where(status, filename)) {
+          toast(SunSave.where(status, filename), 'success');
         } else if (status !== 'cancelled') {
           toast(`Master WAV (${totalBars} Takte @ ${dawState.bpm} BPM) exportiert!`, 'success');
         }
       } catch (err) {
         console.error(err);
-        toast('Fehler beim Master WAV Export.', 'error');
+        toast('Fehler beim Master WAV Export' + (err && err.message ? ': ' + err.message : '.'), 'error');
       } finally {
         btn.classList.remove('opacity-70', 'pointer-events-none');
         lbl.textContent = '📤 Export';

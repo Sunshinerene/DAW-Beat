@@ -568,6 +568,8 @@ public class SunshineMediaPlugin extends Plugin {
   @Override
   protected void handleOnDestroy() {
     if (inst == this) inst = null;
+    for (SaveJob j : saves.values()) dropSave(j);   // halb geschriebene Dateien nicht liegen lassen
+    saves.clear();
     try { PlaybackService.halt(getContext()); } catch (Throwable t) { }
   }
 
@@ -629,6 +631,178 @@ public class SunshineMediaPlugin extends Plugin {
   public void stop(PluginCall call) {
     try { PlaybackService.halt(getContext()); } catch (Throwable t) { }
     call.resolve();
+  }
+
+  // ---------------------------------------------------------------- Dateien speichern (Exporte, Sicherungen) nach Download/SunshineDAW
+  /** Eine offene Datei, in die die Web-Seite Stueck fuer Stueck schreibt. */
+  private static class SaveJob {
+    Uri uri;            // ab Android 10: Eintrag im Download-Verzeichnis (MediaStore)
+    File file;          // davor: eigener Ordner der App
+    OutputStream out;
+    long bytes = 0;
+    String name = "";
+    String dir = "";
+  }
+
+  private final java.util.concurrent.ConcurrentHashMap<String, SaveJob> saves = new java.util.concurrent.ConcurrentHashMap<String, SaveJob>();
+  private int saveSeq = 0;
+
+  private static String cleanName(String n) {
+    StringBuilder b = new StringBuilder();
+    for (char c : (n == null ? "" : n).toCharArray()) b.append(c < 32 || c == 92 || c == 34 || "/:*?<>|".indexOf(c) >= 0 ? '_' : c);   // 92 = Backslash, 34 = Anfuehrungszeichen
+    String s = b.toString().trim();
+    while (s.startsWith(".")) s = s.substring(1);
+    if (s.length() > 120) {
+      int dot = s.lastIndexOf('.');
+      String ext = dot > 0 && s.length() - dot <= 8 ? s.substring(dot) : "";
+      s = s.substring(0, 120 - ext.length()) + ext;
+    }
+    return s.length() == 0 ? "Datei" : s;
+  }
+
+  private static String saveDir(String sub) {
+    String s = sub == null ? "" : sub.replaceAll("[^A-Za-z0-9 _-]", "").trim();
+    return "Download/SunshineDAW" + (s.length() > 0 ? "/" + s : "");
+  }
+
+  /** Art der Datei aus der Endung ableiten, damit Android den Namen unveraendert laesst. */
+  private static String mimeOf(String name) {
+    int dot = name.lastIndexOf('.');
+    String m = dot < 0 ? null : android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+    return m == null ? "application/octet-stream" : m;
+  }
+
+  private void dropSave(SaveJob j) {
+    try { if (j.out != null) j.out.close(); } catch (Throwable t) { }
+    try { if (j.uri != null) getContext().getContentResolver().delete(j.uri, null, null); } catch (Throwable t) { }
+    try { if (j.file != null) j.file.delete(); } catch (Throwable t) { }
+  }
+
+  private static String saveError(Throwable t) {
+    String m = String.valueOf(t.getMessage());
+    return m.contains("ENOSPC") || m.toLowerCase(java.util.Locale.ROOT).contains("no space") ? "Der Speicher des Geraets ist voll" : "Datei konnte nicht geschrieben werden (" + m + ")";
+  }
+
+  @PluginMethod
+  public void saveOpen(PluginCall call) {
+    SaveJob j = new SaveJob();
+    try {
+      j.name = cleanName(call.getString("name", "Datei"));
+      j.dir = saveDir(call.getString("sub", ""));
+      if (Build.VERSION.SDK_INT >= 29) {
+        ContentResolver cr = getContext().getContentResolver();
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, j.name);
+        v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeOf(j.name));
+        v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, j.dir);
+        v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+        j.uri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        if (j.uri == null) throw new Exception("kein Eintrag im Download-Ordner");
+        j.out = cr.openOutputStream(j.uri, "w");
+      } else {
+        File base = getContext().getExternalFilesDir(null);
+        if (base == null) throw new Exception("kein Speicher");
+        File d = new File(base, j.dir);
+        if (!d.exists()) d.mkdirs();
+        j.file = new File(d, j.name);
+        j.out = new FileOutputStream(j.file);
+        j.dir = d.getAbsolutePath();
+      }
+      if (j.out == null) throw new Exception("kein Schreibzugriff");
+      String id;
+      synchronized (saves) { id = "s" + (++saveSeq); }
+      saves.put(id, j);
+      JSObject o = new JSObject();
+      o.put("id", id);
+      o.put("path", j.dir + "/" + j.name);
+      call.resolve(o);
+    } catch (Throwable t) {
+      dropSave(j);
+      call.reject(saveError(t));
+    }
+  }
+
+  @PluginMethod
+  public void saveWrite(PluginCall call) {
+    String id = call.getString("id", "");
+    SaveJob j = saves.get(id);
+    if (j == null) { call.reject("Datei ist nicht mehr offen"); return; }
+    try {
+      byte[] raw = Base64.decode(call.getString("b64", ""), Base64.DEFAULT);
+      j.out.write(raw);
+      j.bytes += raw.length;
+      call.resolve();
+    } catch (Throwable t) {
+      saves.remove(id);
+      dropSave(j);
+      call.reject(saveError(t));
+    }
+  }
+
+  /** keep = true: Datei fertigstellen und sichtbar machen; false: verwerfen. */
+  @PluginMethod
+  public void saveClose(PluginCall call) {
+    SaveJob j = saves.remove(call.getString("id", ""));
+    if (j == null) { call.reject("Datei ist nicht mehr offen"); return; }
+    if (!call.getBoolean("keep", true)) { dropSave(j); call.resolve(); return; }
+    try {
+      j.out.flush();
+      j.out.close();
+      j.out = null;
+      if (j.uri != null) {
+        ContentResolver cr = getContext().getContentResolver();
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+        cr.update(j.uri, v, null, null);
+        Cursor c = cr.query(j.uri, new String[] { android.provider.MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null);
+        if (c != null) { try { if (c.moveToFirst() && c.getString(0) != null) j.name = c.getString(0); } finally { c.close(); } }
+      }
+      JSObject o = new JSObject();
+      o.put("name", j.name);
+      o.put("path", j.dir + "/" + j.name);
+      o.put("bytes", j.bytes);
+      call.resolve(o);
+    } catch (Throwable t) {
+      dropSave(j);
+      call.reject(saveError(t));
+    }
+  }
+
+  /** Nur die neuesten 'keep' eigenen Dateien eines Ordners behalten, deren Name mit 'prefix' beginnt. */
+  @PluginMethod
+  public void savePrune(PluginCall call) {
+    String dir = saveDir(call.getString("sub", ""));
+    String prefix = call.getString("prefix", "");
+    int keep = Math.max(1, call.getInt("keep", 4).intValue());
+    int gone = 0;
+    try {
+      if (prefix.length() < 4) throw new Exception("Praefix fehlt");
+      if (Build.VERSION.SDK_INT >= 29) {
+        ContentResolver cr = getContext().getContentResolver();
+        Uri base = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        java.util.ArrayList<Long> ids = new java.util.ArrayList<Long>();
+        Cursor c = cr.query(base, new String[] { "_id", android.provider.MediaStore.MediaColumns.DISPLAY_NAME }, android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=?", new String[] { dir + "/" }, android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " DESC");
+        if (c != null) {
+          try { while (c.moveToNext()) { String n = c.getString(1); if (n != null && n.startsWith(prefix)) ids.add(c.getLong(0)); } } finally { c.close(); }
+        }
+        for (int i = keep; i < ids.size(); i++) {
+          try { gone += cr.delete(android.content.ContentUris.withAppendedId(base, ids.get(i)), null, null); } catch (Throwable t) { }
+        }
+      } else {
+        File base = getContext().getExternalFilesDir(null);
+        File[] fs = base == null ? null : new File(base, dir).listFiles();
+        if (fs != null) {
+          java.util.Arrays.sort(fs, java.util.Collections.reverseOrder());
+          int n = 0;
+          for (File f : fs) { if (f.getName().startsWith(prefix) && ++n > keep && f.delete()) gone++; }
+        }
+      }
+      JSObject o = new JSObject();
+      o.put("deleted", gone);
+      call.resolve(o);
+    } catch (Throwable t) {
+      call.reject("Aufraeumen nicht moeglich");
+    }
   }
 
   // ---------------------------------------------------------------- Ordner-Dialog (Storage Access Framework)
@@ -814,3 +988,4 @@ const SW_JS = "/* Sunshine@R · Live-Update-Dienst (Service Worker)\n   Liefert 
   else log('Keine index.html in www/dist/public gefunden – sw.js übersprungen (Live-Updates bleiben aus).');
 }
 log('fertig.');
+// 1.69: Signatur-Rotation läuft im Workflow (scripts/rotate-signing.sh) – diese Zeile ändert die Hülle, damit die App „neue App-Version“ meldet und die rotierte APK angeboten wird.

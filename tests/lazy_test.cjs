@@ -38,8 +38,8 @@ const offlineExceptLocal=async pg=>{await pg.route(/^https?:\/\/(?!127\.0\.0\.1|
  const f=await pg.evaluate(async()=>{try{await SunLazy.zip();return 'ok'}catch(e){return 'fehler:'+(e&&e.message||e)}});
  T('Beides nicht erreichbar → klarer Fehler, kein Hängen',/^fehler:/.test(f),f);
  T('Nach Fehlschlag ist nichts zwischengespeichert (spätere Versuche möglich)',await pg.evaluate(()=>SunLazy.started().length===0));
- const m=await pg.evaluate(async()=>{try{await Backup.make({});return 'kein Fehler'}catch(e){return String(e&&e.message)}});
- T('Backup.make ohne ZIP-Bibliothek: verständliche Meldung statt Absturz',/ZIP-Modul/.test(m),m);
+ const m=await pg.evaluate(async()=>{try{const r=await Backup.make({});return r.blob&&r.bytes>0?'gesichert':'leer'}catch(e){return String(e&&e.message)}});
+ T('Sicherung klappt ab 1.77 auch ohne ZIP-Bibliothek',m==='gesichert',m);
  await pg.unroute(/assets\/vendor\/jszip|cdnjs\.cloudflare\.com.*jszip/);
  const g=await pg.evaluate(async()=>{try{return typeof (await SunLazy.zip()).loadAsync}catch(e){return 'fehler'}});
  T('Erneuter Versuch nach Rückkehr des Netzes gelingt',g==='function',g);

@@ -118,7 +118,7 @@
   }
   async function shareFile() {
     const blob = new Blob([compose()], { type: 'text/plain' }); const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-    if (typeof saveOrShareBlob === 'function') { await saveOrShareBlob(blob, 'sunshine-feedback-' + stamp + '.txt'); return true; }
+    const nm = 'sunshine-feedback-' + stamp + '.txt'; if (typeof saveOrShareBlob === 'function') { const r = await saveOrShareBlob(blob, nm); return SunSave.where(r, nm) || true; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sunshine-feedback-' + stamp + '.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
   }
 
@@ -158,7 +158,7 @@
         const m = mailtoUrl(); const x = document.createElement('a'); x.href = m.url; document.body.appendChild(x); x.click(); x.remove();
         q('#fb-note').textContent = m.cut ? 'Mail-App geöffnet (Text gekürzt). Den vollständigen Bericht bitte zusätzlich über „Als Datei“ senden.' : 'Mail-App geöffnet. Danke dir! Tippe dort auf Senden.';
       } else if (a === 'share') { const r2 = await shareText(); say(r2 === 'copied' ? 'Teilen nicht möglich – Text wurde kopiert.' : r2 ? 'Danke für dein Feedback!' : 'Abgebrochen.', r2 ? 'success' : 'info'); }
-      else if (a === 'file') { try { await shareFile(); say('Bericht erstellt.', 'success'); } catch (err) { say('Datei konnte nicht erstellt werden: ' + (err && err.message), 'error'); } }
+      else if (a === 'file') { try { const w = await shareFile(); say(typeof w === 'string' ? w : 'Bericht erstellt.', 'success'); } catch (err) { say('Datei konnte nicht erstellt werden: ' + (err && err.message), 'error'); } }
       else if (a === 'copy') say((await copyText(compose())) ? 'Kopiert – jetzt in eine Nachricht einfügen.' : 'Kopieren nicht möglich.', 'info');
     });
     setTimeout(() => { try { q('#fb-text').focus(); } catch (_) {} }, 60);
