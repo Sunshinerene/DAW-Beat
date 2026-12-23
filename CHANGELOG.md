@@ -2,6 +2,15 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.86 · 2026-12-23 · MIDI läuft in voller Songlänge und ohne Hänger
+- Fix: **MIDI brachte die App zum Stottern.** Beim Laden wurden alle Noten eines Songs auf zwei Takte zusammengestaucht, dadurch starteten Dutzende Töne gleichzeitig. Jetzt steht jede Note an ihrer Stelle im Song, und die Zahl gleichzeitiger Töne ist begrenzt.
+- Neu: **Vorhandene Projekte reparieren.** Die Leiste über den Spuren bietet „In voller Länge laden“ an. Die App holt deine Original-MIDI-Dateien aus ihrem Speicher; fehlen sie, wählst du die ZIP von Suno noch einmal.
+- Neu: **Passende Klänge für MIDI-Spuren**, darunter ein Drumkit. Schlagzeug klingt damit nach Schlagzeug.
+- Neu: **Blättern im MIDI-Editor.** Mit ◀ ▶ oder dem Regler gehst du durch den ganzen Song, „Folgen“ springt beim Abspielen mit.
+- Besser: **Anzeige beim Abspielen deutlich flüssiger**, vor allem bei vielen Spuren. Kommt das Handy kurz nicht mit, fängt sich der Ton sofort wieder.
+- Fix: „Zurück“ konnte Noten in die falsche MIDI-Spur legen.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.85 · 2026-12-23 · Spuren, Songaufbau und Mixer aufgeräumt
 - Neu: **Spuren heißen nach dem Instrument.** Statt überall „Das alte P…“ steht da jetzt „Backing Vocals“, „Drums“ oder „Bass“ – in den Spuren, im Mixer und im Jam. Alte Projekte werden beim Öffnen ergänzt. Tippst du auf einen Namen, kannst du ihn ändern.
 - Neu: **Audio und MIDI sind eine Spur.** Bisher spielte jedes Instrument doppelt, einmal als Audio und einmal als MIDI. Jetzt wählst du an der Spur **Audio · MIDI · Beide** (Standard: Audio). Bei alten Projekten fragt eine Leiste über den Spuren, ob sie zusammenfassen soll.

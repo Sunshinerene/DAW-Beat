@@ -189,7 +189,7 @@
         else if (kind === 'tempo' && t.auto) Object.values(t.auto).forEach(a => a.forEach(p => { p.t *= KT.ratio; }));
       });
       if (kind === 'pitch') {
-        if (KT.mid) { safe(() => syncActiveMidiTrackFromState()); dawState.tracks.filter(t => t.type === 'midi').forEach(t => { (t.midiNotes || []).forEach(n => { n.pitch = clamp(n.pitch + semis, 0, 127); }); }); const a = dawState.tracks.find(t => t.id === dawState.activeMidiTrackId); if (a) dawState.midiNotes = JSON.parse(JSON.stringify(a.midiNotes || [])); safe(() => drawPianoRoll()); }
+        if (KT.mid) { safe(() => syncActiveMidiTrackFromState()); dawState.tracks.filter(t => t.type === 'midi' && t.instrument !== 'drumkit').forEach(t => { (t.midiNotes || []).forEach(n => { n.pitch = clamp(n.pitch + semis, 0, 127); }); }); const a = dawState.tracks.find(t => t.id === dawState.activeMidiTrackId); if (a) dawState.midiNotes = JSON.parse(JSON.stringify(a.midiNotes || [])); safe(() => drawPianoRoll()); }
         if (KT.followKey) setProjectKey(dawState.midiRoot + semis, dawState.midiScale === 'major' ? 'major' : 'minor');
         if (KT.key) KT.key = Object.assign({}, KT.key, { root: ((KT.key.root + semis) % 12 + 12) % 12 }), KT.key.name = keyName(KT.key.root, KT.key.mode), KT.key.short = C.NAMES[KT.key.root];
       }

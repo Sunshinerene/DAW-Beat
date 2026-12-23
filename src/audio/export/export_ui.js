@@ -111,15 +111,15 @@
   }
   const nameMeta = nm => { const b = Array.from(new TextEncoder().encode(nm)); return { t: 0, o: -2, b: [0xFF, 0x03, ...vlq(b.length), ...b] }; };
   function buildMidi() {
-    try { syncActiveMidiTrackFromState(); } catch (_) {}
+    try { SunMidi.sync(); syncActiveMidiTrackFromState(); } catch (_) {}
     const TPB = 480, T16 = TPB / 4, trks = [], uspb = Math.round(60000000 / dawState.bpm);
     const _p = (typeof dawState !== 'undefined' && dawState.project) || null, _t = (_p && _p.tags) || {}, _txt = (id, v) => { const b = Array.from(new TextEncoder().encode(String(v))); return { t: 0, o: -3, b: [0xFF, id, ...vlq(b.length), ...b] }; };
     trks.push(midiTrackBytes([nameMeta((S.tags && _p && _p.name) || 'Sunshine@R'), ...((S.tags && _t.copyright) ? [_txt(0x02, _t.copyright)] : []), ...((S.tags && (_t.artist || _t.comment)) ? [_txt(0x01, [_t.artist, _t.comment].filter(Boolean).join(' · '))] : []), { t: 0, o: -1, b: [0xFF, 0x51, 3, (uspb >> 16) & 255, (uspb >> 8) & 255, uspb & 255] }, { t: 0, o: -1, b: [0xFF, 0x58, 4, 4, 2, 24, 8] }]));
     let ch = 0, count = 0, notes = 0;
     dawState.tracks.filter(t => t.type === 'midi').forEach(t => {
-      const list = (t.midiNotes || []); if (!list.length) return; if (ch === 9) ch++; const c = ch % 16; ch++;
+      const list = (t.midiNotes || []); if (!list.length) return; const kit = t.instrument === 'drumkit'; if (!kit && ch % 16 === 9) ch++; const c = kit ? 9 : ch % 16; if (!kit) ch++;
       const ev = [nameMeta(t.name || 'MIDI')];
-      list.forEach(n => { const v = clamp(Math.round(n.vel || (t.stepVelocities && t.stepVelocities[n.start]) || 100), 1, 127); ev.push({ t: n.start * T16, o: 1, b: [0x90 | c, n.pitch & 127, v] }, { t: (n.start + Math.max(0.25, n.dur)) * T16, o: 0, b: [0x80 | c, n.pitch & 127, 0] }); notes++; });
+      list.forEach(n => { const v = clamp(Math.round(n.vel || (t.stepVelocities && t.stepVelocities[n.start]) || 100), 1, 127); if (n.start < 0) return; ev.push({ t: n.start * T16, o: 1, b: [0x90 | c, n.pitch & 127, v] }, { t: (n.start + Math.max(0.25, n.dur)) * T16, o: 0, b: [0x80 | c, n.pitch & 127, 0] }); notes++; });
       trks.push(midiTrackBytes(ev)); count++;
     });
     /* Sequencer-Muster über das Arrangement ausrollen (Kick/Hi-Hat → Kanal 10, 808-Bass → eigener Kanal) */

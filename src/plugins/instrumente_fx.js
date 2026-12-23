@@ -11,7 +11,8 @@
       epiano:     { name: 'E-Piano',    group: 'Keys' },
       organ:      { name: 'Orgel',      group: 'Keys' },
       pad:        { name: 'Warm Pad',   group: 'Flächen' },
-      strings:    { name: 'Strings',    group: 'Flächen' }
+      strings:    { name: 'Strings',    group: 'Flächen' },
+      drumkit:    { name: 'Drumkit',    group: 'Drums' }
     };
     // Klangvorgaben je Instrument (gelten nur, wenn es pro Spur gewählt wurde)
     const INSTRUMENT_DEFAULTS = {

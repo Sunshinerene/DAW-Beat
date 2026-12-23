@@ -109,6 +109,7 @@
       container.innerHTML = '';
       const countLabel = spurenZahl() === 1 ? '1 Spur' : `${spurenZahl()} Spuren`;
       document.getElementById('track-count-pill').textContent = countLabel;
+      { const st = document.getElementById('status-subtitle'); if (st && /^\d+ Spur\(en\) aktiv$/.test(st.textContent)) st.textContent = spurenText(); }
 
       if (dawState.tracks.length === 0) {
         const emptyBox = document.createElement('div');
@@ -375,12 +376,98 @@
       updateClockLCD();
     }
 
+    /* ---- Zwischenspeicher der Spurbilder ---- */
+    const laneCache = new WeakMap(), bufIds = new WeakMap(); let bufNo = 0;
+    const bufId = b => { if (!b) return 0; if (!bufIds.has(b)) bufIds.set(b, ++bufNo); return bufIds.get(b) + ':' + b.length; };
+    function laneSig(tr) {
+      if (tr.type === 'midi') { const N = SunMidi.notesOf(tr); let q = 0; for (let i = 0; i < N.length; i++) q = (q * 31 + N[i].pitch * 7 + Math.round(N[i].start * 100) * 13 + Math.round(N[i].dur * 100)) | 0; return N.length + ',' + q + ',' + (tr.midiLen || 0); }
+      if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') return (tr.type === 'kick' ? dawState.seqKick : tr.type === 'bass' ? dawState.seqBass : dawState.seqFx).join('');
+      return bufId(dawState.buffers[tr.id]) + (Array.isArray(tr.clips) ? JSON.stringify(tr.clips) + tr.clips.map(c => bufId(dawState.buffers[c.src || tr.id])).join() : '') + (dawState.isRecordingMic ? Math.floor(performance.now() / 300) : '');
+    }
+    function drawLaneStatic(ctx, tr, w, h, totalBars, totalSec, trimSec) {
+
+      const barPx = w / totalBars;
+      const gridStride = barPx >= 6 ? 1 : (barPx * 4 >= 6 ? 4 : 16);
+      for (let b = gridStride; b < totalBars; b += gridStride) {
+        const x = (b / totalBars) * w;
+        ctx.strokeStyle = b % 4 === 0 ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = tr.mute ? 0.25 : 0.9;
+      ctx.fillStyle = tr.color;
+
+      if (Array.isArray(tr.clips) && (tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic')) {
+        ClipModel.drawLane(ctx, tr, w, h, totalSec);
+      } else if (tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') {
+        const buf = dawState.buffers[tr.id];
+        if (buf && buf.__parked) {
+          const pk = ClipModel.peaks(buf), spb = buf.sampleRate / 256, st0 = trimSec * spb, vb = totalSec * spb, mid = h / 2;
+          for (let x = 0; x < w; x++) { const b0 = Math.floor(st0 + x * vb / w), b1 = Math.max(b0 + 1, Math.floor(st0 + (x + 1) * vb / w)); let m = 0; for (let b = Math.max(0, b0); b < b1 && b < pk.length; b++) if (pk[b] > m) m = pk[b]; const bh = Math.max(1.5, m * h * 0.85); ctx.fillRect(x, mid - bh / 2, 1.5, bh); }
+        } else if (buf) {
+          const data = buf.getChannelData(0);
+          const startSamp = Math.floor(trimSec * buf.sampleRate);
+          const viewSamps = Math.floor(totalSec * buf.sampleRate);
+          const spp = Math.max(1, Math.floor(viewSamps / w));
+          const midY = h / 2;
+
+          for (let x = 0; x < w; x++) {
+            const idx = startSamp + x * spp;
+            if (idx >= data.length) break;
+            let pk = 0;
+            const step = Math.max(1, Math.floor(spp / 6));
+            for (let j = 0; j < spp && idx + j < data.length; j += step) {
+              const v = Math.abs(data[idx + j]);
+              if (v > pk) pk = v;
+            }
+            const bh = Math.max(1.5, pk * h * 0.85);
+            ctx.fillRect(x, midY - bh / 2, 1.5, bh);
+          }
+        } else {
+          ctx.fillStyle = 'rgba(148,163,184,0.45)';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.fillText(tr.type === 'mic' ? 'Bereit für Mikrofon-Aufnahme (● Rec)...' : 'Leere Audio-Spur – tippe „📂 Audio“ zum Laden', 10, h / 2 + 3);
+        }
+      } else if (tr.type === 'midi') {
+        const notes = SunMidi.notesOf(tr), full = SunMidi.isFull(tr);
+        const totalSteps = totalBars * 16;
+        const stepW = w / totalSteps;
+        let lo = 36, hi = 72; if (full && notes.length) { lo = 127; hi = 0; notes.forEach(n => { if (n.pitch < lo) lo = n.pitch; if (n.pitch > hi) hi = n.pitch; }); if (hi - lo < 12) hi = lo + 12; }
+        const seen = new Set();   // gleiche Rechtecke nur einmal zeichnen (alte, gefaltete Spuren)
+        const list = full ? notes : notes.filter(n => { const q = n.start + '|' + n.pitch + '|' + n.dur; if (seen.has(q)) return false; seen.add(q); return true; });
+        for (let s = 0; s < totalSteps; s += full ? totalSteps : 32) {
+          list.forEach(n => {
+            const x = (s + n.start) * stepW;
+            const nw = Math.max(full ? 1.2 : 2, n.dur * stepW - (full ? 0 : 1));
+            ctx.fillRect(x, h - 6 - (n.pitch - lo) / (hi - lo) * (h - 12), nw, 3.5);
+          });
+        }
+      } else if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') {
+        const totalSteps = totalBars * 16;
+        const stepW = w / totalSteps;
+        const pattern = tr.type === 'kick' ? dawState.seqKick : (tr.type === 'bass' ? dawState.seqBass : dawState.seqFx);
+        for (let s = 0; s < totalSteps; s++) {
+          if (pattern[s % 16]) {
+            const x = s * stepW;
+            const bh = tr.type === 'kick' ? h * 0.65 : h * 0.5;
+            ctx.fillRect(x, h - bh - 4, Math.max(2, stepW - 1), bh);
+          }
+        }
+      }
+
+    }
+
     function renderAllTrackCanvases() {
       const totalBars = audioEngine.getTotalArrangementBars();
       const totalSec = totalBars * 4 * (60 / dawState.bpm);
       const trimSec = dawState.startOffsetMs / 1000;
       const playRatio = totalSec > 0 ? ((dawState.playheadSec % totalSec) / totalSec) : 0;
 
+      const lanesEl = document.getElementById('multitrack-lanes'), box = dawState.isPlaying && lanesEl ? lanesEl.getBoundingClientRect() : null;
       document.querySelectorAll('.track-lane-canvas').forEach(canvas => {
         const trId = canvas.dataset.trackId;
         const tr = dawState.tracks.find(t => t.id === trId);
@@ -391,88 +478,23 @@
         const w = Math.max(100, Math.floor(rect.width));
         const h = Math.max(40, Math.floor(rect.height));
 
+        if (box && (rect.bottom < box.top - 60 || rect.top > box.bottom + 60)) return;   // aus dem Bild gescrollt
         if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
           canvas.width = w * dpr;
           canvas.height = h * dpr;
         }
 
+        /* Raster und Wellenform/Noten ändern sich beim Abspielen nicht: einmal zeichnen, danach nur das fertige Bild und den Strich */
+        const sig = [w, h, dpr, totalBars, dawState.bpm, trimSec, tr.color, !!tr.mute, laneSig(tr)].join('|');
+        let bg = laneCache.get(canvas);
+        if (!bg || bg.sig !== sig) {
+          bg = { sig, c: (bg && bg.c) || document.createElement('canvas') }; bg.c.width = w * dpr; bg.c.height = h * dpr;
+          const g = bg.c.getContext('2d'); g.scale(dpr, dpr); drawLaneStatic(g, tr, w, h, totalBars, totalSec, trimSec); laneCache.set(canvas, bg);
+        }
         const ctx = canvas.getContext('2d');
         ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bg.c, 0, 0);
         ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, w, h);
-
-        const barPx = w / totalBars;
-        const gridStride = barPx >= 6 ? 1 : (barPx * 4 >= 6 ? 4 : 16);
-        for (let b = gridStride; b < totalBars; b += gridStride) {
-          const x = (b / totalBars) * w;
-          ctx.strokeStyle = b % 4 === 0 ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.08)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-        }
-
-        ctx.globalAlpha = tr.mute ? 0.25 : 0.9;
-        ctx.fillStyle = tr.color;
-
-        if (Array.isArray(tr.clips) && (tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic')) {
-          ClipModel.drawLane(ctx, tr, w, h, totalSec);
-        } else if (tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') {
-          const buf = dawState.buffers[tr.id];
-          if (buf && buf.__parked) {
-            const pk = ClipModel.peaks(buf), spb = buf.sampleRate / 256, st0 = trimSec * spb, vb = totalSec * spb, mid = h / 2;
-            for (let x = 0; x < w; x++) { const b0 = Math.floor(st0 + x * vb / w), b1 = Math.max(b0 + 1, Math.floor(st0 + (x + 1) * vb / w)); let m = 0; for (let b = Math.max(0, b0); b < b1 && b < pk.length; b++) if (pk[b] > m) m = pk[b]; const bh = Math.max(1.5, m * h * 0.85); ctx.fillRect(x, mid - bh / 2, 1.5, bh); }
-          } else if (buf) {
-            const data = buf.getChannelData(0);
-            const startSamp = Math.floor(trimSec * buf.sampleRate);
-            const viewSamps = Math.floor(totalSec * buf.sampleRate);
-            const spp = Math.max(1, Math.floor(viewSamps / w));
-            const midY = h / 2;
-
-            for (let x = 0; x < w; x++) {
-              const idx = startSamp + x * spp;
-              if (idx >= data.length) break;
-              let pk = 0;
-              const step = Math.max(1, Math.floor(spp / 6));
-              for (let j = 0; j < spp && idx + j < data.length; j += step) {
-                const v = Math.abs(data[idx + j]);
-                if (v > pk) pk = v;
-              }
-              const bh = Math.max(1.5, pk * h * 0.85);
-              ctx.fillRect(x, midY - bh / 2, 1.5, bh);
-            }
-          } else {
-            ctx.fillStyle = 'rgba(148,163,184,0.45)';
-            ctx.font = '10px JetBrains Mono, monospace';
-            ctx.fillText(tr.type === 'mic' ? 'Bereit für Mikrofon-Aufnahme (● Rec)...' : 'Leere Audio-Spur – tippe „📂 Audio“ zum Laden', 10, h / 2 + 3);
-          }
-        } else if (tr.type === 'midi') {
-          const notes = tr.id === dawState.activeMidiTrackId ? dawState.midiNotes : (tr.midiNotes || []);
-          const totalSteps = totalBars * 16;
-          const stepW = w / totalSteps;
-          for (let s = 0; s < totalSteps; s += 32) {
-            notes.forEach(n => {
-              const x = (s + n.start) * stepW;
-              const nw = Math.max(2, n.dur * stepW - 1);
-              const normPitch = (n.pitch - 36) / 36;
-              const y = h - 6 - normPitch * (h - 12);
-              ctx.fillRect(x, y, nw, 3.5);
-            });
-          }
-        } else if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') {
-          const totalSteps = totalBars * 16;
-          const stepW = w / totalSteps;
-          const pattern = tr.type === 'kick' ? dawState.seqKick : (tr.type === 'bass' ? dawState.seqBass : dawState.seqFx);
-          for (let s = 0; s < totalSteps; s++) {
-            if (pattern[s % 16]) {
-              const x = s * stepW;
-              const bh = tr.type === 'kick' ? h * 0.65 : h * 0.5;
-              ctx.fillRect(x, h - bh - 4, Math.max(2, stepW - 1), bh);
-            }
-          }
-        }
-
         ctx.globalAlpha = 1.0;
 
         // Playhead Line

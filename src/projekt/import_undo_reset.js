@@ -12,7 +12,7 @@
   const snap = () => ({
     tracks: JSON.parse(JSON.stringify(dawState.tracks)),
     buffers: { ...dawState.buffers },
-    midiNotes: JSON.parse(JSON.stringify(dawState.midiNotes)),
+    midiNotes: JSON.parse(JSON.stringify(dawState.midiNotes)), act: dawState.activeMidiTrackId,
     seq: SEQ.map(k => [...dawState[k]]),
     vel: [...dawState.stepVelocities],
     trim: dawState.startOffsetMs,
@@ -41,8 +41,9 @@
     dawState.tracks = s.tracks; dawState.buffers = s.buffers; dawState.midiNotes = s.midiNotes;
     SEQ.forEach((k, i) => { dawState[k] = s.seq[i]; });
     dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
-    const firstMidi = dawState.tracks.find(t => t.type === 'midi');
-    dawState.activeMidiTrackId = firstMidi ? firstMidi.id : null;
+    /* dieselbe MIDI-Spur wieder aktiv machen – sonst landeten ihre Noten in der ersten MIDI-Spur */
+    const firstMidi = dawState.tracks.find(t => t.type === 'midi' && t.id === s.act) || dawState.tracks.find(t => t.type === 'midi');
+    dawState.activeMidiTrackId = firstMidi ? firstMidi.id : null; if (firstMidi && firstMidi.id !== s.act) dawState.midiNotes = JSON.parse(JSON.stringify(firstMidi.midiNotes || []));
     $('status-subtitle').textContent = s.sub;
     refreshAll();
   }
@@ -309,6 +310,14 @@
     return meta;
   }
 
+  /* zwischengespeicherte Import-Dateien nach Namen, neueste zuerst: [{ name, savedAt, get() → ArrayBuffer }] */
+  async function cachedFiles(rx) {
+    const out = [], dir = await getStemCacheDir();
+    if (dir) for await (const [n, h] of dir.entries()) { if (!/\.json$/.test(n)) continue; try { const m = JSON.parse(await (await h.getFile()).text()); if (rx.test(m.name)) out.push({ name: m.name, savedAt: m.savedAt || 0, get: async () => (await (await dir.getFileHandle(m.storedName)).getFile()).arrayBuffer() }); } catch (_) {} }
+    try { const db = await openStemCacheDB(); const l = await new Promise((ok, no) => { const q = db.transaction('stems').objectStore('stems').getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => no(q.error); }); l.forEach(r => { if (rx.test(r.name) && r.blob) out.push({ name: r.name, savedAt: r.savedAt || 0, get: () => r.blob.arrayBuffer() }); }); } catch (_) {}
+    return out.sort((a, b) => b.savedAt - a.savedAt);
+  }
+
   async function getStemCacheUsage() {
     try {
       const estimate = await navigator.storage?.estimate?.();
@@ -564,6 +573,8 @@
     refreshAll();
     return { id: tr.id, num: tr.num, name: tr.name, seconds: decoded.duration };
   };
+
+  window.__importTools = { cachedFiles, collect };
 
   window.handleUniversalFileImport = async function (fileList) {
     const files = Array.from(fileList || []);

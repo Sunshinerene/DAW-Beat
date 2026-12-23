@@ -46,10 +46,12 @@
   const refresh = () => { try { renumberTracks(); audioEngine.syncAudioParams(); renderMultiTrackLanes(); renderVerticalMixer(); updateAudioToMidiDropdown(); } catch (e) { console.warn(e); } };
   const undo = () => { try { window.__dawPushUndo && window.__dawPushUndo(); } catch (_) {} };
   const html = t => { const m = mode(t); return m ? `<div class="tr-pair" role="group" aria-label="Klangquelle">${[['audio', 'Audio'], ['midi', 'MIDI'], ['both', 'Beide']].map(([k, l]) => `<button type="button" data-pair="${t.id}" data-pmode="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>` : ''; };
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-pair][data-pmode]'); if (!b) return; const t = by(b.dataset.pair); if (!t || mode(t) === b.dataset.pmode) return;
-    undo(); setMode(t, b.dataset.pmode); refresh();
-    if (b.dataset.pmode !== 'audio') { try { toast(b.dataset.pmode === 'midi' ? `„${t.name}“ spielt jetzt die MIDI-Noten. MIDI läuft derzeit als 2-Takt-Muster.` : `„${t.name}“: Audio und MIDI zusammen.`, 'info'); } catch (_) {} }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-pair][data-pmode]'); if (!b) return; const t = by(b.dataset.pair); if (!t || mode(t) === b.dataset.pmode || b.disabled) return;
+    undo(); const m = isMidi(t) ? t : partner(t), md = b.dataset.pmode;
+    if (md !== 'audio' && window.SunMidi && (SunMidi.folded(m) || SunMidi.suspect(m))) { b.textContent = 'Lade …'; const bad = SunMidi.folded(m), r = await SunMidi.upgrade([m]); if (!r.n && bad) { try { toast(`Die MIDI-Datei von „${t.name}“ ist nicht mehr gespeichert. Lade die ZIP von Suno noch einmal, dann spielt sie in voller Länge.`, 'warn'); } catch (_) {} } }
+    setMode(t, md); if (window.SunMidi) SunMidi.kill(m.id); refresh(); if (md !== 'audio' && dawState.isPlaying && window.SunMidi) SunMidi.chase(audioEngine, audioEngine.ctx.currentTime, dawState.playheadSec / SunMidi.stepSec());
+if (md !== 'audio') { try { toast(md === 'midi' ? `„${t.name}“ spielt jetzt die MIDI-Noten.` : `„${t.name}“: Audio und MIDI zusammen.`, 'info'); } catch (_) {} }
   });
   /* MIDI-Editor: Bearbeitet man eine Spur, die gerade das Audio spielt, hört man seine Noten nicht – darauf hinweisen und umschalten lassen */
   let chipSig = '';

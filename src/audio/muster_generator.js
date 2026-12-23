@@ -113,8 +113,7 @@
       const notes = patGenerate(cfg, info);
       if (!notes.length) { toast('Das Pattern ist leer – anderen Rhythmus oder Seed wählen.', 'warn'); return; }
       if (!getActiveMidiTrack()) createTrack('midi', 'Pattern');
-      notes.forEach(n => { dawState.stepVelocities[n.start] = Math.max(dawState.stepVelocities[n.start] || 0, n.vel); });
-      dawState.midiNotes = notes;
+      if (!SunMidi.put(notes)) notes.forEach(n => { dawState.stepVelocities[n.start] = Math.max(dawState.stepVelocities[n.start] || 0, n.vel); });
       syncActiveMidiTrackFromState();
       drawPianoRoll();
       drawVelocityLane();

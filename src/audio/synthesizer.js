@@ -147,6 +147,27 @@
     }
 
     // Polyphonic Multi-Preset MIDI Voice Synthesizer
+    /* Drumkit für MIDI-Noten (GM-Belegung): höchstens zwei Quellen je Schlag */
+    const drumNoise = new WeakMap();
+    function synthDrumNote(ctx, dest, time, opts) {
+      const p = opts.midiNote, v = Math.max(0.15, opts.velocity || 0.8), out = ctx.createGain(); out.gain.value = v; out.connect(dest); let end = time + 0.3; const srcs = [];
+      const tone = (f0, f1, dec, type, g) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, time); o.frequency.exponentialRampToValueAtTime(f1, time + dec * 0.35); a.gain.setValueAtTime(g, time); a.gain.exponentialRampToValueAtTime(0.001, time + dec); o.connect(a); a.connect(out); o.start(time); o.stop(time + dec + 0.02); srcs.push(o); end = Math.max(end, time + dec + 0.03); };
+      const noise = (type, f, q, dec, g) => { let b = drumNoise.get(ctx); if (!b) { b = createWhiteNoiseBuffer(ctx, 1.6); drumNoise.set(ctx, b); } const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = b; fl.type = type; fl.frequency.value = f; fl.Q.value = q; a.gain.setValueAtTime(g, time); a.gain.exponentialRampToValueAtTime(0.001, time + dec); s.connect(fl); fl.connect(a); a.connect(out); s.start(time, Math.random() * 0.1); s.stop(time + dec + 0.02); srcs.push(s); end = Math.max(end, time + dec + 0.03); };
+      if (p <= 36) tone(150, 48, 0.26, 'sine', 1);
+      else if (p === 38 || p === 40 || p === 37) { noise('highpass', p === 37 ? 2600 : 1500, 0.7, p === 37 ? 0.05 : 0.17, 0.5); tone(210, 160, 0.1, 'triangle', 0.4); }
+      else if (p === 39) noise('bandpass', 1700, 1.1, 0.17, 0.7);
+      else if (p === 42 || p === 44) noise('highpass', 7600, 0.7, 0.045, 0.28);
+      else if (p === 46) noise('highpass', 7000, 0.7, 0.24, 0.28);
+      else if (p >= 41 && p <= 50 && p !== 49) { const f = 82 + (p - 41) * 15; tone(f * 1.5, f, 0.3, 'sine', 0.75); }
+      else if (p === 49 || p === 52 || p === 55 || p === 57) noise('highpass', 4200, 0.5, 1.1, 0.3);
+      else if (p === 51 || p === 53 || p === 59) noise('bandpass', 8200, 1.4, 0.38, 0.3);
+      else if (p === 56 || p === 53) tone(800, 540, 0.14, 'square', 0.16);
+      else if (p < 69) tone(150 + (p - 54) * 26, 130 + (p - 54) * 24, 0.16, 'sine', 0.5);
+      else noise('bandpass', 5600, 0.9, 0.06, 0.32);
+      let left = srcs.length; srcs.forEach(s => { s.onended = () => { if (--left <= 0) { try { out.disconnect(); srcs.forEach(q => q.disconnect()); } catch (_) {} } }; });
+      return { end, stop: t => { try { out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.006); srcs.forEach(s => s.stop(t + 0.04)); } catch (_) {} } };
+    }
+    /* Gibt { end, stop(t) } zurück, damit Töne bei Pause oder zu vielen Stimmen enden können (SoundFont-Töne verwaltet der eigene Player) */
     function synthMidiVoice(ctx, dest, time, opts) {
       if (opts.spessaRef) {
         try { if (SpessaEngine.play(ctx, dest, time, opts)) return; }
@@ -156,6 +177,7 @@
         try { sfPlay(ctx, dest, time, opts); return; }
         catch (err) { console.warn('[SoundFont] Wiedergabe fehlgeschlagen, Standard-Synth springt ein:', err); }
       }
+      if (opts.preset === 'drumkit') return synthDrumNote(ctx, dest, time, opts);
       const freq = midiToFreq(opts.midiNote);
       const dur = opts.durationSec || 0.25;
       const vel = opts.velocity || 0.85;
@@ -255,7 +277,9 @@
         ];
       }
 
-      const endTime = time + Math.max(dur, attSec) + relSec + 0.03;
+      /* leichte Fassung, wenn viele MIDI-Spuren zugleich spielen: höchstens zwei Oszillatoren statt bis zu fünf */
+      if (opts.lite && oscConfigs.length > 2) { const n = oscConfigs.length; oscConfigs = opts.preset === 'epiano' || opts.preset === 'organ' || opts.preset === 'rapBell' ? oscConfigs.slice(0, 2) : [oscConfigs[0], oscConfigs[opts.preset === 'pad' || opts.preset === 'sawLead' ? 1 : n - 1]].map(c => Object.assign({}, c, { gain: (c.gain ?? 1) * 1.45 })); }
+      const oscs = [], endTime = time + Math.max(dur, attSec) + relSec + 0.03;
       let vibGain = null;
       const vibCents = INSTRUMENT_VIBRATO_CENTS[opts.preset];
       if (vibCents) {
@@ -265,7 +289,7 @@
         vibGain.gain.value = vibCents;
         lfo.connect(vibGain);
         lfo.start(time);
-        lfo.stop(endTime);
+        lfo.stop(endTime); oscs.push(lfo);
       }
 
       oscConfigs.forEach(cfg => {
@@ -285,8 +309,11 @@
           osc.connect(filter);
         }
         osc.start(time);
-        osc.stop(endTime);
+        osc.stop(endTime); oscs.push(osc);
       });
+      /* verklungene Töne sofort abklemmen – sonst rechnet der Ton-Thread sie weiter, bis der Browser irgendwann aufräumt */
+      if (oscs.length) oscs[oscs.length - 1].onended = () => { try { filter.disconnect(); env.disconnect(); oscs.forEach(o => o.disconnect()); } catch (_) {} };
+      return { end: endTime, stop: t => { try { env.gain.cancelScheduledValues(t); env.gain.setTargetAtTime(0, t, 0.012); oscs.forEach(o => o.stop(t + 0.08)); } catch (_) {} } };
     }
 
     function synthNoiseRiser(ctx, dest, noiseBuf, time, durSec = 2.5) {

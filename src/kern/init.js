@@ -131,7 +131,7 @@
         btn.addEventListener('click', () => {
           const semi = parseInt(btn.dataset.trans, 10);
           dawState.midiNotes.forEach(n => {
-            n.pitch = Math.max(PIANO_MIN_MIDI, Math.min(PIANO_MAX_MIDI, n.pitch + semi));
+            n.pitch = SunMidi.isFull(SunMidi.active()) ? Math.max(0, Math.min(127, n.pitch + semi)) : Math.max(PIANO_MIN_MIDI, Math.min(PIANO_MAX_MIDI, n.pitch + semi));
           });
           syncActiveMidiTrackFromState();
           drawPianoRoll();
@@ -166,6 +166,7 @@
 
       document.getElementById('btn-clear-midi').addEventListener('click', () => {
         dawState.midiNotes = [];
+        { const t = getActiveMidiTrack(); if (t) { delete t.midiLen; delete t.midiRef; } }   // leer → wieder ein 2-Takt-Muster
         syncActiveMidiTrackFromState();
         drawPianoRoll();
         drawVelocityLane();

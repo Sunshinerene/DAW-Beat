@@ -79,10 +79,12 @@
           bytes: [0xFF, 0x51, 0x03, (microSecPerBeat >> 16) & 0xFF, (microSecPerBeat >> 8) & 0xFF, microSecPerBeat & 0xFF]
         });
 
+        const full = SunMidi.isFull(SunMidi.active()); if (full) SunMidi.sync();
         dawState.midiNotes.forEach(n => {
-          const startTick = n.start * ticksPer16th;
-          const endTick = (n.start + n.dur) * ticksPer16th;
-          const vel = Math.max(1, Math.min(127, dawState.stepVelocities[n.start] || n.vel || 105));
+          if (n.start < 0) return;
+          const startTick = Math.round(n.start * ticksPer16th);
+          const endTick = Math.round((n.start + n.dur) * ticksPer16th);
+          const vel = Math.max(1, Math.min(127, (!full && dawState.stepVelocities[n.start]) || n.vel || 105));
           events.push({ tick: startTick, bytes: [0x90, n.pitch & 0x7F, vel] });
           events.push({ tick: endTick,   bytes: [0x80, n.pitch & 0x7F, 0x00] });
         });
@@ -139,109 +141,16 @@
       }
     }
 
+    /* Liest eine MIDI-Datei in die aktive MIDI-Spur: ganze Songs in voller Länge, bis zwei Takte als Muster in Schleife */
     function importMidiArrayBuffer(arrayBuffer) {
-      const view = new DataView(arrayBuffer);
-      if (view.byteLength < 14) throw new Error('Ungültige MIDI-Datei');
-
-      const ticksPerBeat = view.getUint16(12, false) || 480;
-      const ticksPer16th = ticksPerBeat / 4;
-
-      let pos = 14;
-      const parsedNotes = [];
-      const activeOns = {};
-      let idGen = Date.now();
-
-      while (pos + 8 <= view.byteLength) {
-        const chunkType = String.fromCharCode(
-          view.getUint8(pos), view.getUint8(pos + 1), view.getUint8(pos + 2), view.getUint8(pos + 3)
-        );
-        const chunkLen = view.getUint32(pos + 4, false);
-        pos += 8;
-
-        if (chunkType === 'MTrk') {
-          const endPos = Math.min(view.byteLength, pos + chunkLen);
-          let absTick = 0;
-          let runningStatus = 0;
-
-          while (pos < endPos) {
-            // Read VLQ delta
-            let delta = 0;
-            while (pos < endPos) {
-              const b = view.getUint8(pos++);
-              delta = (delta << 7) | (b & 0x7F);
-              if (!(b & 0x80)) break;
-            }
-            absTick += delta;
-            if (pos >= endPos) break;
-
-            let status = view.getUint8(pos);
-            if (status < 0x80) {
-              status = runningStatus;
-            } else {
-              pos++;
-              if (status < 0xF0) runningStatus = status;
-            }
-
-            const cmd = status & 0xF0;
-            if (cmd === 0x90 || cmd === 0x80) {
-              const note = view.getUint8(pos++);
-              const vel = view.getUint8(pos++);
-              if (cmd === 0x90 && vel > 0) {
-                activeOns[note] = { startTick: absTick, vel };
-              } else if (activeOns[note]) {
-                const info = activeOns[note];
-                delete activeOns[note];
-                const startStep = Math.round(info.startTick / ticksPer16th) % 32;
-                const durSteps = Math.max(1, Math.min(16, Math.round((absTick - info.startTick) / ticksPer16th)));
-                let pitch = note;
-                while (pitch < 36) pitch += 12;
-                while (pitch > 71) pitch -= 12;
-                parsedNotes.push({ id: idGen++, pitch, start: startStep, dur: durSteps, vel: info.vel });
-              }
-            } else if (cmd === 0xA0 || cmd === 0xB0 || cmd === 0xE0) {
-              pos += 2;
-            } else if (cmd === 0xC0 || cmd === 0xD0) {
-              pos += 1;
-            } else if (status === 0xFF) {
-              const metaType = view.getUint8(pos++);
-              let metaLen = 0;
-              while (pos < endPos) {
-                const b = view.getUint8(pos++);
-                metaLen = (metaLen << 7) | (b & 0x7F);
-                if (!(b & 0x80)) break;
-              }
-              if (metaType === 0x51 && metaLen === 3 && pos + 3 <= endPos) {
-                const us = (view.getUint8(pos) << 16) | (view.getUint8(pos + 1) << 8) | view.getUint8(pos + 2);
-                if (us > 0) {
-                  dawState.bpm = Math.max(60, Math.min(180, Math.round(60000000 / us)));
-                  document.getElementById('input-bpm').value = dawState.bpm;
-                }
-              }
-              pos += metaLen;
-            } else if (status === 0xF0 || status === 0xF7) {
-              let sysLen = 0;
-              while (pos < endPos) {
-                const b = view.getUint8(pos++);
-                sysLen = (sysLen << 7) | (b & 0x7F);
-                if (!(b & 0x80)) break;
-              }
-              pos += sysLen;
-            }
-          }
-          pos = endPos;
-        } else {
-          pos += chunkLen;
-        }
-      }
-
-      if (parsedNotes.length > 0) {
-        dawState.midiNotes = parsedNotes;
-        switchBottomTab('midi');
-        drawPianoRoll();
-        drawVelocityLane();
-        renderMultiTrackLanes();
-        toast(`${parsedNotes.length} MIDI-Noten aus .mid importiert!`, 'success');
-      } else {
-        toast('Keine Noten in der MIDI-Datei gefunden.', 'warn');
-      }
+      const p = SunMidi.parse(arrayBuffer);
+      if (!p.notes.length) { toast('Keine Noten in der MIDI-Datei gefunden.', 'warn'); return; }
+      if (p.bpm) { dawState.bpm = Math.max(60, Math.min(180, Math.round(p.bpm))); document.getElementById('input-bpm').value = dawState.bpm; }
+      const tr = getActiveMidiTrack() || createTrack('midi', 'MIDI'); dawState.activeMidiTrackId = tr.id;
+      const n = SunMidi.fill(tr, p);
+      switchBottomTab('midi');
+      drawPianoRoll();
+      drawVelocityLane();
+      renderMultiTrackLanes();
+      toast(SunMidi.isFull(tr) ? `${n} MIDI-Noten über ${Math.round(tr.midiLen / 16)} Takte importiert.` : `${n} MIDI-Noten aus .mid importiert!`, 'success');
     }

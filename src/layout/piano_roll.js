@@ -9,6 +9,7 @@
     const KEYBOARD_WIDTH = 48;
 
     let pianoDragState = null;
+    const ROW_PX = 10;   // Zeilenhöhe; der Tonumfang richtet sich nach den Noten (Muster: C2–B4)
 
     function isBlackKey(midi) {
       return [1, 3, 6, 8, 10].includes(midi % 12);
@@ -26,7 +27,9 @@
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(300, Math.floor(rect.width));
-      const h = 360;
+      SunMidi.sync(); SunMidi.follow(); SunMidi.nav();
+      const R = SunMidi.range(), view = SunMidi.view(), PIANO_MAX = R.hi, h = R.n * ROW_PX;
+      if (canvas.style.height !== h + 'px') { canvas.style.height = h + 'px'; const box = canvas.parentElement; if (box && R.n > 36) { const c = dawState.midiNotes.filter(n => n.start >= view && n.start < view + 32), m = c.length ? c.reduce((a, n) => a + n.pitch, 0) / c.length : 60; box.scrollTop = Math.max(0, (R.hi - m) * ROW_PX - box.clientHeight / 2); } }
 
       if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
         canvas.width = w * dpr;
@@ -37,13 +40,13 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const rowH = h / PIANO_KEYS_COUNT;
+      const rowH = ROW_PX;
       const gridW = w - KEYBOARD_WIDTH;
       const stepW = gridW / 32;
 
       // 1. Draw Rows (Scale Highlighting + Piano Keyboard on Left)
-      for (let i = 0; i < PIANO_KEYS_COUNT; i++) {
-        const midi = PIANO_MAX_MIDI - i;
+      for (let i = 0; i < R.n; i++) {
+        const midi = PIANO_MAX - i;
         const y = i * rowH;
         const black = isBlackKey(midi);
         const inScale = isNoteInSelectedScale(midi);
@@ -68,7 +71,7 @@
         ctx.fillStyle = black ? '#1e293b' : '#e2e8f0';
         ctx.fillRect(0, y, KEYBOARD_WIDTH - 1, rowH - 0.5);
 
-        if (midi % 12 === 0 || midi === PIANO_MAX_MIDI) {
+        if (midi % 12 === 0 || midi === PIANO_MAX) {
           const octave = Math.floor(midi / 12) - 1;
           const name = NOTE_NAMES[midi % 12] + octave;
           ctx.fillStyle = black ? '#94a3b8' : '#0f172a';
@@ -91,10 +94,11 @@
       }
 
       // 3. Draw MIDI Notes
+      ctx.save(); ctx.beginPath(); ctx.rect(KEYBOARD_WIDTH, 0, gridW, h); ctx.clip();
       dawState.midiNotes.forEach(note => {
-        if (note.pitch < PIANO_MIN_MIDI || note.pitch > PIANO_MAX_MIDI) return;
-        const rowIdx = PIANO_MAX_MIDI - note.pitch;
-        const x = KEYBOARD_WIDTH + note.start * stepW + 1;
+        if (note.pitch < R.lo || note.pitch > R.hi || note.start >= view + 32 || note.start + note.dur <= view) return;
+        const rowIdx = PIANO_MAX - note.pitch;
+        const x = KEYBOARD_WIDTH + (note.start - view) * stepW + 1;
         const y = rowIdx * rowH + 1;
         const nw = Math.max(6, note.dur * stepW - 2);
         const nh = Math.max(4, rowH - 2);
@@ -115,17 +119,20 @@
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
         ctx.fillRect(x + nw - 3, y + 2, 2, nh - 4);
       });
+      ctx.restore();
 
       // 4. Playhead Indicator on Piano Roll
       const secPer16th = (60 / dawState.bpm) / 4;
-      const playStep32 = (dawState.playheadSec / secPer16th) % 32;
-      const px = KEYBOARD_WIDTH + playStep32 * stepW;
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(px, 0);
-      ctx.lineTo(px, h);
-      ctx.stroke();
+      const fullTr = SunMidi.isFull(SunMidi.active()), playStep = dawState.playheadSec / secPer16th, playIn = fullTr ? playStep - view : playStep % 32;
+      if (playIn >= 0 && playIn <= 32) {
+        const px = KEYBOARD_WIDTH + playIn * stepW;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+        ctx.stroke();
+      }
 
       ctx.restore();
       document.getElementById('midi-note-count').textContent = `${dawState.midiNotes.length} Noten`;
@@ -153,10 +160,13 @@
       const gridW = w - KEYBOARD_WIDTH;
       const stepW = gridW / 32;
 
+      /* volle Länge: Anschlag steht an der Note, Muster: je Schritt */
+      const fullTr = SunMidi.isFull(SunMidi.active()), view = SunMidi.view(), top = new Array(32).fill(0);
+      dawState.midiNotes.forEach(n => { const s = Math.floor(n.start - view); if (s >= 0 && s < 32) top[s] = Math.max(top[s], n.vel || 1); });
       for (let s = 0; s < 32; s++) {
         const x = KEYBOARD_WIDTH + s * stepW;
-        const vel = dawState.stepVelocities[s] || 105;
-        const hasNote = dawState.midiNotes.some(n => n.start === s);
+        const vel = fullTr ? top[s] : dawState.stepVelocities[s] || 105;
+        const hasNote = top[s] > 0;
         const barH = (vel / 127) * (h - 6);
 
         ctx.fillStyle = hasNote ? '#a855f7' : 'rgba(100, 116, 139, 0.25)';
@@ -185,9 +195,9 @@
       async function handlePianoDown(e) {
         if (e.cancelable) e.preventDefault();
         const { rect, x, y, isTouch } = getPointerXY(canvas, e);
-        const rowH = 360 / PIANO_KEYS_COUNT;
-        const rowIdx = Math.max(0, Math.min(PIANO_KEYS_COUNT - 1, Math.floor(y / rowH)));
-        const pitch = PIANO_MAX_MIDI - rowIdx;
+        const R = SunMidi.range(), view = SunMidi.view();
+        const rowIdx = Math.max(0, Math.min(R.n - 1, Math.floor(y / ROW_PX)));
+        const pitch = R.hi - rowIdx;
 
         if (x < KEYBOARD_WIDTH) {
           await audioEngine.ensureCtx();
@@ -198,15 +208,15 @@
         const gridW = rect.width - KEYBOARD_WIDTH;
         const stepW = gridW / 32;
         const rawStep = Math.floor((x - KEYBOARD_WIDTH) / stepW);
-        const step = Math.max(0, Math.min(31, rawStep));
+        const step = Math.max(0, Math.min(31, rawStep)) + view, pos = Math.max(0, (x - KEYBOARD_WIDTH) / stepW) + view;
 
         const hitNoteIdx = dawState.midiNotes.findIndex(
-          n => n.pitch === pitch && step >= n.start && step < n.start + n.dur
+          n => n.pitch === pitch && pos >= n.start && pos < n.start + Math.max(n.dur, 8 / stepW)
         );
 
         if (hitNoteIdx !== -1) {
           const hitNote = dawState.midiNotes[hitNoteIdx];
-          const noteRightPx = KEYBOARD_WIDTH + (hitNote.start + hitNote.dur) * stepW;
+          const noteRightPx = KEYBOARD_WIDTH + (hitNote.start + hitNote.dur - view) * stepW;
           const edgeHitZone = isTouch ? 14 : 8;
 
           if (e.button === 2 || (noteRightPx - x) > edgeHitZone) {
@@ -229,7 +239,7 @@
           pitch: finalPitch,
           start: snapStep,
           dur: dawState.midiGridStep,
-          vel: dawState.stepVelocities[snapStep] || 108
+          vel: dawState.stepVelocities[snapStep - view] || 108
         };
         dawState.midiNotes.push(newNote);
         pianoDragState = { mode: 'resize', note: newNote };
@@ -248,10 +258,10 @@
         const { rect, x } = getPointerXY(canvas, e);
         const gridW = rect.width - KEYBOARD_WIDTH;
         const stepW = gridW / 32;
-        const hoverStep = Math.max(0, Math.min(32, Math.ceil((x - KEYBOARD_WIDTH) / stepW)));
+        const view = SunMidi.view(), hoverStep = Math.max(0, Math.min(32, Math.ceil((x - KEYBOARD_WIDTH) / stepW))) + view;
 
         if (pianoDragState.mode === 'resize') {
-          const newDur = Math.max(1, Math.min(32 - pianoDragState.note.start, hoverStep - pianoDragState.note.start));
+          const newDur = Math.max(SunMidi.isFull(SunMidi.active()) ? 0.25 : 1, Math.min(32 + view - pianoDragState.note.start, hoverStep - pianoDragState.note.start));
           pianoDragState.note.dur = newDur;
           drawPianoRoll();
           renderMultiTrackLanes();
@@ -274,8 +284,8 @@
         const stepW = (rect.width - KEYBOARD_WIDTH) / 32;
         const step = Math.max(0, Math.min(31, Math.floor((x - KEYBOARD_WIDTH) / stepW)));
         const vel = Math.max(15, Math.min(127, Math.round((1 - y / rect.height) * 127)));
-        dawState.stepVelocities[step] = vel;
-        dawState.midiNotes.filter(n => n.start === step).forEach(n => n.vel = vel);
+        const view = SunMidi.view(); if (!SunMidi.isFull(SunMidi.active())) dawState.stepVelocities[step] = vel;
+        dawState.midiNotes.filter(n => Math.floor(n.start - view) === step).forEach(n => n.vel = vel);
         document.getElementById('vel-hover-readout').textContent = `Step ${step + 1} · Vel: ${vel}`;
         drawVelocityLane();
       }
@@ -333,7 +343,7 @@
         });
       }
 
-      dawState.midiNotes = notes;
+      SunMidi.put(notes);
       syncActiveMidiTrackFromState();
       drawPianoRoll();
       drawVelocityLane();

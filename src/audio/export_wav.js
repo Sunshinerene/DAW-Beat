@@ -118,10 +118,10 @@
         });
 
         // Schedule all 16th steps across totalBars
+        SunMidi.sync();
         const totalSteps = Math.min(totalBars * 16, Math.ceil(totalSec / secPer16th - 1e-6));
         for (let s = 0; s < totalSteps; s++) {
           const t = s * secPer16th;
-          const step32 = s % 32;
           const step16 = s % 16;
           const barIdx = Math.floor(s / 16);
           const { section, barInSection } = audioEngine.getSectionAtBar(barIdx);
@@ -185,12 +185,8 @@
 
           dawState.tracks.filter(tr => tr.type === 'midi' || tr.id === 'midiSynth').forEach(midiTr => {
             if (midiTr.sectionClips[section.id] === false) return;
-            const notes = midiTr.id === dawState.activeMidiTrackId ? dawState.midiNotes : (midiTr.midiNotes || []);
-            const vels = midiTr.id === dawState.activeMidiTrackId ? dawState.stepVelocities : (midiTr.stepVelocities || dawState.stepVelocities);
-            notes.filter(n => n.start === step32).forEach(note => {
-              const vel = (vels[step32] || note.vel || 105) / 127;
-              synthMidiVoice(offCtx, offNodes[midiTr.id].input, t, midiVoiceOpts(midiTr, { midiNote: note.pitch, durationSec: Math.max(0.06, note.dur * secPer16th * 0.95), velocity: vel }));
-            });
+            if (opts.onlyIds ? opts.onlyIds.indexOf(midiTr.id) < 0 : midiTr.pairOff) return;   // nicht zu hören → gar nicht erst berechnen
+            SunMidi.at(midiTr, s).forEach(x => synthMidiVoice(offCtx, offNodes[midiTr.id].input, t + x.at * secPer16th, midiVoiceOpts(midiTr, { midiNote: x.note.pitch, durationSec: SunMidi.durOf(x.note, secPer16th), velocity: x.vel })));
           });
 
           dawState.tracks.filter(tr => tr.type === 'fx' || tr.id === 'fxTrack').forEach(fxTr => {

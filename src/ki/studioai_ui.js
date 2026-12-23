@@ -197,8 +197,8 @@
       push(); setNotes(S.patOrigin.map(n => Object.assign({}, n))); say('Original wiederhergestellt.', 'success'); return;
     }
     if (!S.patOrigin) {
-      if (dawState.midiNotes.length < 6) { say('Für ein Lernmodell braucht es mindestens 6 Noten in der aktiven MIDI-Spur.', 'warn'); return; }
-      S.patOrigin = dawState.midiNotes.map(n => Object.assign({}, n));
+      if (SunMidi.windowNotes().length < 6) { say('Für ein Lernmodell braucht es mindestens 6 Noten in der aktiven MIDI-Spur (bei ganzen Songs: im gezeigten 2-Takt-Ausschnitt).', 'warn'); return; }
+      S.patOrigin = SunMidi.windowNotes().map(n => Object.assign({}, n));
     }
     const model = D.learnPattern(S.patOrigin); if (!model) { say('Zu wenige Noten für das Lernmodell.', 'warn'); return; }
     const classes = new Set(S.patOrigin.map(n => n.pitch % 12));
@@ -212,8 +212,7 @@
   }
   function setNotes(arr) {
     arr.forEach(n => { if (!n.id) n.id = Date.now() + Math.random(); });
-    dawState.midiNotes = arr;
-    arr.forEach(n => { dawState.stepVelocities[n.start] = Math.max(dawState.stepVelocities[n.start] || 0, n.vel); });
+    if (!SunMidi.put(arr)) arr.forEach(n => { dawState.stepVelocities[n.start] = Math.max(dawState.stepVelocities[n.start] || 0, n.vel); });
     safe(syncActiveMidiTrackFromState); safe(drawPianoRoll); safe(drawVelocityLane); safe(renderMultiTrackLanes);
   }
 

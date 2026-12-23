@@ -255,10 +255,10 @@
       }
       let idCounter = Date.now();
       const out = notes.map(n => ({ id: idCounter++, pitch: n.pitch, start: n.start, dur: n.dur, vel: n.vel }));
-      out.forEach(n => { dawState.stepVelocities[n.start] = n.vel; });
       dawState.detectedChords = res.chords && res.chords.length ? res.chords : null;
 
-      if (!getActiveMidiTrack()) createTrack('midi', 'Extrahierte MIDI');
+      if (!getActiveMidiTrack() || SunMidi.isFull(SunMidi.active())) createTrack('midi', 'Extrahierte MIDI');   // ganze Songs nicht überschreiben
+      out.forEach(n => { dawState.stepVelocities[n.start] = n.vel; });
       dawState.midiNotes = out;
       syncActiveMidiTrackFromState();
       switchBottomTab('midi');

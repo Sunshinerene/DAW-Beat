@@ -95,7 +95,7 @@
   function splitAt(i) { const s = S(), x = s[i]; if (!x || x.bars < 2) return false; const a = x.bars >= 8 ? Math.round(x.bars / 8) * 4 : Math.floor(x.bars / 2), y = { id: newId(), name: x.name, bars: x.bars - a, color: x.color }; x.bars = a; s.splice(i + 1, 0, y); dawState.tracks.forEach(t => { if (t.sectionClips && t.sectionClips[x.id] === false) t.sectionClips[y.id] = false; }); if (fitted()) stamp(); return true; }
   function remove(i) { const s = S(); if (s.length < 2 || !s[i]) return false; const x = s.splice(i, 1)[0], k = Math.max(0, i - 1); if (contentBars() > 0) s[k].bars += x.bars; if (x.bpm) s[0].bpm = x.bpm; if (fitted()) stamp(); return true; }
   /* sehr schmale Felder: Kürzel statt abgeschnittener Namen */
-  const abbr = n => { const m = /^(\S)\S*(?:\s+(\d+))?/.exec(String(n || '?')); return m ? m[1].toUpperCase() + (m[2] || '') : '?'; };
+  const abbr = n => { const m = /^(\S)\S*(?:\s+(\d+))?/.exec(String(n || '?')); return m ? (/^instrumental/i.test(n) ? 'In' : m[1].toUpperCase()) + (m[2] || '') : '?'; };
 
   /* ---------------------------------------------------------------- Fenster */
   let openIx = -1;
@@ -141,17 +141,23 @@
   }
 
   /* ---------------------------------------------------------------- Hinweis-Leiste über den Spuren (doppelte Instrumente · Aufbau passt nicht) */
-  let sig = '';
+  let sig = '', askFile = false;
+  async function midiFull(b, files) {
+    b.disabled = true; b.textContent = 'Lade …'; undo(); const r = files ? { n: await SunMidi.reload(Object.assign(files, { manual: true })), want: 1 } : await SunMidi.upgrade(), left = SunMidi.foldedTracks().length; askFile = left > 0; SunMidi.kill(); if (window.SunPairs) SunPairs.refresh();
+    say(r.n ? `${r.n} MIDI-${r.n === 1 ? 'Spur' : 'Spuren'} in voller Länge geladen.` + (left ? ` Für ${left} fehlt die Datei.` : '') : 'Die MIDI-Dateien sind nicht mehr gespeichert. Wähle bitte die ZIP von Suno.', r.n ? 'success' : 'warn');
+  }
+  function pickMidi(b) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.zip,.mid,.midi,application/zip,audio/midi'; i.onchange = async () => { try { const l = (await window.__importTools.collect([...i.files])).filter(x => x.kind === 'midi').map(x => ({ name: x.name, get: async () => { const q = await x.get(); return q.arrayBuffer ? q.arrayBuffer() : q; } })); await midiFull(b, l); } catch (e) { say('Datei nicht lesbar: ' + (e && e.message), 'warn'); } sig = '?'; hint(); }; i.click(); }
   function hint() {
     const lanes = document.getElementById('multitrack-lanes'); if (!lanes || typeof dawState === 'undefined') return; let el = document.getElementById('sp-hint');
-    const pairs = window.SunPairs ? SunPairs.candidates().length : 0, fit = !pairs && needsFit(), k = pairs ? 'p' + pairs : fit ? 'f' + contentBars() + '/' + sum() : ''; if (k === sig && (el || !k)) return; sig = k;
+    const pairs = window.SunPairs ? SunPairs.candidates().length : 0, old = !pairs && window.SunMidi ? SunMidi.foldedTracks().length : 0, fit = !pairs && !old && needsFit(), k = pairs ? 'p' + pairs : old ? 'm' + old + askFile : fit ? 'f' + contentBars() + '/' + sum() : ''; if (k === sig && (el || !k)) return; sig = k;
     if (!el) { el = document.createElement('div'); el.id = 'sp-hint'; el.setAttribute('role', 'status'); lanes.parentNode.insertBefore(el, lanes);
       el.addEventListener('click', async e => { const b = e.target.closest('[data-sp]'); if (!b) return; const a = b.dataset.sp;
         if (a === 'pair') { undo(); const n = SunPairs.linkAll(); SunPairs.refresh(); say(n === 1 ? '1 Instrument zusammengefasst – es spielt das Audio.' : `${n} Instrumente zusammengefasst – es spielt jeweils das Audio.`, 'success'); }
-        else if (a === 'nopair') SunPairs.keepAll(); else if (a === 'fit') { b.disabled = true; b.textContent = 'Vergleiche …'; await runDetect(); } else if (a === 'nofit' && S()[0]) S()[0].keep = true;
+        else if (a === 'midi') await midiFull(b); else if (a === 'midifile') { pickMidi(b); return; } else if (a === 'nomidi') SunMidi.foldedTracks().forEach(t => { t.foldOk = true; }); else if (a === 'nopair') SunPairs.keepAll(); else if (a === 'fit') { b.disabled = true; b.textContent = 'Vergleiche …'; await runDetect(); } else if (a === 'nofit' && S()[0]) S()[0].keep = true;
         sig = '?'; hint(); }); }
     el.hidden = !k; if (!k) { el.innerHTML = ''; return; }
     el.innerHTML = pairs ? `<span>${pairs === 1 ? '1 Instrument liegt' : pairs + ' Instrumente liegen'} doppelt vor: als Audio und als MIDI. Beides spielt gleichzeitig.</span><button type="button" class="pri" data-sp="pair">Zusammenfassen</button><button type="button" data-sp="nopair">So lassen</button>`
+      : old ? `<span>${old === 1 ? '1 MIDI-Spur ist' : old + ' MIDI-Spuren sind'} noch auf 2 Takte zusammengestaucht (alte Version). Das überlastet das Handy.</span><button type="button" class="pri" data-sp="${askFile ? 'midifile' : 'midi'}">${askFile ? 'ZIP wählen' : 'In voller Länge laden'}</button><button type="button" data-sp="nomidi">So lassen</button>`
       : `<span>Dein Song hat ${contentBars()} Takte, der Songaufbau nur ${sum()}.</span><button type="button" class="pri" data-sp="fit">Aufbau erkennen</button><button type="button" data-sp="nofit">So lassen</button>`;
   }
   /* Drehen des Handys: Feldbreiten (Name oder Kürzel) neu bestimmen – nur bei neuer Breite, damit die Tastatur beim Umbenennen nichts neu zeichnet */

@@ -30,8 +30,10 @@
             if (cmd === 0x90 && velocity > 0) {
               await audioEngine.ensureCtx();
               let clampedNote = note;
-              while (clampedNote < 36) clampedNote += 12;
-              while (clampedNote > 71) clampedNote -= 12;
+              if (!SunMidi.isFull(SunMidi.active())) {
+                while (clampedNote < 36) clampedNote += 12;
+                while (clampedNote > 71) clampedNote -= 12;
+              }
 
               // Live audition
               const activeMidi = getActiveMidiTrack();
@@ -41,7 +43,7 @@
               // Record into Piano Roll if armed
               if (dawState.midiRecArmed && activeMidi) {
                 const secPer16th = (60 / dawState.bpm) / 4;
-                const step32 = Math.floor(dawState.playheadSec / secPer16th) % 32;
+                const full = SunMidi.isFull(activeMidi), step32 = full ? Math.floor(dawState.playheadSec / secPer16th) : Math.floor(dawState.playheadSec / secPer16th) % 32;
                 dawState.midiNotes.push({
                   id: Date.now() + Math.random(),
                   pitch: clampedNote,
@@ -49,7 +51,7 @@
                   dur: 2,
                   vel: velocity
                 });
-                dawState.stepVelocities[step32] = velocity;
+                if (!full) dawState.stepVelocities[step32] = velocity;
                 syncActiveMidiTrackFromState();
                 drawPianoRoll();
                 drawVelocityLane();
