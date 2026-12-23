@@ -230,7 +230,23 @@
   FxView.prototype.sb = function (v) { return window.SunPerf && SunPerf.level() >= 1 ? 0 : v; };   // Weichzeichner (teuer) entfällt in den Sparstufen
   FxView.prototype.rrp = function (off) { const g = this.g, p = this.pad - off, w = this.size + off * 2, h = this.h + off * 2, r = clamp(this.rad + off, 0, Math.min(w, h) / 2); g.moveTo(p + r, p); g.arcTo(p + w, p, p + w, p + h, r); g.arcTo(p + w, p + h, p, p + h, r); g.arcTo(p, p + h, p, p, r); g.arcTo(p, p, p + w, p, r); g.closePath(); };
   FxView.prototype.rr = function (off) { this.g.beginPath(); this.rrp(off); };
+  /* Nur gewählte Seiten (t r b l): Trapeze bis zur 45°-Linie der Ecken … */
+  FxView.prototype.sideClip = function (sd) {
+    const g = this.g, W = this.size + this.pad * 2, H = this.h + this.pad * 2, D = Math.min(W, H) / 2, P = { t: [0, 0, W, 0, W - D, D, D, D], r: [W, 0, W, H, W - D, H - D, W - D, D], b: [W, H, 0, H, D, H - D, W - D, H - D], l: [0, H, 0, 0, D, D, D, H - D] };
+    g.beginPath(); sd.split('').forEach(k => { const p = P[k]; g.moveTo(p[0], p[1]); for (let i = 2; i < 8; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }); g.clip();
+  };
+  /* … und an den offenen Enden weich auslaufen, damit der Effekt nicht abgehackt aufhört */
+  FxView.prototype.sideFade = function (sd) {
+    const g = this.g, W = this.size + this.pad * 2, H = this.h + this.pad * 2, c = (this.rad + this.pad) * 0.29, fx = Math.min(34, W * 0.14), fy = Math.min(9, H * 0.15), G = { l: [0, 0, c + fx, 0, c], r: [W, 0, W - c - fx, 0, c], t: [0, 0, 0, c + fy, c], b: [0, H, 0, H - c - fy, c] };
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    'trbl'.split('').forEach(k => { if (sd.indexOf(k) >= 0) return; const q = G[k], len = (k === 'l' || k === 'r' ? fx : fy) + c, gr = g.createLinearGradient(q[0], q[1], q[2], q[3]); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(clamp(c / len, 0, 1), 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(k === 'r' ? W - len : 0, k === 'b' ? H - len : 0, k === 'l' || k === 'r' ? len : W, k === 't' || k === 'b' ? len : H); });
+    g.restore();
+  };
   FxView.prototype.draw = function (fx, ts, live) {
+    const sd = this.sides && this.sides !== 'trbl' && fx !== 'off' && this.geo ? this.sides : ''; if (!sd) return this.paint(fx, ts, live);
+    const g = this.g; g.clearRect(0, 0, this.size + this.pad * 2, this.h + this.pad * 2); g.save(); this.sideClip(sd); try { this.paint(fx, ts, live); } finally { g.restore(); } this.sideFade(sd);
+  };
+  FxView.prototype.paint = function (fx, ts, live) {
     const C0 = this.cfg || S, g = this.g, W = this.size + this.pad * 2, H = this.h + this.pad * 2, sp = this.spec, gap = 2.2, maxL = Math.max(2, this.pad - gap - 0.6), geo = this.geo, big = this.size >= 70, wide = this.h !== this.size, n = wide ? clamp(Math.round(geo.len / 9), 44, 160) : (big ? 64 : 44);
     this.q = { br: C0.bright / 100, al: 1 - C0.trans / 100, cm: C0.color }; const th = clamp((C0.thick || 100) / 100, 0.5, 2.2), ws = clamp(this.pad / 7, 0.7, 2.2) * th, spd = clamp((C0.speed || 100) / 100, 0.4, 2.2), tt = ts * spd;   // tt = Tempo-Zeit nur für Drehungen/Flackern (Pulse nutzen die echte Zeit)
     g.clearRect(0, 0, W, H); if (!geo || fx === 'off') return; const C = this.cols, lv = d => sp[clamp(Math.round(d * (sp.length - 1)), 0, sp.length - 1)];
@@ -479,7 +495,7 @@
     binds.add(bd); bd.refresh(); return bd;
   }
   /* Effekt-Rand um eine ganze Leiste (Dockbar): eine Zeichenfläche über der Leiste, der Effekt läuft im schmalen Band am Innenrand.
-     o = { cfg: () => Einstellungen (fx, gain, mode, color, reach, bright, trans, speed, thick, on), live: () => bool, data: () => Uint8Array|null, enabled: () => bool, pad: Basisbreite in px, demo: true → immer Beispiel-Beat (Vorschau) }
+     o = { cfg: () => Einstellungen (fx, gain, mode, color, reach, bright, trans, speed, thick, on), live: () => bool, data: () => Uint8Array|null, enabled: () => bool, pad: Basisbreite in px, sides: () => 'trbl' (Auswahl der Seiten, fehlt = alle), demo: true → immer Beispiel-Beat (Vorschau) }
      Rückgabe: { host, v, layout(), refresh(), needs(), step(), destroy() } */
   function rim(host, o) {
     o = o || {}; const cv = document.createElement('canvas'); cv.className = 'cv-rim'; cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
@@ -490,8 +506,8 @@
     const clear = () => { if (drawn) { v.g.setTransform(1, 0, 0, 1, 0, 0); v.g.clearRect(0, 0, cv.width, cv.height); drawn = false; key = ''; } };
     r.layout = () => {
       if (!on() || !shown()) { clear(); return; } const c = cfg(), w = host.clientWidth, h = host.clientHeight; if (w < 24 || h < 14) return;
-      const pad = clamp(Math.round((o.pad || 8) * c.reach / 100), 3, 18), cs = getComputedStyle(host), br = parseFloat(cs.borderTopLeftRadius) || 0, k = [w, h, pad, Math.round(br), c.fx].join('|');
-      if (k === key) return; key = k; v.cfg = c; v.layout(Math.max(10, w - pad * 2), pad, Math.max(2, br - pad), Math.max(8, h - pad * 2)); v.draw(c.fx, performance.now(), false); drawn = true;
+      const pad = clamp(Math.round((o.pad || 8) * c.reach / 100), 3, 18), cs = getComputedStyle(host), br = parseFloat(cs.borderTopLeftRadius) || 0, sd = o.sides ? o.sides() : 'trbl', k = [w, h, pad, Math.round(br), c.fx, sd].join('|');
+      if (k === key) return; key = k; v.cfg = c; v.sides = sd; v.layout(Math.max(10, w - pad * 2), pad, Math.max(2, br - pad), Math.max(8, h - pad * 2)); v.draw(c.fx, performance.now(), false); drawn = true;
     };
     r.refresh = () => { key = ''; r.layout(); wake(); };
     r.needs = () => { if (!on() || !shown() || reduced()) return false; const c = cfg(), md = c.mode || 'music'; return !!o.demo ? md !== 'static' : md === 'anim' || (md === 'music' && !!(o.live && o.live())); };

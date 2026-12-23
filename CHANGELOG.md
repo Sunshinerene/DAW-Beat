@@ -2,6 +2,13 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.82 · 2026-12-23 · DJ Sunny flüssiger, Dockbar-Effekt mit Seiten
+- Fix: **Kein graues Abspiel-Symbol mehr.** DJ Sunny steht sofort als Bild da, auch bevor das Video geladen ist oder solange die Musik pausiert.
+- Besser: **Weicher Wechsel in der Video-Schleife.** Das nächste Video läuft schon unsichtbar mit, bevor es eingeblendet wird, und liegt ganz im Speicher. Außerdem wird das Bild beim Überblenden nicht mehr kurz dunkler.
+- Neu: **DJ Sunny füllt im Hochformat den ganzen Bildschirm.** Die Bedienung liegt darüber, ein Tipp aufs Bild blendet sie aus. Der neue Knopf neben dem X schaltet auf „ganzes Bild“ um, deine Wahl bleibt gemerkt.
+- Neu: **Der Dockbar-Effekt beachtet die Seiten.** Er folgt jetzt „Seiten der Fenster“ (Standard: nur unten). Unter **Optionen → Effekte → Dockbar-Effekt → „Seiten der Leisten“** wählst du bei Bedarf etwas anderes. Für das bisherige Aussehen rundum tippst du dort alle vier Seiten an.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.81 · 2026-12-23 · Jam ist jetzt in der Haupt-App
 - Neu in der Haupt-App: **Jam** – spiele deinen Song als Pads. Einschalten unter **Optionen → Labor (Beta) → „Jam“**, danach im Menü (☰) auf „🎹 Jam“ tippen, am besten im Querformat.
 - So geht es: Jede Audio-Spur wird zu einer Reihe mit vier Pads aus **ganzen Takten**. Antippen startet eine Schleife, weitere Pads steigen auf der nächsten Eins ein und bleiben im Takt.

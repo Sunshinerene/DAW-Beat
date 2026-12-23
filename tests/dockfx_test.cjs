@@ -2,6 +2,7 @@
 const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const WORK=process.argv[2];
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
+const Cover_FX=()=>['ring','dots','wave','pulse','orbit','frame','glow','both','flick','chase','blur','light','aura'];
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x||'')}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch();
 const mk=async(pre)=>{const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const pg=await ctx.newPage();pg.errs=[];pg.on('pageerror',e=>pg.errs.push(e.message));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
@@ -41,6 +42,16 @@ const col=async c=>{await ev(c=>DockFx.set({mode:'static',color:c,fx:'frame',bri
 const ca=await col('accent'),cb=await col('second'),cr=await col('rainbow');
 const dist=(x,y)=>Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(x[2]-y[2]);
 T('Farbe: „Akzent“, „Zweitfarbe“ und „Regenbogen“ sehen verschieden aus',dist(ca,cb)>40&&dist(ca,cr)>20&&dist(cb,cr)>20,JSON.stringify([ca,cb,cr]));
+// ---- 1.82: Seiten – wie die Fenster oder eigene Auswahl
+const sidePx=()=>ev(()=>{const c=document.querySelector('#bottom-nav .cv-rim'),w=c.width,h=c.height,x=c.getContext('2d'),b=Math.round(9*w/c.clientWidth);const sum=(X,Y,W,H)=>{const d=x.getImageData(X,Y,W,H).data;let s=0;for(let i=3;i<d.length;i+=4)s+=d[i];return s>0};const cx=Math.round(w*.4),cw=Math.round(w*.2),cy=Math.round(h*.45),ch=Math.max(1,Math.round(h*.1));return (sum(cx,0,cw,b)?'t':'')+(sum(w-b,cy,b,ch)?'r':'')+(sum(cx,h-b,cw,b)?'b':'')+(sum(0,cy,b,ch)?'l':'')});
+await ev(()=>{FX.set({sides:'b'});DockFx.set({fx:'frame',mode:'static',color:'theme',sides:''})});await pg.waitForTimeout(300);
+const sdA=[await sidePx()];for(const q of ['t','rl','trbl']){await ev(q=>FX.set({sides:q}),q);await pg.waitForTimeout(250);sdA.push(await sidePx())}
+T('Seiten: Dockbar-Effekt folgt „Seiten der Fenster“ (unten → oben → rechts+links → rundum)',sdA.join()==='b,t,rl,trbl',sdA.join());
+await ev(()=>{FX.set({sides:'b'})});const sdB=[];for(const q of ['t','r','b','l','tb','trbl']){await ev(q=>DockFx.set({sides:q}),q);await pg.waitForTimeout(200);sdB.push(await sidePx())}
+T('Seiten: eigene Auswahl der Leisten geht vor',sdB.join()==='t,r,b,l,tb,trbl',sdB.join());
+const sdF=[];for(const f of Cover_FX()){await ev(f=>DockFx.set({sides:'b',fx:f}),f);await pg.waitForTimeout(140);const r=await sidePx();if(r!=='b'&&!(f==='light'||f==='orbit'||f==='pulse')||/[trl]/.test(r))sdF.push(f+':'+r)}
+T('Seiten: gilt für alle Effekte – an den abgewählten Seiten bleibt nichts stehen',sdF.length===0,sdF.join());
+await ev(()=>DockFx.set({sides:'xx',fx:'frame'}));T('Seiten: ungültige Auswahl → wie die Fenster',await ev(()=>DockFx.get().sides===''&&DockFx.sides()==='b'));
 // ---- Getrennt vom Cover
 await ev(()=>DockFx.set({fx:'aura',mode:'anim',color:'theme',speed:160,thick:150}));
 T('Dock-Einstellungen ändern das Cover nicht (eigener Speicher)',await ev(()=>{const c=JSON.parse(localStorage.getItem('sunshine.cover')||'{}'),d=JSON.parse(localStorage.getItem('sunshine.dockfx'));return c.fx===undefined&&Cover.settings().fx==='ring'&&Cover.settings().speed===100&&d.fx==='aura'&&d.speed===160&&d.thick===150}));
@@ -55,6 +66,12 @@ await ev(()=>DockFx.set({daw:true}));await pg.waitForTimeout(300);
 await ev(()=>{Player.open()});await pg.waitForTimeout(1200);
 T('Player geöffnet: auch seine Leiste bekommt den Effekt, die DAW-Leiste schläft',await ev(()=>!!document.querySelector('#pl-dock .cv-rim')&&DockFx.needs().daw===false));
 await ev(()=>{Player.close()});await pg.waitForTimeout(500);
+// ---- Seiten in den Optionen
+await ev(()=>document.getElementById('btn-settings').click());await pg.waitForTimeout(500);await ev(()=>OptNav.page('fx'));await pg.waitForTimeout(400);
+const sdU=()=>ev(()=>[...document.querySelectorAll('[data-df-side]')].map(b=>(b.dataset.dfSide||'=')+(b.getAttribute('aria-pressed')==='true'?1:0)).join(''));
+const u0=await sdU();await ev(()=>document.querySelector('[data-df-side="t"]').click());const u1=await sdU(),g1=await ev(()=>DockFx.get().sides);await ev(()=>{document.querySelector('[data-df-side="t"]').click();document.querySelector('[data-df-side="b"]').click()});const u2=await sdU();await ev(()=>document.querySelector('[data-df-side=""]').click());const u3=await sdU();
+T('Optionen: Seiten der Leisten antippen = eigene Auswahl, letzte Seite bleibt, „Wie Fenster“ stellt zurück',u0==='=1t0r0b1l0'&&u1==='=0t1r0b1l0'&&g1==='tb'&&u2==='=0t0r0b1l0'&&u3===u0&&await ev(()=>JSON.parse(localStorage.getItem('sunshine.dockfx')).sides===''),[u0,u1,g1,u2,u3].join(' '));
+await ev(()=>{const m=document.getElementById('settings-modal');if(m)m.remove()});await pg.waitForTimeout(300);
 // ---- Zurücksetzen
 await ev(()=>document.getElementById('btn-settings').click());await pg.waitForTimeout(500);await ev(()=>OptNav.page('fx'));await pg.waitForTimeout(400);
 await ev(()=>document.querySelector('[data-df-reset]').click());await pg.waitForTimeout(300);
