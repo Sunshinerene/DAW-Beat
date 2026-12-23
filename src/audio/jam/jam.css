@@ -78,3 +78,32 @@
 #jm-root .jm-chip[hidden]{display:none}
 #jm-root .jm-dot.jm-held{opacity:.9;animation:jm-pulse 1.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#jm-root .jm-pad.jm-on,#jm-root .jm-dot.jm-held{animation:none}}
+
+/* 1.78: aufgeräumte Kopfzeile, Wellenform und Fortschritt auf den Pads, Fenster „Einstellungen“ */
+#jm-root .jm-st{color:#aeb7e0;font-size:12px;font-weight:700}
+#jm-root .jm-tp{display:inline-flex;align-items:center;gap:8px;margin-left:2px}
+#jm-root .jm-seg{display:flex;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);padding:3px;gap:2px}
+#jm-root .jm-seg button{min-height:38px;min-width:58px;padding:0 12px;border:0;border-radius:18px;background:transparent;color:#c9d0f5;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+#jm-root .jm-seg button[aria-pressed="true"]{background:rgb(var(--daw-accent));color:#10131c}
+#jm-root .jm-h .jm-chip{min-height:44px;gap:6px}
+#jm-root .jm-chip.jm-stop:disabled{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);color:#aeb7e0}
+#jm-root .jm-pad{position:relative;overflow:hidden}
+#jm-root .jm-pad b,#jm-root .jm-pad small{position:relative;z-index:1}
+#jm-root .jm-pad b{position:absolute;left:10px;top:6px;font-size:13px;line-height:1.2;opacity:.85}
+#jm-root .jm-pad small{position:absolute;right:9px;bottom:5px;font-size:10px;line-height:1.2;font-weight:700}
+#jm-root .jm-w{position:absolute;left:6px;right:6px;top:22%;width:calc(100% - 12px);height:54%;opacity:.55;pointer-events:none}
+#jm-root .jm-pad.jm-on .jm-w,#jm-root .jm-pad.jm-lit .jm-w{opacity:.8}
+#jm-root .jm-pr{position:absolute;inset:0;background:rgba(255,255,255,.3);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+#jm-root .jm-pad.jm-on{animation:none}
+#jm-root .jm-pad.jm-wait{border-style:dashed;border-width:2px;animation:jm-wait .5s ease-in-out infinite alternate}
+#jm-root .jm-pad.jm-end{box-shadow:none;opacity:.6}
+@keyframes jm-wait{to{background:color-mix(in srgb,var(--pc) 55%,transparent)}}
+#jm-root .jm-set{max-height:min(74%,560px);background:rgb(12,14,32)}
+#jm-root .jm-set-b{overflow-y:auto;display:flex;flex-direction:column;gap:14px;min-height:0;padding-bottom:4px;overscroll-behavior:contain}
+#jm-root .jm-set-t{display:block;font-size:12px;font-weight:800;color:#aeb7e0;margin-bottom:6px}
+#jm-root .jm-set-c{display:flex;flex-wrap:wrap;gap:6px}
+#jm-root .jm-set-c small{flex-basis:100%;font-size:11px;line-height:1.4;color:#aeb7e0}
+#jm-root .jm-set-c .jm-roots{flex-basis:100%}
+@media (max-width:560px){#jm-root .jm-h>b{font-size:17px;letter-spacing:.08em}#jm-root .jm-more{order:1}#jm-root .jm-seg{order:2;flex:1 1 200px}#jm-root .jm-seg button{flex:1;min-width:0;padding:0 6px}#jm-root .jm-stop{order:3}#jm-root .jm-rv{order:4}#jm-root .jm-rv span{display:none}#jm-root .jm-row{grid-template-columns:56px repeat(4,minmax(0,1fr))}#jm-root .jm-name{font-size:11px;padding-left:6px}#jm-root .jm-pad small{right:0;left:0;text-align:center}}
+@media (orientation:landscape) and (max-height:520px){#jm-root .jm-set{max-height:none;top:0;border-radius:0;border-top:0;border-left:1px solid rgba(255,255,255,.22)}#jm-root .jm-pad b{font-size:13px}}
+@media (prefers-reduced-motion:reduce){#jm-root .jm-pad.jm-wait{animation:none}}

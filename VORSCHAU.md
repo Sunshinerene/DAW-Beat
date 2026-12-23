@@ -4,17 +4,17 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.78 – in Arbeit
+## Version 1.79 – in Arbeit
 
 ### Kommt definitiv
-- Jam überarbeiten: Funktionen und Bedienung (zuerst in der Test-App „DAW Beta“)
+- Jam, nächster Schritt: Lautstärke und Stumm je Spur, eigene Pads (lange drücken und die Stelle im Song selbst wählen) – zuerst in der Test-App „DAW Beta“
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
-- Speichern (1.77, neue APK): In der DAW etwas exportieren (WAV oder MP3), dann in der Dateien-App unter Download → SunshineDAW nachsehen. Liegt die Datei da, und lässt sie sich abspielen?
-- Sicherung (1.77): Optionen → Updates & Datensicherung → „Alles sichern“. Liegt die ZIP unter Download → SunshineDAW, und passt die Größe? Erscheint nach dem ersten Start (etwa eine Minute ohne Musik) auch eine Datei im Unterordner „Sicherung“ – oder bei großen Datenmengen die Erinnerung auf der Startseite?
+- Jam, neu (1.78, nur DAW Beta): Song mit Stems laden, Menü ☰ → „🎹 Jam“, am besten quer. Schlagzeug-Pad antippen, dann Bass und weitere Spuren dazu. Bleiben die Schleifen zusammen, und beginnen sie auf der Eins (sonst Einstellungen → „Eins verschieben“)? Passen die vier Ausschnitte je Spur, und sind 2 Takte ein guter Standard?
+- Jam, Rückblick (1.78): Ein paar Schleifen laufen lassen, dann ⏪. Beginnt der Ausschnitt auf der Eins, und passt er als neue Spur in die DAW?
 - Beat-Sync (1.75): Im DJ-Bildschirm zwei Titel mit ähnlichem Tempo laden, A starten, bei B „Sync“ drücken und B starten. Setzt B auf dem Schlag von A ein (Bassdrums übereinander, kein „Flammen“)? Schleicht es sich über ein, zwei Minuten auseinander (Titel mit leicht schwankendem Tempo)? Stimmt „×1/×2/÷2“ neben der BPM, wenn die Erkennung um die Hälfte oder das Doppelte danebenliegt? Bei großen MP3-DJ-Sets sagt Sync, dass der Takt-Anfang unbekannt ist: ist das ein Problem?
 - Player im Alltag (1.35, 1.39, 1.43, 1.48): Startet ein langer Titel (200 MB) aus dem Ordner-Dialog schnell und lässt sich spulen? Bleibt der Player beim Einlesen großer Ordner bedienbar? Schlaf-Timer (Mond oben rechts): klappen „15 Minuten“ und „Nach diesem Titel“, sanftes Ausblenden, auch bei gesperrtem Bildschirm? Titel als Spur (Symbol neben dem X): landet er in der DAW, klappt „Zurück“, kommt bei langen Titeln die Speicher-Rückfrage?
 - Android (1.28 ff.): Bleibt der Ordner nach dem Neustart verbunden? Zeigt die Benachrichtigung Zeit und Tasten? Laufen die Klang-Voreinstellungen auch bei gesperrtem Bildschirm weiter?

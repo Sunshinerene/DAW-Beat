@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.78 · 2026-12-23 · Jam überarbeitet: ganze Takte, die zusammenpassen
+- Neu: **Jeder Pad ist jetzt ein Ausschnitt aus ganzen Takten** (1, 2 oder 4, Standard 2) statt unterschiedlich langer Stücke. Die vier Ausschnitte verteilen sich über den Song, beginnen an Phrasen-Anfängen und lassen stille Stellen aus. Zum Trommeln gibt es die kurzen „Treffer“ weiter (Einstellungen → Pad-Inhalt).
+- Neu: **Alles bleibt im Takt.** Die App misst Tempo und Eins aus deinen Spuren, denn das Projekt-Tempo ist gerundet und läuft über einen ganzen Song weg. In „Dauer“ startet der erste Pad sofort, jeder weitere steigt auf der nächsten Eins an der richtigen Stelle ein. Liegt die Eins daneben, hilft „Eins verschieben“.
+- Neu: **Pads zeigen, was drin ist und was läuft:** Wellenform, Stelle im Song und Fortschritt. Gestrichelt heißt: wartet auf die Eins.
+- Besser: **Aufgeräumte Kopfzeile** – Betriebsart (Einmal · Halten · Dauer), Stopp, Rückblick. Alles andere liegt im Fenster „Einstellungen“ (Regler oben rechts). Deine Wahl bleibt gemerkt.
+- Besser: Der **Rückblick** beginnt nach Schleifen genau auf der Eins. „■ Stopp“ beendet alles sofort.
+- Hinweis: Jam gibt es weiterhin nur in der Test-App „DAW Beta“. Nur Live-Update nötig, keine neue APK.
+
 ## 1.77 · 2026-12-23 · Dateien werden in der Android-App wirklich gespeichert
 - Fix: **Exporte und Sicherungen landen jetzt als Datei auf dem Handy.** In der Android-App fehlte bisher der Teil, der Dateien schreibt: „Alles sichern“ und der Export (WAV, MP3, Opus, MIDI, Stems) konnten „gespeichert“ melden, obwohl keine Datei entstand. Ab jetzt liegt alles unter **Download/SunshineDAW**, und die Meldung nennt den Ort. Klappt das Speichern nicht (z. B. Speicher voll), sagt die App das. **Dafür ist einmal die neue APK nötig.**
 - Fix: **Wöchentliche Sicherung** – sie konnte in der Android-App nie laufen. Jetzt schreibt sie still nach **Download/SunshineDAW/Sicherung** (die letzten 4 bleiben). Weil frühere Sicherungen nur scheinbar existieren, wird nach dem Update beim ersten Start gleich eine angelegt, sofern gerade keine Musik läuft.
