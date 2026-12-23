@@ -4,7 +4,7 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.84 – in Arbeit
+## Version 1.85 – in Arbeit
 
 ### Kommt definitiv
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
@@ -12,8 +12,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
-- DJ Sunny (1.83): Player öffnen, ohne die Musik zu starten – steht Sunny sofort da statt des grauen Symbols? Musik ein, zwei Minuten laufen lassen: Tanzt Sunny jetzt ohne Hänger durch? Vollbild im Hochformat: Gefällt „füllend“, oder lieber „ganzes Bild“?
-- Dockbar-Effekt (1.82): Leuchtet er nur an den Seiten, die du gewählt hast – in der DAW, im Player und auf der Startseite?
+- DJ Sunny (1.84): Gefällt der kürzere Übergang zwischen den Videos? Steht Sunny beim Öffnen des Players sofort da statt des grauen Symbols? Vollbild im Hochformat: lieber „füllend“ oder „ganzes Bild“?
 - Jam in der Haupt-App (1.81): Optionen → Labor → „Jam“ einschalten, Song mit Stems laden, Menü ☰ → „🎹 Jam“. Läuft alles so wie in der Test-App? Rückblick → „In DAW-Spur“: Passt die neue Spur zum Rest deines Projekts?
 - Beat-Sync (1.75): Im DJ-Bildschirm zwei Titel mit ähnlichem Tempo laden, A starten, bei B „Sync“ drücken und B starten. Setzt B auf dem Schlag von A ein (Bassdrums übereinander, kein „Flammen“)? Schleicht es sich über ein, zwei Minuten auseinander (Titel mit leicht schwankendem Tempo)? Stimmt „×1/×2/÷2“ neben der BPM, wenn die Erkennung um die Hälfte oder das Doppelte danebenliegt? Bei großen MP3-DJ-Sets sagt Sync, dass der Takt-Anfang unbekannt ist: ist das ein Problem?
 - Player im Alltag (1.35, 1.39, 1.43, 1.48): Startet ein langer Titel (200 MB) aus dem Ordner-Dialog schnell und lässt sich spulen? Bleibt der Player beim Einlesen großer Ordner bedienbar? Schlaf-Timer (Mond oben rechts): klappen „15 Minuten“ und „Nach diesem Titel“, sanftes Ausblenden, auch bei gesperrtem Bildschirm? Titel als Spur (Symbol neben dem X): landet er in der DAW, klappt „Zurück“, kommt bei langen Titeln die Speicher-Rückfrage?

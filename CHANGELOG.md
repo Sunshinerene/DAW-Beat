@@ -2,6 +2,11 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.84 · 2026-12-23 · DJ Sunny: kürzere Übergänge
+- Besser: **Die beiden Sunny-Videos überschneiden sich nur noch ganz kurz** (0,1 bis 0,2 statt bis zu 0,6 Sekunden). Dadurch sieht man Sunny beim Wechsel kaum noch doppelt.
+- Besser: Das zweite Video endet etwas früher, bevor die Bewegung am Schluss langsamer wird.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.83 · 2026-12-23 · DJ Sunny tanzt ohne Hänger durch
 - Fix: **Hänger am Ende der Sunny-Videos.** Beide Videos stehen bei Sekunde 9 rund eine Sekunde lang fast still. Diese Stelle wird jetzt übersprungen, und Sunny tanzt direkt weiter.
 - Besser: **Weniger Wiederholung.** Das zweite Video beginnt mit denselben zehn Sekunden wie das erste. Die laufen jetzt nur noch einmal pro Schleife.

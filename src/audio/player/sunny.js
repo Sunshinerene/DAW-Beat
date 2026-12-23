@@ -10,7 +10,7 @@
   'use strict';
   const FILES = ['assets/sunny-a.mp4', 'assets/sunny-b.mp4'], WARM = 5, BASE_BPM = 120;   /* Vorlauf in Sekunden; die Videos tanzen etwa wie zu 120 BPM */
   /* rest = Warteposition, from = ab hier sichtbar, to = Ende, xf = Dauer der Überblendung in diesen Clip, lead = Start vor der Überblendung (alles Sekunden im Video) */
-  const CLIPS = [{ rest: 0, from: 0.04, to: 8.8, xf: 0.6, lead: 0.4 }, { rest: 8.85, from: 10, to: 19.9, xf: 0.25, lead: 0.08 }];
+  const CLIPS = [{ rest: 0, from: 0.04, to: 8.8, xf: 0.2, lead: 0.4 }, { rest: 8.85, from: 10, to: 19.7, xf: 0.12, lead: 0.08 }];
   const st = { on: false, host: null, v: [null, null], cur: 0, nxt: 1, failed: 0, bass: 0, tick: null, loaded: false, btn: null, fs: null, fsTick: null, xf: false, rate: 1, avg: 0, hi: 0, lo: 0, armed: false, prevB: 0, lastBeat: 0, ivs: [], bpm: 0, rt: 0, lastRate: 1, warm: 0, fill: true, rateT: 0 };
   try { st.fill = localStorage.getItem('sunshine.sunny.fill') !== '0'; } catch (_) {}
   const fire = () => { try { document.dispatchEvent(new CustomEvent('sunshine-sunny', { detail: { on: st.on && st.failed !== 3 } })); } catch (_) {} };
