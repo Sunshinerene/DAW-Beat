@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.80 · 2026-12-23 · Jam: Lautstärke je Spur und eigene Pads
+- Neu: **Lautstärke und Stumm direkt an der Spur.** Der Spurname links ist jetzt ein Regler: hoch oder runter ziehen ändert die Lautstärke (bis 150 %, bei 100 % rastet er ein), antippen schaltet stumm und wieder an.
+- Neu: **Eigene Pads.** Drück lange auf einen Pad (oder Einstellungen → „Pad bearbeiten“) und wähle auf der Übersicht selbst, welche Stelle des Songs darauf liegt. Feinschritte in Takten und Schlägen, Länge von ½ bis 8 Takten, Vorhören im Takt zu laufenden Schleifen.
+- Neu: **„Für alle Spuren“** legt einen Pad überall auf dieselbe Stelle im Song, zum Beispiel den Refrain. „Automatisch“ holt den Vorschlag der App zurück.
+- Besser: Lautstärken und eigene Pads bleiben je Spur gemerkt. Dein Projekt wird dabei nicht verändert.
+- Besser: Der **Rückblick** trifft die Eins jetzt auf die Probe genau, auch wenn das Handy gerade ausgelastet ist.
+- Hinweis: Nur Live-Update nötig, keine neue APK. Jam gibt es weiterhin nur in der Test-App „DAW Beta“.
+
 ## 1.79 · 2026-12-23 · Jam: Schleifen laufen ohne Pause durch
 - Fix: **Kleine Pause beim Neustart einer Schleife.** Am Ende einer Schleife klingt jetzt das Original kurz weiter und blendet weich in den Anfang über. Vor allem Pads vom Songanfang hatten dort ein Loch, weil die Aufnahme mit ein paar Millisekunden Stille beginnt.
 - Fix: **Rückblick ohne Stille.** Der Ausschnitt enthält nur noch ganze Takte, in denen wirklich Schleifen liefen – nichts mehr von vor dem ersten Pad oder nach „■ Stopp“. Längen, für die nicht genug gespielt wurde, sind gesperrt.
