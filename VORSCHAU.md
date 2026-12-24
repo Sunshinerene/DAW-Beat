@@ -4,18 +4,18 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.92 – in Arbeit
+## Version 1.93 – in Arbeit
 
 ### Kommt definitiv
-- 1.92 – Jam-Szenen: eine ganze Spalte auf einmal starten, den Jam als Arrangement aufnehmen
-- Drums: Muster A bis D, Swing, Anschlagstärke
+- 1.93 – Drums: Muster A bis D, Swing, Anschlagstärke
 - Mehrere Aufnahmen pro Spur, daraus die besten Stellen wählen
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
-- Effekt-Pad (1.91): Klappt das Neigen auf deinem Handy, und rollt der Punkt in die richtige Richtung (Hoch- und Querformat)? Reagiert der Effekt schnell genug? Klingt eine aufgenommene Bewegung beim Abspielen und im Export wie gespielt?
+- Jam-Szenen (1.92): Wechseln alle Spuren sauber auf der Eins? Passen die vorgeschlagenen Songteile, und stimmt der aufgenommene Jam im Song mit dem überein, was du gespielt hast?
+- Effekt-Pad (1.92): Wie klingen Flanger, Lo-Fi, Bremse und Pumpen mit deinem Song? Sitzt das Pumpen auf dem Schlag?
 - Song umbauen (1.90): Läuft der Takt nach mehreren Umbauten sauber durch, oder wird irgendwo ein Wort oder Ton abgeschnitten?
 - Spuren (1.85): Öffne deinen Song und tippe auf „Zusammenfassen“, danach auf „Aufbau erkennen“. Stimmen die Namen? Klingt es ohne das doppelte MIDI sauberer? Sitzen Strophen und Refrains etwa richtig, oder wo liegt die App daneben?
 - Mixer (1.85): Lassen sich die Fader und das Panorama gut mit dem Finger bedienen?

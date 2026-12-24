@@ -40,6 +40,7 @@
       masterTrimDb: 0,
       limiterDb: -1,
       markers: [],
+      jam: null,                 // Jam: gewählte Songteile der Szenen (jam.js)
       pad: [],                   // aufgenommene Bewegungen des Effekt-Pads (effektpad.js)
       arr: null,                 // Song-Umbau: Taktraster und gemerktes Original (songumbau.js)
       project: null,

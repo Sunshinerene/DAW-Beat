@@ -4,7 +4,7 @@ const WORK=process.argv[2];const TW=fs.readFileSync(path.join(__dirname,'fixture
 const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
 let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.91"}');localStorage.setItem('sunshine.jam','{"mode":"shot","len":"hit","q":"off"}')}catch(e){}});
+const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});await ctx.addInitScript(()=>{try{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.92"}');localStorage.setItem('sunshine.jam','{"mode":"shot","len":"hit","q":"off"}')}catch(e){}});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.route(/cdn\.tailwindcss\.com/,r=>r.fulfill({status:200,contentType:'application/javascript',body:TW}));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1|cdn\.tailwindcss\.com)/,r=>r.abort());
@@ -63,7 +63,7 @@ T('Halten: Finger weg = Stimme gestoppt',!(await ev(()=>Jam.state().voices)).inc
 /* Seiten */
 await pg.tap('#jm-root [data-jm="next"]');await pg.waitForTimeout(400);
 s=await ev(()=>Jam.state());T('Seite 2: zwei Reihen (Synth, FX)',s.page===1&&s.rows.length===2&&s.rows.map(r=>r.name).join()==='Synth,FX',[s.page,s.rows.map(r=>r.name)]);
-T('Seite 2: nur zwei Reihen sichtbar',(await ev(()=>document.querySelectorAll('#jm-root .jm-row').length))===2);
+T('Seite 2: nur zwei Reihen sichtbar',(await ev(()=>document.querySelectorAll('#jm-root .jm-row:not(.jm-scn)').length))===2);
 await pg.tap('#jm-root [data-jm="prev"]');await pg.waitForTimeout(300);T('Zurück auf Seite 1',(await ev(()=>Jam.state().page))===0);
 /* Projekt unverändert */
 T('Projekt unverändert (gleiche Spurenzahl, keine neuen Puffer)',await ev(()=>dawState.tracks.length===window.__tn&&Object.keys(dawState.buffers).length===6));

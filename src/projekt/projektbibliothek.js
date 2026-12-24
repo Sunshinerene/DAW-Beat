@@ -72,7 +72,7 @@
     Object.entries(payload.state).forEach(([key, value]) => {
       if (!volatile.has(key) && key in dawState) dawState[key] = value;
     });
-    if (!('arr' in payload.state)) dawState.arr = null; if (!Array.isArray(payload.state.pad)) dawState.pad = [];   // ältere Projekte: kein Umbau, keine Effekt-Bewegungen
+    dawState.jam = payload.state.jam || null; if (!('arr' in payload.state)) dawState.arr = null; if (!Array.isArray(payload.state.pad)) dawState.pad = [];   // ältere Projekte: kein Umbau, keine Effekt-Bewegungen
     dawState.isPlaying = false;
     dawState.playheadSec = 0;
     dawState.isRecordingMic = false;

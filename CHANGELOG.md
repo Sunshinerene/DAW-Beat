@@ -2,6 +2,13 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.92 · 2026-12-24 · Jam-Szenen und mehr Effekte
+- Neu: **Szenen im Jam.** Die vier Knöpfe über den Pads starten eine ganze Spalte auf allen Spuren gleichzeitig, auch auf denen der anderen Seiten. Die nächste Szene steigt genau auf der nächsten Eins ein. Nochmal antippen beendet sie.
+- Neu: **Songteile als Szenen.** Mit „Songteile“ links oben wird jede Spalte zu einem Teil deines Songs, z. B. Intro, Strophe, Refrain, Break. Alle Spuren spielen dann dieselbe Stelle. Szene **lange drücken** und einen anderen Teil wählen.
+- Neu: **Jam als Song aufnehmen.** „●“ drücken und spielen: Szenen, einzelne Pads, Regler und Stummschalten werden mitgeschrieben. „In den Song übernehmen“ baut daraus dein neues Arrangement mit Audio, MIDI und benannten Teilen. „Zurück“ und „Original wiederherstellen“ holen den alten Song wieder.
+- Neu: **Vier weitere Effekte im Effekt-Pad: Flanger, Lo-Fi, Bremse und Pumpen.** Lo-Fi macht den Klang alt und rau, Bremse zieht ihn wie eine Schallplatte bis zum Stillstand herunter, Pumpen duckt ihn im Takt weg. Alle lassen sich aufnehmen und neigen.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.91 · 2026-12-24 · Effekt-Pad
 - Neu: **Effekt-Pad** mit **Filter, Echo, Stottern und Hall**. Finger auf die Fläche legen und bewegen, loslassen beendet den Effekt. Zu finden bei den Werkzeugen unter den Spuren und im Menü ☰.
 - Neu: **Neigen statt Wischen.** Pad gedrückt halten und das Handy kippen: Der Punkt rollt wie eine Murmel. Deine Haltung beim Antippen ist die Mitte.

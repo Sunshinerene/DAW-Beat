@@ -9,7 +9,7 @@
   const SEAM = 0.03, EARLY = 0.03;   /* Nachklang an echten Schnitten · so viel früher darf eine MIDI-Note zum folgenden Teil gehören */
   const S = () => dawState.sections, T_ = () => dawState.tracks, CM = () => window.ClipModel, barS = () => 240 / dawState.bpm, trim = () => (dawState.startOffsetMs || 0) / 1000;
   const copy = x => JSON.parse(JSON.stringify(x));
-  let uid = 0; const nid = p => p + Date.now().toString(36) + (uid++).toString(36);
+  let busy = false, uid = 0; const nid = p => p + Date.now().toString(36) + (uid++).toString(36);
   const grid = () => { const a = dawState.arr; if (a && a.bar) for (const m of [1, 2, 0.5]) if (Math.abs(barS() / (a.bar * m) - 1) < 0.012) return { c: a.c, bar: a.bar * m }; return { c: 0, bar: barS() }; };
   const at = b => { const g = grid(); return g.c + b * g.bar; };
   const contentEnd = () => audioEngine.getContentDurationSec();
@@ -112,7 +112,36 @@
     if (!hasOriginal()) return false; const o = JSON.parse(dawState.arr.orig);
     o.tracks.forEach(q => { const t = T_().find(x => x.id === q.id); if (!t) return; if (q.clips) t.clips = q.clips; else delete t.clips; if (q.auto) t.auto = q.auto; else delete t.auto; t.sectionClips = q.sectionClips;
       if (q.midi) { t.midiNotes = q.midi.n; t.midiLen = q.midi.len; t.midiRef = q.midi.ref || { bpm: dawState.bpm, trim: trim() }; if (t.id === dawState.activeMidiTrackId) dawState.midiNotes = copy(t.midiNotes); } });
-    dawState.sections = o.sections; dawState.markers = o.markers; dawState.pad = o.pad || []; const a = Object.assign({}, dawState.arr); delete a.orig; dawState.arr = a; SunParts.sync(); if (window.SunMidi) SunMidi.sync(); return true;
+    dawState.sections = o.sections; dawState.markers = o.markers; dawState.pad = o.pad || []; const a = Object.assign({}, dawState.arr); delete a.orig; if (a.c0 != null) { a.c = a.c0; delete a.c0; } dawState.arr = a; SunParts.sync(); if (window.SunMidi) SunMidi.sync(); return true;
+  }
+
+  /* ---------------------------------------------------------------- Aus einem Jam (jam.js) wird der Song
+     o = { bars, bar: Taktlänge im Jam (s), ev: [{ id, start: Stelle in der Audiodatei, s, z: Anfang/Ende im Jam, off: Einstieg in der Schleife, len }], sc: [{ bar, name, color }], vol: { id: [[t, Pegel]] } } */
+  async function fromJam(o) {
+    if (busy || !o.ev.length) return false; busy = true;
+    try {
+      if (window.__dawPushUndo) __dawPushUndo(); await align(); if (!dawState.arr.orig) dawState.arr = Object.assign({}, dawState.arr, { orig: snapshot() });
+      const orig = JSON.parse(dawState.arr.orig), k = dawState.arr.bar / o.bar, end = o.bars * dawState.arr.bar, snapB = t => { const b = t / o.bar * 64; return (Math.abs(b - Math.round(b)) < 0.06 ? Math.round(b) / 64 : b / 64) * dawState.arr.bar; };   /* Jam-Zeit → Zeitleiste, auf dem Raster genau */
+      const lvl = (id, t) => { let v = 1; (o.vol[id] || []).forEach(x => { if (x[0] <= t + 0.02) v = x[1]; }); return v; }, beat = o.bar / 4, pieces = {};   /* Pegel je Schlag: Regler-Bewegungen landen als Clip-Lautstärke im Song */
+      o.ev.forEach(e => { let c = e.s, off = e.off; while (c < e.z - 0.02) { const nb = (Math.floor(c / beat + 0.01) + 1) * beat, d = Math.min(e.len - off, e.z - c, nb - c > 0.02 ? nb - c : nb + beat - c), g = lvl(e.id, c); if (g > 0.001) (pieces[e.id] = pieces[e.id] || []).push({ f: e.start + off, s: snapB(c), z: Math.min(end, snapB(c + d)), g }); c += d; off += d; if (off > e.len - 1e-6) off = 0; } });
+      T_().forEach(t => {
+        const L = (pieces[t.id] || []).sort((a, b) => a.s - b.s);
+        if (CM().isAud(t) && dawState.buffers[t.id]) {
+          const dur = dawState.buffers[t.id].duration, out = []; L.forEach(p => { let f = p.f, s = p.s; if (f < 0) { s -= f; f = 0; } const d = Math.min(p.z - s, dur - f); if (d < 0.03) return; const g = Math.round(p.g * 1000) / 1000, w = out.slice(-6).find(q => q.g === g && Math.abs(q.start + q.dur - s) < 1e-3 && Math.abs(q.offset + q.dur - f) < 2e-3);
+            if (w) w.dur = s + d - w.start; else out.push({ id: nid('c'), src: t.id, offset: f, start: s, dur: d, g }); });
+          out.forEach(c => { if (c.g === 1) delete c.g; const room = dur - c.offset - c.dur, last = c.start + c.dur > end - 0.05; if (last) c.fo = 0.02; else if (room > 0.002) { c.seam = Math.min(SEAM, room); c.dur += c.seam; } }); t.clips = out;
+        } else if (window.SunMidi && SunMidi.isFull(t)) {
+          /* MIDI-Hälfte eines Instruments folgt ihrer Audiospur; die Noten kommen aus dem ursprünglichen Song */
+          const m = window.SunPairs && SunPairs.partner(t), src = (orig.tracks.find(q => q.id === t.id) || {}).midi, sp = 15 / dawState.bpm, out = []; if (src && m) { const r = src.ref || { bpm: dawState.bpm, trim: trim() }, q = 15 / r.bpm; (pieces[m.id] || []).forEach(p => src.n.forEach(n => { const f = n.start * q + r.trim; if (f < p.f - EARLY || f >= p.f + (p.z - p.s) - EARLY) return; const st = Math.max(0, p.s + f - p.f); out.push(Object.assign({}, n, { id: nid('n'), start: Math.round(st / sp * 1000) / 1000, dur: Math.max(0.1, Math.round(Math.min(n.dur * q, p.z - st) / sp * 1000) / 1000) })); })); }
+          t.midiNotes = out.sort((a, b) => a.start - b.start || a.pitch - b.pitch); t.midiLen = Math.max(48, o.bars * 16); t.midiRef = { bpm: dawState.bpm, trim: trim() }; if (t.id === dawState.activeMidiTrackId) dawState.midiNotes = copy(t.midiNotes);
+        }
+        delete t.auto; t.sectionClips = {};
+      });
+      const sc = o.sc.slice().sort((a, b) => a.bar - b.bar).filter((x, i, l) => !l[i + 1] || l[i + 1].bar > x.bar); if (!sc.length || sc[0].bar > 0) sc.unshift({ bar: 0, name: 'Jam', color: '' });
+      dawState.sections = sc.map((x, i) => ({ id: nid('p'), name: x.name, bars: Math.max(1, (sc[i + 1] ? sc[i + 1].bar : o.bars) - x.bar), color: x.color || SunParts.COL.teil })); dawState.markers = []; dawState.pad = [];
+      T_().filter(t => !CM().isAud(t) && !(window.SunMidi && SunMidi.isFull(t))).forEach(t => dawState.sections.forEach(x => { t.sectionClips[x.id] = false; }));   /* Schrittmuster liefen im Jam nicht mit: aus, je Teil einschaltbar */
+      const a = dawState.arr; dawState.arr = Object.assign({}, a, { c: 0, c0: a.c0 != null ? a.c0 : a.c }); SunParts.stamp(); dawState.playheadSec = 0; show(); return k > 0;
+    } finally { busy = false; }
   }
 
   /* ---------------------------------------------------------------- Bedienung (jede Aktion: ein Rückgängig-Schritt) */
@@ -122,7 +151,6 @@
     drop: (l, i) => (l.length > 1 ? (l.splice(i, 1), l) : null),
     cut: (l, i, n) => { const have = i === l.length - 1 ? Math.min(l[i].n, lastFull(l.reduce((a, x) => a + x.n, 0) - l[i].n)) : l[i].n; if (have - n < 1) return null; l[i] = Object.assign({}, l[i], { n: have - n }); return l; }
   };
-  let busy = false;
   function show() {
     const e = audioEngine; try { if (window.SunMidi) SunMidi.kill(); } catch (_) {} if (window.SunPad) { SunPad.tidy(); SunPad.changed(); }
     [renderArrangementHeaderBar, renderMultiTrackLanes, drawPianoRoll, drawVelocityLane, updateClockLCD].forEach(f => { try { f(); } catch (x) { console.warn(x); } }); e.syncAudioParams();
@@ -135,5 +163,5 @@
   function restore() { if (busy || !hasOriginal()) return false; if (window.__dawPushUndo) __dawPushUndo(); original(); show(); return true; }
   /* Audio wurde gedehnt (Tonart & Tempo): Raster mitziehen; das gemerkte Original passt nicht mehr */
   function stretched(r) { const a = dawState.arr; if (a && a.bar) dawState.arr = { c: a.c * r, bar: a.bar * r, exact: a.exact }; if (window.SunPad) SunPad.stretch(r); }
-  window.SunArr = { run, restore, original, hasOriginal, align, at, grid, rebuild, stretched, busy: () => busy, list: barsList, SEAM };
+  window.SunArr = { fromJam, run, restore, original, hasOriginal, align, at, grid, rebuild, stretched, busy: () => busy, list: barsList, SEAM };
 })();

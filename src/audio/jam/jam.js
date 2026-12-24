@@ -21,27 +21,31 @@
    (measure: Tempo auf Bruchteile genau, über den ganzen Song nachgeführt), alle Schleifen haben exakt dieselbe Taktlänge und hängen an einer Uhr: Der erste Pad startet
    sofort und setzt die Eins, jeder weitere steigt auf dem nächsten Takt an der richtigen Stelle ein. Pads zeigen Wellenform und Fortschritt; Seltenes liegt im Fenster „Einstellungen“.
    Eigene Pads und Lautstärke (1.80): Der Spurname ist zugleich Regler (hoch/runter ziehen) und Stumm-Taste (antippen). Lange drücken öffnet den Pad-Editor: Stelle im Song auf der
-   Wellenform wählen, Länge ½–8 Takte, vorhören, für alle Spuren übernehmen. Beides wird je Spur gemerkt (sunshine.jam.spuren), das Projekt bleibt unverändert. */
+   Wellenform wählen, Länge ½–8 Takte, vorhören, für alle Spuren übernehmen. Beides wird je Spur gemerkt (sunshine.jam.spuren), das Projekt bleibt unverändert.
+   Szenen (1.92): Die Knöpfe über den Spalten starten eine ganze Spalte auf allen Spuren (auch der anderen Seiten) auf der nächsten Eins. „Songteile“ an: Jede Spalte ist ein Teil
+   aus dem Songaufbau, alle Spuren spielen dieselbe Stelle (Zeit der Audiodatei, auch nach einem Umbau); lange drücken wählt den Teil. Aufnahme (●): merkt sich jeden Start und Stopp;
+   „In den Song übernehmen“ macht daraus Clips, MIDI und Songteile (SunArr.fromJam). */
 (function () {
   'use strict';
   const { esc, say, safe } = window.SunUtil;
   const N = 4;   /* Spuren je Seite = Reihen; Slices je Spur = Spalten */
-  const st = { on: false, root: null, page: 0, mode: 'dauer', rows: [], voices: {}, ptr: {}, view: 'pads', len: 2, shift: 0, tempo: null, tkey: '', tail: {}, setOpen: false, busy: false, ed: null, edit: false, pv: null, tg: {}, mix: {}, fsel: null, snap: true, fcache: {}, fv: {}, fp: {}, tonart: false, scale: 'auto', key: null, keyRoot: null, rootPick: false, bus: null, rec: null, cap: null, revOpen: false, revBars: 4, revVoice: null, revRot: true, lv: {}, fl: null, lastEnd: null, capLoop: null, lastHit: 0, q: 'auto', click: false, clock: null, nextBeat: 0, tick: null };
+  const st = { on: false, root: null, page: 0, mode: 'dauer', rows: [], voices: {}, ptr: {}, view: 'pads', len: 2, shift: 0, tempo: null, tkey: '', tail: {}, setOpen: false, busy: false, ed: null, edit: false, pv: null, tg: {}, mix: {}, fsel: null, snap: true, fcache: {}, fv: {}, fp: {}, tonart: false, scale: 'auto', key: null, keyRoot: null, rootPick: false, bus: null, rec: null, cap: null, revOpen: false, revBars: 4, revVoice: null, revRot: true, lv: {}, fl: null, lastEnd: null, capLoop: null, lastHit: 0, q: 'auto', click: false, clock: null, nextBeat: 0, tick: null, teile: false, scEd: -1, tk: null, tkOpen: false };
   const QBEATS = { off: 0, bar: 4, '4': 1, '8': 0.5, '16': 0.25 }, QLBL = { auto: 'Automatisch', bar: 'Takt', '4': 'Schlag', '8': '1/8', '16': '1/16', off: 'Sofort' };   /* Startraster in Schlägen; „auto“: Dauer auf der Eins, sonst sofort */
   const MODES = { shot: 'Einmal', hold: 'Halten', dauer: 'Dauer' }, LENS = { hit: 'Treffer', 1: '1 Takt', 2: '2 Takte', 4: '4 Takte' }, LENB = [0.5, 1, 2, 4, 8], lenTxt = n => (n === 0.5 ? '½ Takt' : n + (n === 1 ? ' Takt' : ' Takte'));
   const PKEY = 'sunshine.jam';   /* gemerkt: Betriebsart, Pad-Länge, Startraster, Ansicht */
-  (function () { const p = {}; try { SunStore.merge(p, PKEY); } catch (_) {} if (MODES[p.mode]) st.mode = p.mode; if (LENS[p.len]) st.len = p.len === 'hit' ? 'hit' : +p.len; if (p.q in QLBL) st.q = p.q; if (p.view === 'flaeche') st.view = 'flaeche'; })();
+  (function () { const p = {}; try { SunStore.merge(p, PKEY); } catch (_) {} if (MODES[p.mode]) st.mode = p.mode; if (LENS[p.len]) st.len = p.len === 'hit' ? 'hit' : +p.len; if (p.q in QLBL) st.q = p.q; if (p.view === 'flaeche') st.view = 'flaeche'; st.teile = !!p.teile; })();
   /* je Spur: Lautstärke, Stumm, eigene Pads {Spalte: {b: Schläge ab der ersten Eins, n: Takte}} – höchstens 120 Spuren, älteste fallen heraus */
   const TKEY = 'sunshine.jam.spuren'; try { SunStore.merge(st.mix, TKEY); } catch (_) {}
   const mixOf = id => { const m = st.mix[id]; return m && typeof m === 'object' ? m : {}; };
   let mixT = 0;
   function setMix(id, o) {
-    const m = st.mix[id] = Object.assign({}, mixOf(id), o, { ts: Date.now() }); if (m.p && !Object.keys(m.p).length) delete m.p;
-    if ((m.v == null || m.v === 1) && !m.m && !m.p) delete st.mix[id];
+    const m = st.mix[id] = Object.assign({}, mixOf(id), o, { ts: Date.now() }); ['p', 'pt'].forEach(k => { if (m[k] && !Object.keys(m[k]).length) delete m[k]; });
+    if ((m.v == null || m.v === 1) && !m.m && !m.p && !m.pt) delete st.mix[id];
     clearTimeout(mixT); mixT = setTimeout(() => { const k = Object.keys(st.mix).sort((a, b) => (st.mix[b].ts || 0) - (st.mix[a].ts || 0)); k.slice(120).forEach(x => delete st.mix[x]); try { SunStore.save(TKEY, st.mix); } catch (_) {} }, 150);
   }
+  const PK = () => (teileOn() ? 'pt' : 'p');   /* eigene Pads getrennt für „Songteile“ und „je Spur“ */
   const volOf = id => { const v = mixOf(id).v; return v == null ? 1 : Math.max(0, Math.min(VMAX, +v || 0)); }, VMAX = 1.5;
-  const savePrefs = () => { try { SunStore.save(PKEY, { mode: st.mode, len: st.len, q: st.q, view: st.view }); } catch (_) {} };
+  const savePrefs = () => { try { SunStore.save(PKEY, { mode: st.mode, len: st.len, q: st.q, view: st.view, teile: st.teile }); } catch (_) {} };
   const REC_SEC = 40;   /* Länge des Rückblick-Ringpuffers */
   const SEMI = 12;   /* Tonhöhen-Umfang der Fläche: ±12 Halbtöne */
   const rateOf = n => Math.pow(2, n / 12);
@@ -134,9 +138,33 @@
     const beat = barSec() / 4, b0 = gridStart(), n = LENB.includes(+p.n) ? +p.n : 2, max = Math.floor((buf.duration - b0 + 0.004) / beat) - n * 4; if (max < 0) return null;
     const b = Math.max(0, Math.min(max, Math.round(+p.b || 0))), t = b0 + b * beat; return { start: Math.max(0, t), lead: Math.max(0, -t), end: t + n * 4 * beat, bar: Math.floor(b / 4) + 1, bars: n, own: true };
   }
+  /* ---------- Songteile als Spalten (Szenen) ---------- */
+  let partMemo = { k: null, l: null };
+  function parts() {   /* Teile des ursprünglichen Songs: [{ id, name, color, bars, bar: Takt im Jam-Raster }] */
+    if (!hasDaw()) return []; const a = dawState.arr, k = a && a.orig || null; if (k && partMemo.k !== k) partMemo = { k, l: JSON.parse(k).sections }; const s = k ? partMemo.l : dawState.sections; if (!s || !s[0] || !s[0].bpm) return [];
+    const old = 240 / s[0].bpm, bar = Math.abs(old / barSec() - 1) < 0.02 ? barSec() : old, c = a ? (a.c0 != null ? a.c0 : a.c || 0) : 0; let b = 0;
+    return s.map(x => { const t = trim() + c + b * bar, r = { id: x.id, name: x.name, color: x.color, bars: x.bars, bar: Math.max(0, Math.round((t - gridStart()) / barSec())) }; b += x.bars; return r; });
+  }
+  const teileOn = () => st.teile && parts().length > 1;
+  function scenes() {   /* vier Teile: gewählte oder die ersten verschiedenen (Strophe, Refrain … vor Intro und Outro) */
+    const P = parts(), own = (dawState.jam && dawState.jam.s) || []; const base = n => String(n).replace(/\s*\d+$/, '').toLowerCase(), L = []; P.forEach(p => { if (p.bars >= 2 && !L.some(q => base(q.name) === base(p.name))) L.push(p); });
+    while (L.length > N) { const i = L.findIndex(p => /^(outro|intro)/i.test(p.name)); L.splice(L.findIndex(p => /^outro/i.test(p.name)) >= 0 ? L.findIndex(p => /^outro/i.test(p.name)) : i >= 0 ? i : L.length - 1, 1); }
+    P.forEach(p => { if (L.length < N && L.indexOf(p) < 0) L.push(p); }); L.sort((x, y) => x.bar - y.bar);
+    return [0, 1, 2, 3].map(i => P.find(p => p.id === own[i]) || L[i] || null);
+  }
+  const topMemo = new WeakMap();
+  function loudest(buf) { let v = topMemo.get(buf); if (v != null) return v; const d = buf.getChannelData(0), W = Math.round(buf.sampleRate); v = 0; for (let a = 0; a < d.length; a += W) { let q = 0, c = 0; for (let i = a; i < Math.min(d.length, a + W); i += 23) { q += d[i] * d[i]; c++; } v = Math.max(v, q / Math.max(1, c)); } topMemo.set(buf, v); return v; }
+  function partCuts(buf) {
+    const bar = barSec(), b0 = gridStart(), want = st.len === 'hit' ? 2 : st.len, d = buf.getChannelData(0), sr = buf.sampleRate, top = loudest(buf);
+    return scenes().map(p => {
+      if (!p) return null; let n = want; while (n > 1 && n > p.bars) n /= 2; const t = b0 + p.bar * bar; if (t + n * bar > buf.duration + 0.02) return null;
+      let q = 0, c = 0; for (let i = Math.max(0, Math.round(t * sr)), z = Math.min(d.length, Math.round((t + n * bar) * sr)); i < z; i += 11) { q += d[i] * d[i]; c++; } if (!(c && q / c > Math.max(1e-8, top * 0.0025))) return null;   /* Spur schweigt in diesem Teil → freier Pad */
+      return { start: Math.max(0, t), lead: Math.max(0, -t), end: t + n * bar, bar: p.bar + 1, bars: n };
+    });
+  }
   function cutsOf(t) {   /* Ausschnitte einer Spur – je Spur und Einstellung nur einmal berechnet; eigene Pads ersetzen die automatischen */
     const buf = dawState.buffers[t.id]; let c = st.fcache[t.id];
-    if (!c || c.buf !== buf) { const auto = st.len === 'hit' ? slicesOf(buf) : barsOf(buf, st.len), own = mixOf(t.id).p || {}, a = [0, 1, 2, 3].map(i => (own[i] && ownCut(buf, own[i])) || auto[i] || null); while (a.length && !a[a.length - 1]) a.pop(); c = st.fcache[t.id] = { buf, slices: a, auto }; }
+    if (!c || c.buf !== buf) { const auto = teileOn() ? partCuts(buf) : st.len === 'hit' ? slicesOf(buf) : barsOf(buf, st.len), own = mixOf(t.id)[PK()] || {}, a = [0, 1, 2, 3].map(i => (own[i] && ownCut(buf, own[i])) || auto[i] || null); while (a.length && !a[a.length - 1]) a.pop(); c = st.fcache[t.id] = { buf, slices: a, auto }; }
     return c.slices;
   }
   function build() {
@@ -151,7 +179,7 @@
 
   /* ---------- Klang ---------- */
   function stopVoice(key, fade) {
-    const v = st.voices[key]; if (!v) return; delete st.voices[key];
+    const v = st.voices[key]; if (!v) return; delete st.voices[key]; if (v.e) v.e.z = Math.min(v.e.z, Math.max(audNow(), v.t0 + 0.05));
     try { const ctx = audioEngine.ctx, now = ctx.currentTime, t = v.t0 && v.t0 + 0.1 > now ? v.t0 + 0.1 : now;   /* noch nicht gestartet (Quant.): mindestens kurz klingen lassen */
       v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(t > now ? 1 : v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + fade); v.src.stop(t + fade + 0.01); } catch (_) {}
     lit(key, false);
@@ -166,7 +194,7 @@
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004);
     g.gain.setValueAtTime(1, t + Math.max(0.005, len - 0.012)); g.gain.linearRampToValueAtTime(0, t + len);
     src.connect(g); g.connect(bus);
-    const v = { src, g, t0: t, len }; st.voices[key] = v; st.lastHit = t; src.onended = () => { if (st.voices[key] === v) { delete st.voices[key]; lit(key, false); } };
+    const v = { src, g, t0: t, len, e: tkAdd({ id: row.id, sl, t, z: t + len, shot: true }) }; st.voices[key] = v; st.lastHit = t; src.onended = () => { if (st.voices[key] === v) { delete st.voices[key]; lit(key, false); } };
     try { src.start(t, sl.start, len); } catch (_) { delete st.voices[key]; return null; }
     lit(key, true); return key;
   }
@@ -200,6 +228,8 @@
       const pr = b.querySelector('.jm-pr'); if (pr) pr.style.transform = 'scaleX(' + p.toFixed(3) + ')';
     });
     if (st.ed) { const w = st.root.querySelector('.jm-ov-m'); if (w) w.style.setProperty('--pp', st.pv ? ((((now - st.pv.t0 + st.pv.off) % st.pv.len) + st.pv.len) % st.pv.len / st.pv.len * 100).toFixed(1) + '%' : '-10%'); }
+    st.root.querySelectorAll('.jm-sc').forEach(b => { const c = +b.dataset.c, on = sceneOn(c), w = on && Object.values(st.lv).every(v => v.t0 > now + 0.02), s = on ? (w ? 'w' : 'on') : ''; if (b.dataset.s !== s) { b.dataset.s = s; b.firstChild.textContent = on ? '■' : '▶'; } });
+    const rt = st.root.querySelector('.jm-rct'); if (rt) { const k = st.tk, x = k && !k.done ? (k.from == null ? 'bereit' : Math.floor(tkBars()) + 1 + '. Takt') : 'Aufnehmen'; if (rt.textContent !== x) rt.textContent = x; }
     const sb = st.root.querySelector('[data-jm="stopall"]'); if (sb) sb.disabled = !(Object.keys(st.lv).length || st.fv.L);
   }
   /* Stück einer Spur ab Zeit t (s) in der Abtastrate des Ausgangs; außerhalb der Aufnahme Stille */
@@ -230,29 +260,66 @@
     return out;
   }
   const idle = () => !st.click && !Object.keys(st.lv).length && !Object.keys(st.tail).some(k => st.tail[k].until > audNow()) && !st.fv.L;
+  /* eine Schleife ab t starten bzw. zu t beenden (für Pads und Szenen) */
+  function loopOn(ctx, row, ci, buf, t) {
+    const sr = ctx.sampleRate, len = buf.length / sr, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.loop = true;
+    const off = (((Math.round((t - st.clock.t0) * sr)) % buf.length) + buf.length) % buf.length / sr;   /* an der Stelle einsteigen, an der die Schleife stünde, wenn sie seit der Eins liefe */
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004); src.connect(g); g.connect(trackOut(row.id));
+    const v = { src, g, c: ci, t0: t, off, len, sl: row.slices[ci] }; st.lv[row.id] = v; src.onended = () => { if (st.lv[row.id] === v) { delete st.lv[row.id]; paintLatch(); } };
+    try { src.start(t, off); } catch (_) { delete st.lv[row.id]; return null; } v.e = tkAdd({ id: row.id, sl: v.sl, t, z: Infinity, off, len }); return v;
+  }
+  function loopOff(id, t) { const v = st.lv[id]; if (!v) return; delete st.lv[id]; if (v.t0 > audNow() + 0.02) { tkDrop(v.e); safe(() => { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; v.src.stop(); }); return; } if (v.e) v.e.z = t; latchFade(v, t); st.tail[id] = { v, until: t }; st.lastEnd = t; }
+  /* Szene: Spalte c auf allen Spuren starten; läuft sie schon, auf der nächsten Eins beenden */
+  const sceneOn = c => { const l = Object.values(st.lv); return l.length > 0 && l.every(v => v.c === c) && st.scene === c; };
+  async function launchScene(c) {
+    try { if (!audioEngine.ctx || audioEngine.ctx.state !== 'running') await audioEngine.ensureCtx(); } catch (_) { return null; } const ctx = audioEngine.ctx, sr = ctx.sampleRate; jamBus();
+    if (sceneOn(c)) { const t = startTime(ctx, qOf(true)); Object.keys(st.lv).forEach(id => loopOff(id, t)); st.scene = -1; paintLatch(); return 'stop'; }
+    const rows = audioTracks().map(t => ({ id: t.id, slices: cutsOf(t), buf: dawState.buffers[t.id] })), ready = rows.map(r => { const v = st.lv[r.id], sl = r.slices[c]; return sl && !(v && v.sl === sl) ? loopBuf(ctx, r.buf, sl) : null; });   /* erst rechnen, dann den Startpunkt bestimmen */
+    if (!rows.some(r => r.slices[c])) { say('In dieser Szene spielt keine Spur.'); return null; }
+    const first = idle(), t = Math.round((first ? ctx.currentTime + 0.03 : startTime(ctx, qOf(true))) * sr) / sr; if (first) { st.clock = { ctx, t0: t }; st.nextBeat = 0; } if (!st.clock.loop) st.clock.from = t; st.clock.loop = true;
+    rows.forEach((r, i) => { const v = st.lv[r.id]; if (v && r.slices[c] && v.sl === r.slices[c]) return; if (v) loopOff(r.id, t); if (ready[i]) loopOn(ctx, r, c, ready[i], t); }); st.scene = c; tkScene(c, t); paintLatch(); return 'start';
+  }
   async function latchToggle(ri, ci) {
     const row = st.rows[ri], sl = row && row.slices[ci]; if (!sl) return null;
     try { if (!audioEngine.ctx || audioEngine.ctx.state !== 'running') await audioEngine.ensureCtx(); } catch (_) { return null; }
-    const ctx = audioEngine.ctx, bus = trackOut(row.id), now = ctx.currentTime, old = st.lv[row.id], waits = old && old.t0 > now + 0.02;
-    const drop = v => { delete st.lv[row.id]; safe(() => { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; v.src.stop(); }); };
+    const ctx = audioEngine.ctx; trackOut(row.id); const now = ctx.currentTime, old = st.lv[row.id], waits = old && old.t0 > now + 0.02;
+    const drop = v => { delete st.lv[row.id]; tkDrop(v.e); safe(() => { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; v.src.stop(); }); };
     if (old && old.c === ci && waits) { drop(old); paintLatch(); return 'stop'; }   /* noch nicht gestartet → einfach zurücknehmen */
     if (old && waits) drop(old);
     const first = idle(), sr = ctx.sampleRate, t = Math.round((first ? now + 0.012 : startTime(ctx, qOf(true))) * sr) / sr;
     if (first) { st.clock = { ctx, t0: t }; st.nextBeat = 0; } if (!st.clock.loop) st.clock.from = t; st.clock.loop = true;   /* der erste Pad setzt die Eins */
-    if (old && !waits) { delete st.lv[row.id]; latchFade(old, t); st.tail[row.id] = { v: old, until: t }; if (old.c === ci) { st.lastEnd = t; paintLatch(); return 'stop'; } }
-    const buf = loopBuf(ctx, row.buf, sl), len = buf.length / sr, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.loop = true;
-    const off = (((Math.round((t - st.clock.t0) * sr)) % buf.length) + buf.length) % buf.length / sr;   /* an der Stelle einsteigen, an der die Schleife stünde, wenn sie seit der Eins liefe */
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004); src.connect(g); g.connect(bus);
-    const v = { src, g, c: ci, t0: t, off, len }; st.lv[row.id] = v; src.onended = () => { if (st.lv[row.id] === v) { delete st.lv[row.id]; paintLatch(); } };
-    try { src.start(t, off); } catch (_) { delete st.lv[row.id]; return null; }
+    if (old && !waits) { delete st.lv[row.id]; if (old.e) old.e.z = t; latchFade(old, t); st.tail[row.id] = { v: old, until: t }; if (old.c === ci) { st.lastEnd = t; paintLatch(); return 'stop'; } }
+    if (!loopOn(ctx, row, ci, loopBuf(ctx, row.buf, sl), t)) return null;
     paintLatch(); return 'start';
   }
   function latchStopAll(at) {   /* alle Dauer-Schleifen (Pads und Fläche) sofort beenden */
     const ctx = audioEngine.ctx; if (!ctx) return; const t = at == null ? ctx.currentTime + 0.005 : at; if (Object.keys(st.lv).length || Object.keys(st.tail).length) st.lastEnd = t;
     Object.keys(st.tail).forEach(k => { latchFade(st.tail[k].v, t); delete st.tail[k]; });
-    Object.keys(st.lv).forEach(k => { const v = st.lv[k]; delete st.lv[k]; if (v.t0 > t) safe(() => { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; v.src.stop(); }); else latchFade(v, t); });
+    Object.keys(st.lv).forEach(k => { const v = st.lv[k]; delete st.lv[k]; if (v.t0 > t) tkDrop(v.e); else if (v.e) v.e.z = t; if (v.t0 > t) safe(() => { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; v.src.stop(); }); else latchFade(v, t); });
     if (st.fv.L) { const v = st.fv.L; delete st.fv.L; latchFade(v, t); } st.fl = null;
     if (st.root) { st.root.querySelectorAll('.jm-dot[data-p="L"]').forEach(d => d.remove()); paintLatch(); }
+  }
+
+  /* ---------- Aufnahme als Song ---------- */
+  /* st.tk = { from: Audio-Zeit der ersten Eins (null = wartet auf den ersten Ton), ev: [{ id, sl, t, z, off, len, shot }], sc: [{ t, c, name, color }], vol: { id: [[t, v]] } } */
+  function tkAdd(e) { const k = st.tk; if (!k || k.done) return null; if (k.from == null) k.from = e.t; k.ev.push(e); return e; }
+  function tkDrop(e) { const k = st.tk; if (k && e) k.ev = k.ev.filter(x => x !== e); }
+  function tkScene(c, t) { const k = st.tk; if (!k || k.done) return; if (k.from == null) k.from = t; const p = teileOn() ? scenes()[c] : null; k.sc.push({ t, name: p ? p.name : 'Szene ' + (c + 1), color: p ? p.color : '' }); }
+  function tkVol(id) { const k = st.tk; if (k && !k.done) (k.vol[id] = k.vol[id] || []).push([audNow(), mixOf(id).m ? 0 : volOf(id)]); }
+  const barLen = () => 4 * beatSec();
+  function tkStart() {
+    st.tk = { from: null, ev: [], sc: [], vol: {} }; audioTracks().forEach(t => tkVol(t.id)); const L = Object.keys(st.lv); if (!L.length) return;
+    /* es läuft schon etwas: ab der nächsten Eins, laufende Schleifen in ihrer Phase übernehmen */
+    const t = startTime(audioEngine.ctx, 'bar'); st.tk.from = t; L.forEach(id => { const v = st.lv[id]; v.e = tkAdd({ id, sl: v.sl, t: Math.max(t, v.t0), z: Infinity, off: v.t0 >= t ? v.off : (((t - v.t0 + v.off) % v.len) + v.len) % v.len, len: v.len }); }); if (st.scene >= 0) tkScene(st.scene, t);
+  }
+  const tkBars = () => { const k = st.tk; return !k || k.from == null ? 0 : Math.max(0, ((k.done || audNow()) - k.from) / barLen()); };
+  function tkStop() { const k = st.tk; if (!k) return; if (k.from == null || !k.ev.length) { st.tk = null; say('Nichts aufgenommen – starte erst einen Pad oder eine Szene.'); return; } k.done = audNow(); k.bars = Math.max(1, Math.ceil(tkBars() - 0.12)); st.tkOpen = true; }
+  async function tkUse() {
+    const k = st.tk; if (!k || !window.SunArr) return; const bar = barLen(), end = k.from + k.bars * bar, clean = [];
+    k.ev.forEach(e => { const s = Math.max(e.t, k.from), z = Math.min(e.z, end); if (z - s < 0.03) return; clean.push({ id: e.id, start: e.sl.start - (e.sl.lead || 0), s: s - k.from, z: z - k.from, off: e.shot ? s - e.t : (((s - e.t + e.off) % e.len) + e.len) % e.len, len: e.shot ? Infinity : e.len }); });
+    const vol = {}; Object.keys(k.vol).forEach(id => { vol[id] = k.vol[id].map(x => [x[0] - k.from, x[1]]); });
+    const sc = k.sc.map(x => ({ bar: Math.round((x.t - k.from) / bar), name: x.name, color: x.color })).filter(x => x.bar < k.bars); st.busy = 'song'; paint();
+    try { const ok = await SunArr.fromJam({ bars: k.bars, bar, ev: clean, sc, vol }); st.busy = false; if (!ok) { paint(); return; } st.tk = null; st.tkOpen = false; close(); say('Dein Jam ist jetzt der Song: ' + k.bars + (k.bars === 1 ? ' Takt' : ' Takte') + '. „Zurück“ holt den alten Song wieder.', 'success'); } catch (e) { console.warn('[Jam]', e); st.busy = false; paint(); say('Übernehmen fehlgeschlagen: ' + (e && e.message), 'error'); }
   }
 
   /* Jam-Takt: Uhr ab dem Öffnen; Startzeit der Töne optional auf dem Raster */
@@ -421,8 +488,8 @@
     const m = !!mixOf(id).m, v = volOf(id); return '<div class="jm-name' + (m ? ' jm-mute' : '') + '" data-tr="' + esc(id) + '" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="150" aria-valuenow="' + Math.round(v * 100) + '" aria-valuetext="' + pct(id) + '" aria-label="' + esc(name) + ': Lautstärke (ziehen), antippen für Stumm" title="Hoch/runter ziehen: Lautstärke · Antippen: Stumm"><i class="jm-vf" style="transform:scaleY(' + (v / VMAX).toFixed(3) + ')"></i><span>' + esc(name) + '</span><small>' + pct(id) + '</small></div>';
   }
   function paintFader(id) { const e = st.root && [...st.root.querySelectorAll('.jm-name')].find(x => x.dataset.tr === id); if (!e) return; const v = volOf(id); e.classList.toggle('jm-mute', !!mixOf(id).m); e.querySelector('.jm-vf').style.transform = 'scaleY(' + (v / VMAX).toFixed(3) + ')'; e.querySelector('small').textContent = pct(id); e.setAttribute('aria-valuenow', Math.round(v * 100)); e.setAttribute('aria-valuetext', pct(id)); }
-  function setVol(id, v) { v = Math.max(0, Math.min(VMAX, v)); if (Math.abs(v - 1) < 0.03) v = 1; setMix(id, { v: Math.round(v * 100) / 100, m: false }); applyMix(id); paintFader(id); }   /* 100 % rastet ein */
-  function setMute(id, m) { setMix(id, { m: !!m }); applyMix(id); paintFader(id); }
+  function setVol(id, v) { v = Math.max(0, Math.min(VMAX, v)); if (Math.abs(v - 1) < 0.03) v = 1; setMix(id, { v: Math.round(v * 100) / 100, m: false }); applyMix(id); paintFader(id); tkVol(id); }   /* 100 % rastet ein */
+  function setMute(id, m) { setMix(id, { m: !!m }); applyMix(id); paintFader(id); tkVol(id); }
 
   /* ---------- Pad-Editor ---------- */
   const edRow = () => st.ed && st.rows.findIndex(r => r.id === st.ed.id);
@@ -434,7 +501,7 @@
   }
   function relatch(ri, c) { const r = st.rows[ri], l = r && st.lv[r.id]; if (l && l.c === c) { latchToggle(ri, c).then(() => latchToggle(ri, c)); } }   /* läuft der Pad gerade, löst die neue Stelle die alte auf der Eins ab */
   function setPad(id, c, p) {
-    const own = Object.assign({}, mixOf(id).p || {}); if (p) own[c] = { b: Math.round(p.b), n: p.n }; else delete own[c]; setMix(id, { p: own }); delete st.fcache[id];
+    const own = Object.assign({}, mixOf(id)[PK()] || {}); if (p) own[c] = { b: Math.round(p.b), n: p.n }; else delete own[c]; setMix(id, { [PK()]: own }); delete st.fcache[id];
     const ri = st.rows.findIndex(r => r.id === id), t = audioTracks().find(x => x.id === id); if (ri >= 0 && t) st.rows[ri].slices = cutsOf(t);
   }
   function edSet(p, live) {   /* p: {b, n}; live = während des Ziehens (Bildschirm nicht neu aufbauen) */
@@ -471,11 +538,27 @@
     const buf = loopBuf(ctx, row.buf, sl), run = Object.keys(st.lv).length > 0, t = Math.round((ctx.currentTime + 0.012) * sr) / sr, off = run ? (((Math.round((t - st.clock.t0) * sr)) % buf.length) + buf.length) % buf.length / sr : 0, src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004); src.connect(g); g.connect(out); const v = { src, g, t0: t, off, len: buf.length / sr, sl }; st.pv = v; st.lastHit = t; safe(() => src.start(t, off));
   }
+  function sceneHtml() {
+    const on = teileOn(), sc = on ? scenes() : [], can = parts().length > 1;
+    return '<div class="jm-row jm-scn"><button type="button" class="jm-tl" data-jm="teile" aria-pressed="' + on + '"' + (can ? '' : ' data-no="1"') + ' title="Jede Spalte ist ein Teil aus dem Songaufbau, alle Spuren spielen dieselbe Stelle">Song&shy;teile</button>' +
+      [0, 1, 2, 3].map(c => { const p = sc[c], col = p ? colorOf(p.color) : ''; return '<button type="button" class="jm-sc" data-jm="scene" data-c="' + c + '"' + (col ? ' style="--pc:' + esc(col) + '"' : '') + (on && !p ? ' disabled' : '') + ' aria-label="Szene ' + (c + 1) + (p ? ': ' + esc(p.name) : '') + ' auf allen Spuren starten"><i>▶</i><span>' + (p ? esc(p.name) : 'Szene ' + (c + 1)) + '</span></button>'; }).join('') + '</div>';
+  }
+  function scEdHtml() {   /* Szene mit einem anderen Songteil belegen */
+    if (st.scEd < 0 || !teileOn()) return ''; const cur = scenes()[st.scEd];
+    return '<div class="jm-rev" role="group" aria-label="Szene belegen"><div class="jm-rev-h"><b>Szene ' + (st.scEd + 1) + '</b><span class="jm-st">Welcher Songteil?</span><i class="jm-sp"></i><button type="button" class="jm-x jm-x-s" data-jm="scx" aria-label="Schließen">' + SV('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div><div class="jm-set-c jm-pts">' +
+      parts().map(p => '<button type="button" class="jm-chip" data-jm="scset" data-id="' + esc(p.id) + '" aria-pressed="' + !!(cur && cur.id === p.id) + '"' + (colorOf(p.color) ? ' style="border-color:' + esc(p.color) + '"' : '') + '>' + esc(p.name) + '</button>').join('') + '</div></div>';
+  }
+  function tkHtml() {   /* fertige Aufnahme */
+    const k = st.tk; if (!st.tkOpen || !k || !k.done) return ''; const n = new Set(k.ev.map(e => e.id)).size;
+    return '<div class="jm-rev" role="group" aria-label="Aufnahme"><div class="jm-rev-h"><b>● Aufnahme</b><span class="jm-st">' + k.bars + (k.bars === 1 ? ' Takt' : ' Takte') + ' · ' + n + (n === 1 ? ' Spur' : ' Spuren') + (k.sc.length ? ' · ' + k.sc.length + (k.sc.length === 1 ? ' Szene' : ' Szenen') : '') + '</span></div>' +
+      '<div class="jm-set-c"><small>„In den Song übernehmen“ baut deinen Song so um, wie du ihn gerade gespielt hast: Audio und MIDI als Clips, die Szenen als Songteile. Deine Dateien bleiben unverändert, das Original lässt sich im Songaufbau jederzeit wiederherstellen.</small></div>' +
+      '<div class="jm-rev-b"><button type="button" class="jm-chip jm-big" data-jm="tkno">Verwerfen</button><button type="button" class="jm-chip jm-big jm-ok" data-jm="tkuse">In den Song übernehmen</button></div></div>';
+  }
   function padsHtml(n, rows) {
     const nm = nameMap();
     return !n
       ? '<div class="jm-empty"><b>Noch keine Audio-Spur im Projekt.</b><span>Lade Stems oder Audio-Dateien (Menü ☰ → Import) – danach erscheinen hier ihre Takte als Pads.</span></div>'
-      : '<div class="jm-pads">' + rows.map((r, ri) => {
+      : sceneHtml() + '<div class="jm-pads">' + rows.map((r, ri) => {
         const col = colorOf(r.color), sty = col ? ' style="--pc:' + esc(col) + '"' : '';
         return '<div class="jm-row"' + sty + '>' + faderHtml(r.id, nm[r.id] || r.name) +
           [0, 1, 2, 3].map(ci => { const s = r.slices[ci]; return s
@@ -496,8 +579,8 @@
   const chip = (k, txt, on, attr) => '<button type="button" class="jm-chip" data-jm="' + k + '"' + (attr || '') + ' aria-pressed="' + !!on + '">' + txt + '</button>';
   const HINT = () => (st.edit ? 'Tippe den Pad an, den du bearbeiten willst.' : st.view === 'flaeche'
     ? (st.tonart ? 'Links/rechts: Ausschnitt · hoch/runter: Ton der Tonart (Mitte = Originaltonhöhe). Die Linien zeigen die erlaubten Töne.' : 'Links/rechts: Ausschnitt · hoch/runter: Tonhöhe (±12 Halbtöne).')
-    : { dauer: 'Antippen startet eine Schleife, nochmal antippen beendet sie. Weitere Pads steigen auf der nächsten Eins ein.', hold: 'Klingt, solange du den Pad drückst.', shot: 'Klingt einmal bis zum Ende.' }[st.mode]);
-  const ownCount = () => audioTracks().reduce((n, t) => n + Object.keys(mixOf(t.id).p || {}).length, 0);
+    : { dauer: 'Antippen startet eine Schleife, nochmal antippen beendet sie. Weitere Pads steigen auf der nächsten Eins ein. Oben startet die ganze Spalte.', hold: 'Klingt, solange du den Pad drückst.', shot: 'Klingt einmal bis zum Ende.' }[st.mode]);
+  const ownCount = () => audioTracks().reduce((n, t) => n + Object.keys(mixOf(t.id)[PK()] || {}).length, 0);
   function setHtml() {   /* Fenster „Einstellungen“: alles, was man nicht ständig braucht */
     if (!st.setOpen) return ''; const fl = st.view === 'flaeche', T = st.tempo, f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
     const line = (t, h) => '<div class="jm-set-l"><span class="jm-set-t">' + t + '</span><div class="jm-set-c">' + h + '</div></div>';
@@ -515,15 +598,16 @@
   function paint() {
     const el = st.root; if (!el) return;
     const n = audioTracks().length, rows = st.rows, fl = st.view === 'flaeche', sc = el.querySelector('.jm-set-b'), top = sc ? sc.scrollTop : 0;
-    const body = st.busy ? '<div class="jm-empty"><b>' + (st.busy === 'load' ? 'Spuren werden geladen …</b><span>Gleich geht es weiter.' : 'Takte werden gesucht …</b><span>Tempo und Eins kommen aus deinen Spuren.') + '</span></div>' : fl ? flaecheHtml(n) : padsHtml(n, rows);
+    const body = st.busy ? '<div class="jm-empty"><b>' + (st.busy === 'song' ? 'Der Song wird gebaut …</b><span>Gleich geht es zurück zu den Spuren.' : st.busy === 'load' ? 'Spuren werden geladen …</b><span>Gleich geht es weiter.' : 'Takte werden gesucht …</b><span>Tempo und Eins kommen aus deinen Spuren.') + '</span></div>' : fl ? flaecheHtml(n) : padsHtml(n, rows);
     el.innerHTML = '<div class="jm-h"><button type="button" class="jm-x" data-jm="close" aria-label="Jam schließen">' + SV('<path d="M15 5l-7 7 7 7"/>') + '</button><b>JAM</b>' +
       '<span class="jm-tp"><span class="jm-st">' + (Math.round(bpm() * 10) / 10).toString().replace('.', ',') + ' BPM</span><span class="jm-bt" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span><i class="jm-sp"></i>' +
       '<div class="jm-seg" role="group" aria-label="Betriebsart">' + Object.keys(MODES).map(k => '<button type="button" data-jm="mode" data-m="' + k + '" aria-pressed="' + (st.mode === k) + '">' + MODES[k] + '</button>').join('') + '</div>' +
       '<button type="button" class="jm-chip jm-stop" data-jm="stopall" aria-label="Alle Schleifen beenden">■<span>Stopp</span></button>' +
+      '<button type="button" class="jm-chip jm-rc" data-jm="tk" aria-pressed="' + !!(st.tk && !st.tk.done) + '" aria-label="Jam als Song aufnehmen">●<span class="jm-rct">Aufnehmen</span></button>' +
       '<button type="button" class="jm-chip jm-rv" data-jm="rev" aria-pressed="' + st.revOpen + '" aria-label="Rückblick: das zuletzt Gespielte festhalten"' + (st.rec ? '' : ' disabled') + '>⏪<span>Rückblick</span></button>' +
       '<button type="button" class="jm-x jm-more" data-jm="set" aria-label="Einstellungen" aria-expanded="' + st.setOpen + '">' + SV('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') + '</button></div>' + body +
       (!fl && !st.busy && n > N ? '<div class="jm-f"><button type="button" class="jm-chip" data-jm="prev"' + (st.page ? '' : ' disabled') + '>‹ Zurück</button><span class="jm-st">Seite ' + (st.page + 1) + ' von ' + pages() + '</span><button type="button" class="jm-chip" data-jm="next"' + (st.page < pages() - 1 ? '' : ' disabled') + '>Weiter ›</button></div>' : '') +
-      '<div class="jm-note' + (st.edit ? ' jm-edit' : '') + '">' + HINT() + '</div>' + revHtml() + setHtml() + edHtml();
+      '<div class="jm-note' + (st.edit ? ' jm-edit' : '') + '">' + HINT() + '</div>' + revHtml() + setHtml() + edHtml() + scEdHtml() + tkHtml();
     if (top) { const b = el.querySelector('.jm-set-b'); if (b) b.scrollTop = top; }
     if (st.revOpen) drawWave();
     paintLatch();
@@ -551,15 +635,26 @@
     r.addEventListener('click', e => {
       const b = e.target.closest('[data-jm]'); if (b) act(b);
     });
+    /* Szene lange drücken: Songteil wählen */
+    let hold = 0, held = false; const hEnd = () => clearTimeout(hold);
+    r.addEventListener('pointerdown', e => { const b = e.target.closest('.jm-sc'); held = false; hEnd(); if (!b || !teileOn()) return; hold = setTimeout(() => { held = true; if (navigator.vibrate) safe(() => navigator.vibrate(15)); st.setOpen = false; st.revOpen = false; st.ed = null; st.scEd = +b.dataset.c; paint(); }, 480); });
+    ['pointerup', 'pointercancel'].forEach(n => r.addEventListener(n, hEnd));
     /* Alles, was Spuren neu liest, wartet auf entladene Spuren und macht dann genau dort weiter */
-    const READS = /^(prev|next|ownx|edall|edmv|edlen|edauto|len|shift|reload|view|tonart|trk|revnew)$/;
+    const READS = /^(prev|next|scene|teile|scset|tkuse|ownx|edall|edmv|edlen|edauto|len|shift|reload|view|tonart|trk|revnew)$/;
     const act = b => {
       const k = b.dataset.jm; if (st.busy && READS.test(k)) return;
       if (READS.test(k) && missing().length) { withTracks(() => act(b)); return; }
-      if (k === 'close') close(); else if (k === 'mode') { if (MODES[b.dataset.m] && st.mode !== b.dataset.m) { fStopAll(); st.mode = b.dataset.m; savePrefs(); paint(); } }
+      if (k === 'close') leave(); else if (k === 'mode') { if (MODES[b.dataset.m] && st.mode !== b.dataset.m) { fStopAll(); st.mode = b.dataset.m; savePrefs(); paint(); } }
       else if (k === 'set') { st.setOpen = !st.setOpen; st.edit = false; if (st.setOpen) { pvStop(); st.ed = null; if (st.revOpen) { revStopPlay(); st.revOpen = false; } } paint(); }
       else if (k === 'edit') { st.edit = !st.edit; st.setOpen = false; paint(); }
-      else if (k === 'ownx') { audioTracks().forEach(t => { if (mixOf(t.id).p) setMix(t.id, { p: {} }); }); st.fcache = {}; build(); paint(); say('Alle Pads stehen wieder auf Automatik.'); }
+      else if (k === 'ownx') { audioTracks().forEach(t => { if (mixOf(t.id)[PK()]) setMix(t.id, { [PK()]: {} }); }); st.fcache = {}; build(); paint(); say('Alle Pads stehen wieder auf Automatik.'); }
+      else if (k === 'scene') { if (held) { held = false; return; } launchScene(+b.dataset.c); }
+      else if (k === 'teile') { if (b.dataset.no) { say('Lass erst im Songaufbau (☰) den Aufbau erkennen, dann werden die Teile zu Szenen.'); return; } st.teile = !st.teile; st.fcache = {}; st.scEd = -1; savePrefs(); build(); paint(); if (teileOn()) say('Jede Spalte ist jetzt ein Songteil. Szene lange drücken: anderen Teil wählen.'); }
+      else if (k === 'scx') { st.scEd = -1; paint(); }
+      else if (k === 'scset') { const s = scenes().map(p => (p ? p.id : null)); s[st.scEd] = b.dataset.id; dawState.jam = { s }; st.scEd = -1; st.fcache = {}; build(); paint(); }
+      else if (k === 'tk') { if (st.tk && !st.tk.done) { tkStop(); paint(); } else { st.tkOpen = false; tkStart(); paint(); } }
+      else if (k === 'tkno') { st.tk = null; st.tkOpen = false; paint(); }
+      else if (k === 'tkuse') tkUse();
       else if (k === 'edx') edClose();
       else if (k === 'edmv') { const c = edCur(); edSet({ b: c.b + (+b.dataset.d), n: c.n }); }
       else if (k === 'edlen') edSet({ n: +b.dataset.n });
@@ -654,8 +749,10 @@
     st.tick = setInterval(tick, 40);
     Promise.resolve().then(() => audioEngine.ensureCtx && audioEngine.ensureCtx()).then(() => { if (st.root) { jamBus(); paint(); } }).catch(() => {});   /* ab jetzt hört der Rückblick-Ringpuffer mit */
   }
-  const onKey = e => { if (e.key === 'Escape' && st.root) { e.stopPropagation(); if (st.setOpen || st.revOpen || st.ed || st.edit) { revStopPlay(); pvStop(); st.setOpen = st.revOpen = st.edit = false; st.ed = null; paint(); } else close(); } };   /* erst das Fenster, dann den Jam schließen */
-  function close() { if (!st.root) return; clearInterval(st.tick); st.tick = null; pvStop(); st.ed = null; st.edit = false; stopAll(); latchStopAll(); fStopAll(); revStopPlay(); st.revOpen = st.setOpen = false; recStop(); st.cap = null; st.clock = null; st.tail = {}; st.tg = {}; st.bus = null; st.ovBuf = st.ovP = null; st.lastEnd = null; st.lastHit = 0; st.ptr = {}; document.removeEventListener('keydown', onKey, true); try { st.root.remove(); } catch (_) {} st.root = null; }
+  const onKey = e => { if (e.key === 'Escape' && st.root) { e.stopPropagation(); if (st.setOpen || st.revOpen || st.ed || st.edit || st.scEd >= 0) { st.scEd = -1; revStopPlay(); pvStop(); st.setOpen = st.revOpen = st.edit = false; st.ed = null; paint(); } else leave(); } };   /* erst das Fenster, dann den Jam schließen */
+  /* laufende Aufnahme nicht stillschweigend verwerfen: erst fragen, was damit passieren soll */
+  function leave() { if (st.tk && !st.tk.done && st.tk.ev.length) { latchStopAll(); stopAll(); tkStop(); paint(); } else close(); }
+  function close() { if (!st.root) return; clearInterval(st.tick); st.tick = null; pvStop(); st.ed = null; st.edit = false; stopAll(); latchStopAll(); fStopAll(); revStopPlay(); st.revOpen = st.setOpen = false; st.scEd = -1; st.scene = -1; st.tk = null; st.tkOpen = false; recStop(); st.cap = null; st.clock = null; st.tail = {}; st.tg = {}; st.bus = null; st.ovBuf = st.ovP = null; st.lastEnd = null; st.lastHit = 0; st.ptr = {}; document.removeEventListener('keydown', onKey, true); try { st.root.remove(); } catch (_) {} st.root = null; }
 
   /* ---------- Menüpunkt (nur wenn das Labor „jam“ an ist) ---------- */
   function addMenu(tries) {
@@ -669,7 +766,7 @@
     if (on) addMenu(40); else { close(); const b = $('btn-jam'); if (b) b.remove(); }
   }
   Labor.register({ id: 'jam', title: 'Jam: Pads aus deinen Spuren', status: 'beta',
-    desc: 'Im Menü (☰) erscheint „🎹 Jam“. Jede Audio-Spur deines Songs wird zu einer Reihe mit vier Pads, jeder Pad ist ein Ausschnitt aus ganzen Takten (1, 2 oder 4). „Dauer“: Antippen startet eine Schleife, weitere Pads steigen auf der nächsten Eins ein und bleiben im Takt; nochmal antippen beendet sie. „Halten“ spielt nur, solange du drückst, „Einmal“ bis zum Ende. Wellenform und Balken zeigen, was gerade läuft. Der Spurname ist zugleich Lautstärke-Regler (ziehen) und Stumm-Taste (antippen). Lange auf einen Pad drücken, um die Stelle im Song selbst zu wählen. Unter „Einstellungen“ (Regler oben rechts): Pad-Inhalt (auch kurze „Treffer“ zum Trommeln), Startraster, Klick, Eins verschieben und die Ansicht „Fläche“ – links/rechts der Ausschnitt, hoch/runter die Tonhöhe, auf Wunsch in der Tonart des Songs. „⏪ Rückblick“ hält das zuletzt Gespielte nachträglich fest (1–8 Takte): anhören oder als neue Spur in die DAW legen – nur dabei ändert der Jam dein Projekt.',
+    desc: 'Im Menü (☰) erscheint „🎹 Jam“. Jede Audio-Spur deines Songs wird zu einer Reihe mit vier Pads, jeder Pad ist ein Ausschnitt aus ganzen Takten (1, 2 oder 4). „Dauer“: Antippen startet eine Schleife, weitere Pads steigen auf der nächsten Eins ein und bleiben im Takt; nochmal antippen beendet sie. „Halten“ spielt nur, solange du drückst, „Einmal“ bis zum Ende. Wellenform und Balken zeigen, was gerade läuft. Der Spurname ist zugleich Lautstärke-Regler (ziehen) und Stumm-Taste (antippen). Lange auf einen Pad drücken, um die Stelle im Song selbst zu wählen. Unter „Einstellungen“ (Regler oben rechts): Pad-Inhalt (auch kurze „Treffer“ zum Trommeln), Startraster, Klick, Eins verschieben und die Ansicht „Fläche“ – links/rechts der Ausschnitt, hoch/runter die Tonhöhe, auf Wunsch in der Tonart des Songs. „⏪ Rückblick“ hält das zuletzt Gespielte nachträglich fest (1–8 Takte): anhören oder als neue Spur in die DAW legen. Die Knöpfe über den Pads starten eine ganze Spalte auf allen Spuren; mit „Songteile“ sind das Strophe, Refrain und Co. „●“ nimmt den Jam auf und baut daraus auf Wunsch deinen Song neu. Nur Rückblick und Aufnahme ändern dein Projekt.',
     onChange: setOn });
-  window.Jam = { measure: l => measure(l), open, close, state: () => ({ on: st.on, open: !!st.root, mode: st.mode, view: st.view, fsel: st.fsel, snap: st.snap, tonart: st.tonart, scale: st.scale, keyRoot: st.keyRoot, rec: st.rec ? { on: true, sec: st.rec.filled / st.rec.sr } : null, len: st.len, shift: st.shift, setOpen: st.setOpen, busy: st.busy, tempo: st.tempo, clockLoop: !!(st.clock && st.clock.loop), tails: Object.keys(st.tail), latched: Object.keys(st.lv).map(k => ({ id: k, c: st.lv[k].c, t0: st.lv[k].t0, off: st.lv[k].off, len: st.lv[k].len })), fl: st.fl, q: st.q, click: st.click, clockT0: st.clock ? st.clock.t0 : null, beat: beatSec(), revRot: st.revRot, vt0: Object.keys(st.voices).map(k => st.voices[k].t0), revOpen: st.revOpen, revBars: st.revBars, revPlaying: !!st.revVoice, cap: st.cap ? st.cap.duration : 0, key: st.key ? { root: st.key.root, mode: st.key.mode, short: st.key.short } : null, allowed: allowed(), fvoices: Object.keys(st.fv).map(k => ({ id: k, t0: st.fv[k].t0, c: st.fv[k].c, semis: st.fv[k].semis, rate: st.fv[k].src.playbackRate.value, loop: !!st.fv[k].src.loop })), page: st.page, pages: pages(), voices: Object.keys(st.voices), rows: st.rows.map(r => ({ id: r.id, name: r.name, slices: r.slices.map(s => s && ({ start: s.start, end: s.end, bar: s.bar, bars: s.bars, own: !!s.own })) })), ed: st.ed && Object.assign({}, st.ed), edit: st.edit, pv: st.pv ? { t0: st.pv.t0, off: st.pv.off, len: st.pv.len } : null, mix: JSON.parse(JSON.stringify(st.mix)), gains: Object.keys(st.tg).map(k => ({ id: k, g: st.tg[k].gain.value })) }), _capture: capture, _revSel: raw => { const x = revSel(); if (!x) return null; const d = x.buf.getChannelData(0), m = Math.round(0.05 * x.sr); let h = 0; for (let i = 0; i < m && i < x.n; i++) h = Math.max(h, Math.abs(d[i])); return { n: x.n, peak: x.peak, dur: x.dur, rot: x.rot, eins: x.eins, bars: x.bars, head: h, data: raw ? Array.from(d) : null }; }, _loop: (r, c) => { const b = loopBuf(audioEngine.ctx, st.rows[r].buf, st.rows[r].slices[c]); return Array.from(b.getChannelData(0)); }, _latch: latchToggle, _stopall: latchStopAll, _setKey: k => { st.key = k; if (st.root) paint(); }, _hit: hit, _fstart: fStart, _fbend: fBend, _fstop: fStop };
+  window.Jam = { scenes: () => ({ on: teileOn(), list: scenes(), parts: parts() }), launchScene, take: () => st.tk, measure: l => measure(l), open, close, state: () => ({ on: st.on, open: !!st.root, mode: st.mode, view: st.view, fsel: st.fsel, snap: st.snap, tonart: st.tonart, scale: st.scale, keyRoot: st.keyRoot, rec: st.rec ? { on: true, sec: st.rec.filled / st.rec.sr } : null, len: st.len, shift: st.shift, setOpen: st.setOpen, busy: st.busy, tempo: st.tempo, clockLoop: !!(st.clock && st.clock.loop), tails: Object.keys(st.tail), latched: Object.keys(st.lv).map(k => ({ id: k, c: st.lv[k].c, t0: st.lv[k].t0, off: st.lv[k].off, len: st.lv[k].len })), fl: st.fl, q: st.q, click: st.click, clockT0: st.clock ? st.clock.t0 : null, beat: beatSec(), revRot: st.revRot, vt0: Object.keys(st.voices).map(k => st.voices[k].t0), revOpen: st.revOpen, revBars: st.revBars, revPlaying: !!st.revVoice, cap: st.cap ? st.cap.duration : 0, key: st.key ? { root: st.key.root, mode: st.key.mode, short: st.key.short } : null, allowed: allowed(), fvoices: Object.keys(st.fv).map(k => ({ id: k, t0: st.fv[k].t0, c: st.fv[k].c, semis: st.fv[k].semis, rate: st.fv[k].src.playbackRate.value, loop: !!st.fv[k].src.loop })), page: st.page, pages: pages(), voices: Object.keys(st.voices), rows: st.rows.map(r => ({ id: r.id, name: r.name, slices: r.slices.map(s => s && ({ start: s.start, end: s.end, bar: s.bar, bars: s.bars, own: !!s.own })) })), ed: st.ed && Object.assign({}, st.ed), edit: st.edit, pv: st.pv ? { t0: st.pv.t0, off: st.pv.off, len: st.pv.len } : null, mix: JSON.parse(JSON.stringify(st.mix)), gains: Object.keys(st.tg).map(k => ({ id: k, g: st.tg[k].gain.value })) }), _capture: capture, _revSel: raw => { const x = revSel(); if (!x) return null; const d = x.buf.getChannelData(0), m = Math.round(0.05 * x.sr); let h = 0; for (let i = 0; i < m && i < x.n; i++) h = Math.max(h, Math.abs(d[i])); return { n: x.n, peak: x.peak, dur: x.dur, rot: x.rot, eins: x.eins, bars: x.bars, head: h, data: raw ? Array.from(d) : null }; }, _loop: (r, c) => { const b = loopBuf(audioEngine.ctx, st.rows[r].buf, st.rows[r].slices[c]); return Array.from(b.getChannelData(0)); }, _latch: latchToggle, _stopall: latchStopAll, _setKey: k => { st.key = k; if (st.root) paint(); }, _hit: hit, _fstart: fStart, _fbend: fBend, _fstop: fStop };
 })();

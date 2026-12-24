@@ -134,3 +134,19 @@
 #jm-root .jm-ed-b .jm-chip{min-height:44px;justify-content:center;flex:1 1 auto}
 @media (orientation:landscape) and (max-height:520px){#jm-root .jm-ed{left:0;width:auto;border-radius:18px 18px 0 0;gap:8px;padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}#jm-root .jm-ed .jm-ov{height:52px}#jm-root .jm-name{padding:5px 6px 4px 10px}}
 @media (max-width:560px){#jm-root .jm-ed-r{flex-direction:column}#jm-root .jm-ed-r .jm-set-c:first-child{display:grid;grid-template-columns:repeat(3,1fr)}#jm-root .jm-ed-r .jm-set-c:last-child{display:grid;grid-template-columns:repeat(5,1fr)}#jm-root .jm-ed-r .jm-chip{justify-content:center;padding:0 4px}}
+
+/* 1.92: Szenen über den Spalten · Aufnahme als Song */
+#jm-root .jm-scn{flex:none;min-height:46px}
+#jm-root .jm-tl{min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#c9d0f5;font:inherit;font-size:11px;line-height:1.15;font-weight:800;padding:0 4px;cursor:pointer}
+#jm-root .jm-tl[aria-pressed="true"]{background:rgb(var(--daw-accent));border-color:transparent;color:#10131c}
+#jm-root .jm-sc{min-width:0;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:14px;border:1.5px solid var(--pc);background:rgba(255,255,255,.06);background:color-mix(in srgb,var(--pc) 30%,transparent);color:#f2f4ff;font:inherit;padding:2px 4px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#jm-root .jm-sc i{font-style:normal;font-size:11px;line-height:1}
+#jm-root .jm-sc span{max-width:100%;font-size:11px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jm-root .jm-sc:disabled{opacity:.3}
+#jm-root .jm-sc[data-s="on"]{background:var(--pc);color:#10131c;box-shadow:0 0 18px var(--pc)}
+#jm-root .jm-sc[data-s="w"]{border-style:dashed;animation:jm-wait .5s ease-in-out infinite alternate}
+#jm-root .jm-rc{color:#ff9ea1;border-color:rgba(255,120,125,.6)}
+#jm-root .jm-chip.jm-rc[aria-pressed="true"]{background:#e5484d;color:#fff}
+#jm-root .jm-pts{max-height:38vh;overflow-y:auto}
+@media (max-width:560px){#jm-root .jm-rc{order:3}#jm-root .jm-rc[aria-pressed="false"] .jm-rct{display:none}#jm-root .jm-stop span{display:none}}
+@media (orientation:landscape) and (max-height:520px){#jm-root .jm-scn,#jm-root .jm-sc{min-height:36px}#jm-root .jm-sc{flex-direction:row;gap:5px}}

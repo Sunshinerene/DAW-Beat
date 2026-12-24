@@ -55,7 +55,7 @@ r=await ev(()=>{const x=Jam._revSel(true),d=x.data,sr=audioEngine.ctx.sampleRate
 await p.keyboard.press('Escape');await p.waitForTimeout(150);T('Esc schließt zuerst das Fenster, der Jam läuft weiter',await ev(()=>Jam.state().open&&!Jam.state().revOpen&&Jam.state().latched.length===1));
 await p.tap('#jm-root .jm-more');await p.waitForTimeout(150);
 T('Einstellungen: nennt gemessenes und Projekt-Tempo',/143,6 BPM \(Projekt: 144\)/.test(await ev(()=>document.querySelector('.jm-set').textContent)));
-T('Kopfzeile: nur noch Betriebsart, Stopp, Rückblick, Einstellungen (und Zurück)',await ev(()=>[...document.querySelectorAll('.jm-h button')].map(x=>x.dataset.jm).join())==='close,mode,mode,mode,stopall,rev,set');
+T('Kopfzeile: nur noch Betriebsart, Stopp, Aufnahme, Rückblick, Einstellungen (und Zurück)',await ev(()=>[...document.querySelectorAll('.jm-h button')].map(x=>x.dataset.jm).join())==='close,mode,mode,mode,stopall,tk,rev,set');
 await p.screenshot({path:SHOT+'/jam_einstellungen.png'});
 await p.tap('#jm-root [data-jm=len][data-l="4"]');await p.waitForTimeout(200);r=await ev(()=>{const s=Jam.state();return{b:s.rows[0].slices.map(x=>x.bars),run:s.latched.length}});
 T('Pad-Inhalt 4 Takte: neue Ausschnitte, laufende Schleife bleibt an',r.b.every(x=>x===4)&&r.run===1,r);
