@@ -12,7 +12,7 @@
         warn:    'bg-amber-950/95 border-amber-500/60 text-amber-100',
         error:   'bg-rose-950/95 border-rose-500/60 text-rose-100'
       };
-      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-2xl text-xs font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${palette[type] || palette.info}`;
+      el.className = `pointer-events-none px-3.5 py-2.5 rounded-xl border shadow-2xl text-xs font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${palette[type] || palette.info}`;
       el.textContent = msg;
       container.appendChild(el);
       requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));

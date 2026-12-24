@@ -346,7 +346,8 @@
 
         this.masterGain.connect(this.masterLimiter);
         this.masterLimiter.connect(this.masterAnalyser);
-        this.masterAnalyser.connect(ctx.destination);
+        this.masterOut = ctx.createGain();   /* Umschalter für den Referenzsong (referenz.js), sonst immer 1 */
+        this.masterAnalyser.connect(this.masterOut); this.masterOut.connect(ctx.destination);
 
         // Stereo Convolution Reverb
         this.reverbConvolver = ctx.createConvolver();

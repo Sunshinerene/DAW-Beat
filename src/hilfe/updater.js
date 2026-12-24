@@ -78,12 +78,12 @@
   }
 
   /* ================================================================ Sicherung */
-  const BASE = /^(SunshineRStemStudioProjects|SunshineHome|SunshineAutosave)$/;
+  const BASE = /^(SunshineRStemStudioProjects|SunshineHome|SunshineAutosave|SunshineVersions)$/;
   const idbp = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error || new Error('IndexedDB-Fehler')); });
   const txdone = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abgebrochen')); });
   async function listDbs() {
     if (indexedDB.databases) { try { return (await indexedDB.databases()).map(d => d.name).filter(Boolean); } catch (_) {} }
-    return ['SunshineRStemStudioProjects', 'SunshineHome', 'SunshineAutosave', 'sunshine-soundfonts', 'SunshineStemCache'];
+    return ['SunshineRStemStudioProjects', 'SunshineHome', 'SunshineAutosave', 'sunshine-soundfonts', 'SunshineStemCache', 'SunshineVersions', 'SunshineRef'];
   }
   async function enc(v, zip, ctx, depth) {
     depth = depth || 0; if (depth > 60) throw new Error('Datenstruktur zu tief');

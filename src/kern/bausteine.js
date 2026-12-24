@@ -46,7 +46,9 @@
     autosave: { name: 'SunshineAutosave',            stores: { meta: null, buf: null } },
     projects: { name: 'SunshineRStemStudioProjects', stores: { projects: 'id' } },
     home:     { name: 'SunshineHome',                stores: { idx: 'id' } },
-    fonts:    { name: 'sunshine-soundfonts',         stores: { meta: 'id', data: null } }
+    fonts:    { name: 'sunshine-soundfonts',         stores: { meta: 'id', data: null } },
+    versions: { name: 'SunshineVersions',            stores: { meta: 'id', audio: null } },
+    ref:      { name: 'SunshineRef',                 stores: { ref: 'id' } }
   };
   const cache = {};
   const SunIDB = {

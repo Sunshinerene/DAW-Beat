@@ -82,7 +82,7 @@
     '🌪': 'tornado', '🌪️': 'tornado', '🎙': 'mic', '🎙️': 'mic', '🎤': 'mic', '🎚': 'slidersV', '🎚️': 'slidersV', '🎛': 'slidersH', '🎛️': 'slidersH',
     '🏠': 'home', '📦': 'pack', '📊': 'chart', '🎼': 'wave', '🎵': 'note', '✂': 'scissors', '✂️': 'scissors', '🚩': 'flag', '🧱': 'blocks', '🧭': 'compass', '💬': 'chat', '🎧': 'headphones', '🖼': 'image', '🖼️': 'image',
     '⚙': 'gear', '⚙️': 'gear', '🗑': 'trash', '🗑️': 'trash', '←': 'back', '🔍': 'search', '♻': 'refresh', '♻️': 'refresh', '🔊': 'volume', '🔁': 'repeat',
-    '🌐': 'globe', '🧹': 'eraser', '🎞': 'film', '🎞️': 'film', '🌀': 'shuffle', '📋': 'clipboard', '⏱': 'timer', '⏱️': 'timer',
+    '🌐': 'globe', '🧹': 'eraser', '🎞': 'film', '🎞️': 'film', '🌀': 'shuffle', '📋': 'clipboard', '🕘': 'rotate', '⏱': 'timer', '⏱️': 'timer',
     '↩': 'undo', '↪': 'redo', '↺': 'rotate', '✕': 'x', '✗': 'x', '✖': 'x', '✓': 'check', '✔': 'check', '✔️': 'check', '☑': 'check', '☑️': 'check',
     '⏻': 'power', '⇤': 'skipBack', '❚': 'pause', '↔': 'leftRight', '↔️': 'leftRight', '☝': 'hand', '☝️': 'hand', '❓': 'help', '📖': 'book', '💡': 'bulb', '👀': 'eye', '❤': 'heart', '❤️': 'heart', '✉': 'mail', '✉️': 'mail', '↗': 'share', '📄': 'fileText', '⎘': 'copy', '🐞': 'bug'
   };

@@ -75,6 +75,7 @@
     const run = async () => {
       const fresh = !dawState.project, p = ensureProject(o.name); if (o.name) p.name = o.name;
       const payload = window.__projectIO.makePayload(), rec = { id: p.id, name: p.name, updatedAt: Date.now(), payload };
+      if (window.SunStand) try { await SunStand.keepAudio(p.id, payload); } catch (e) { console.warn('[Stände]', e); say('Für ältere Projektstände ist kein Platz mehr, ihnen kann Audio fehlen. Dein Projekt wird trotzdem gespeichert.', 'warn'); }   /* Projektstände: Audio retten, das nur sie noch brauchen */
       await rq(mainDb, 'projects', 'readwrite', s => s.put(rec)); await rq(idxDb, 'idx', 'readwrite', s => s.put(metaOf(rec)));
       savedSig = sig(); setSubtitle();
       if (!o.silent || fresh) say(fresh && o.silent ? `Gesichert als „${p.name}“.` : `Projekt „${p.name}“ gespeichert.`, 'success');
@@ -120,7 +121,7 @@
     await prepareSwitch();
     try { await window.__projectIO.restorePayload(rec.payload); } catch (e) { console.error(e); say('Projekt konnte nicht geöffnet werden: ' + e.message, 'error'); return false; }
     if (!dawState.project || dawState.project.id !== rec.id) dawState.project = { id: rec.id, name: rec.name, created: rec.updatedAt, notes: '' };
-    dawState.project.name = rec.name; clearHistory(); syncControls(); setSubtitle(); savedSig = sig(); pendingSession = null; close(); say(`Projekt „${rec.name}“ geöffnet.`, 'success'); return true;
+    dawState.project.name = rec.name; clearHistory(); syncControls(); setSubtitle(); savedSig = sig(); pendingSession = null; close(); say(`Projekt „${rec.name}“ geöffnet.`, 'success'); if (window.SunStand) SunStand.daily(); return true;
   }
   async function renameProject(id, name) {
     name = String(name || '').trim().slice(0, 48); if (!name) return false;
@@ -137,7 +138,7 @@
     await rq(mainDb, 'projects', 'readwrite', s => s.put(rec)); await rq(idxDb, 'idx', 'readwrite', s => s.put(metaOf(rec))); return rec;
   }
   async function deleteProject(id) {
-    await rq(mainDb, 'projects', 'readwrite', s => s.delete(id)); await rq(idxDb, 'idx', 'readwrite', s => s.delete(id));
+    await rq(mainDb, 'projects', 'readwrite', s => s.delete(id)); await rq(idxDb, 'idx', 'readwrite', s => s.delete(id)); if (window.SunStand) await safe(() => SunStand.forget(id));
     if (dawState.project && dawState.project.id === id) { dawState.project = null; savedSig = null; }
   }
 

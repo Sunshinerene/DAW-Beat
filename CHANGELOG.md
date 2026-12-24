@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.95 · 2026-12-24 · Referenzsong und Projektstände
+- Neu: **Referenzsong** (☰ → „Referenzsong“). Lade einen fertigen Song und schalte mit einem Tipp zwischen deinem Mix und ihm um, gleich laut und in Schleife. Die App schlägt die lauteste Stelle vor, meist den Refrain.
+- Neu: **Klangvergleich.** Du siehst, wie viel lauter die Referenz ist und wo dein Mix mehr oder weniger Bass, Mitten oder Höhen hat. Der Referenzsong bleibt auf dem Handy und kommt nie in den Export.
+- Neu: **Projektstände** (☰ → „Projektstände“). Sichere deinen Song unter einem Namen, probiere frei weiter und hole den alten Stand mit einem Tipp zurück. Vor jedem Laden sichert die App den jetzigen Stand selbst.
+- Neu: Beim Öffnen eines Projekts legt die App höchstens zweimal am Tag automatisch einen Stand an, die letzten fünf bleiben. Dein Audio wird dabei nicht doppelt gespeichert.
+- Fix: Meldungen am unteren Rand fangen keine Finger mehr ab. Bisher ließ sich ein Knopf nicht drücken, solange eine Meldung darüber lag.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.94 · 2026-12-24 · Mehrere Aufnahmen pro Spur
 - Neu: **Aufnahmen-Fenster für Rap und Gesang.** Songteil wählen, auf „Aufnehmen“ tippen, die App zählt vor und spielt genau diesen Teil. Jede Aufnahme bleibt erhalten, keine überschreibt mehr die andere. Zu öffnen über „● Rec“ an der Mikrofon-Spur oder im Vocal-Fenster.
 - Neu: **Runden.** Der Teil wiederholt sich, und jede Runde wird eine eigene Aufnahme. So singst du eine Stelle fünfmal, ohne das Handy anzufassen.
