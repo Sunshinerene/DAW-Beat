@@ -4,11 +4,10 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.90 – in Arbeit
+## Version 1.91 – in Arbeit
 
 ### Kommt definitiv
-- 1.90 – Songteile verschieben, verdoppeln und kürzen (Refrain zweimal, Strophe ohne Drums)
-- Effekt-Pad: Filter, Echo und Stottern mit dem Finger spielen – oder durch Neigen des Handys (Lagesensor); die Bewegung wird als Automation gespeichert
+- 1.91 – Effekt-Pad: Filter, Echo und Stottern mit dem Finger spielen – oder durch Neigen des Handys (Lagesensor); die Bewegung wird als Automation gespeichert
 - Jam-Szenen: eine ganze Spalte auf einmal starten, den Jam als Arrangement aufnehmen
 - Drums: Muster A bis D, Swing, Anschlagstärke
 - Mehrere Aufnahmen pro Spur, daraus die besten Stellen wählen
@@ -17,8 +16,7 @@
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
-- Jam (1.89): Blättert er bei dir sauber vor und zurück, auch nach längerer Zeit und mit eingeschaltetem Solo in der DAW?
-- Mehr Platz (1.88): Triffst du die Drum-Schritte gut? Klappt „Ton wählen“ beim Bass mit langem Halten?
+- Song umbauen (1.90): Einen Teil über den Spuren lange halten, verdoppeln, dann „Übergang anhören“. Läuft der Takt sauber durch? Sitzen die Schnitte, oder wird ein Wort oder Ton abgeschnitten? Ruckelt es nach mehreren Umbauten?
 - Spuren (1.85): Öffne deinen Song und tippe auf „Zusammenfassen“, danach auf „Aufbau erkennen“. Stimmen die Namen? Klingt es ohne das doppelte MIDI sauberer? Sitzen Strophen und Refrains etwa richtig, oder wo liegt die App daneben?
 - Mixer (1.85): Lassen sich die Fader und das Panorama gut mit dem Finger bedienen?
 - DJ Sunny (1.84): Gefällt der kürzere Übergang zwischen den Videos? Steht Sunny beim Öffnen des Players sofort da statt des grauen Symbols? Vollbild im Hochformat: lieber „füllend“ oder „ganzes Bild“?

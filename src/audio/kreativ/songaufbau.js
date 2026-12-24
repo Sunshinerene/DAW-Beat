@@ -85,7 +85,7 @@
     s.forEach((x, i) => { const e = i < s.length - 1 ? s[i + 1].at : end, z = Math.max(b + 1, Math.round(e / bs)); x.bars = z - b; b = z; }); s[0].bpm = dawState.bpm;
     setTimeout(() => { try { renderArrangementHeaderBar(); } catch (_) {} }, 0);
   }
-  function reset() { dawState.sections = STD.map(s => ({ id: s[0], name: s[1], bars: s[2], color: s[3] })); dawState.tracks.forEach(t => { t.sectionClips = {}; }); }
+  function reset() { dawState.arr = null; dawState.sections = STD.map(s => ({ id: s[0], name: s[1], bars: s[2], color: s[3] })); dawState.tracks.forEach(t => { t.sectionClips = {}; }); }
   /* neue Länge für Teil i: Liegt ein Song darunter, wandert nur die Grenze zum nächsten Teil; sonst wird das Arrangement länger oder kürzer */
   function resize(i, d) {
     const s = S(), x = s[i], y = s[i + 1]; if (!x) return false; const song = contentBars() >= sum() - 1 && contentBars() > 0;
@@ -102,11 +102,12 @@
   const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function render() {
     const r = document.getElementById('sa-root'); if (!r) return; const body = r.querySelector('.cr-body'), s = S(), tot = audioEngine.getTotalArrangementBars(), ext = tot - sum(), y = r.querySelector('.cr-card').scrollTop; let b = 0;
+    if (tab === 'umbau') { renderBuild(r, body, s, tot, ext); r.querySelector('.cr-card').scrollTop = y; return; }
     const seg = s.map((x, i) => { const w = x.bars + (i === s.length - 1 ? ext : 0); return `<i style="flex:${w} 1 0;background:${esc(x.color)}" title="${esc(x.name)}"></i>`; }).join('');
     const tr = (window.SunPairs ? SunPairs.visible() : dawState.tracks);
-    body.innerHTML = `<div class="sa-map" aria-hidden="true">${seg}</div>
+    body.innerHTML = `${tabs()}<div class="sa-map" aria-hidden="true">${seg}</div>
       <div class="cr-row"><button type="button" class="cr-btn pri" data-sa="detect" ${items().length ? '' : 'disabled'}>🔍 Aufbau erkennen</button><button type="button" class="cr-btn" data-sa="add">＋ Teil</button></div>
-      <div class="cr-hint" style="margin:8px 0">${contentBars() ? `Dein Song hat ${contentBars()} Takte.` : 'Noch kein Audio geladen.'} Der Vorschlag vergleicht die Spuren Takt für Takt. Namen und Längen kannst du ändern.</div>
+      <div class="cr-hint" style="margin:8px 0">${contentBars() ? `Dein Song hat ${contentBars()} Takte.` : 'Noch kein Audio geladen.'} Der Vorschlag vergleicht die Spuren Takt für Takt. Hier änderst du nur Namen und Grenzen – am Klang ändert sich nichts.</div>
       <div id="sa-list">${s.map((x, i) => {
         const at = b * barS(), w = x.bars + (i === s.length - 1 ? ext : 0), off = tr.filter(t => t.sectionClips && t.sectionClips[x.id] === false).length; const h = `<div class="sa-row" data-i="${i}">
           <div class="sa-top"><button type="button" class="sa-go" data-sa="go" style="--c:${esc(x.color)}" aria-label="Zu „${esc(x.name)}“ springen">▶</button><input type="text" value="${esc(x.name)}" maxlength="24" data-sa-name aria-label="Name"><span class="sa-t">${fmt(at)}<br>Takt ${b + 1}</span></div>
@@ -115,18 +116,70 @@
       }).join('')}</div>`;
     r.querySelector('.cr-card').scrollTop = y;
   }
+  /* ---- Reiter „Song umbauen“: Teile verschieben, verdoppeln, kürzen, entfernen (songumbau.js) */
+  let tab = 'umbau', wait = '', note = '', noteT = 0;
+  /* Meldung im Fenster statt als Einblendung – die läge über den Teilen und finge den Finger ab */
+  const tell = m => { note = m; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; const e = document.querySelector('#sa-root .sa-wait'); if (e && !wait) e.textContent = ''; }, 5000); };
+  const tabs = () => `<div class="sa-tabs" role="group" aria-label="Was möchtest du tun?"><button type="button" data-sa="tab" data-t="umbau" aria-pressed="${tab === 'umbau'}">Song umbauen</button><button type="button" data-sa="tab" data-t="grenzen" aria-pressed="${tab === 'grenzen'}">Grenzen &amp; Namen</button></div>`;
+  const nowIx = () => { if (!dawState.isPlaying) return -1; const s = S(); let b = 0; for (let i = 0; i < s.length; i++) { b += s[i].bars; if (dawState.playheadSec < SunArr.at(b) - 0.01 || i === s.length - 1) return i; } return -1; };
+  function renderBuild(r, body, s, tot, ext) {
+    const tr = window.SunPairs ? SunPairs.visible() : dawState.tracks, nofit = needsFit(), dis = wait ? 'disabled' : '', on = nowIx(); let b = 0;
+    const seg = s.map((x, i) => `<i style="flex:${x.bars} 1 0;background:${esc(x.color)}"${i === openIx ? ' class="on"' : ''}></i>`).join('');
+    const rows = s.map((x, i) => {
+      const at = Math.max(0, SunArr.at(b)), off = tr.filter(t => t.sectionClips && t.sectionClips[x.id] === false).length, op = openIx === i; b += x.bars;
+      return `<div class="sa-row sa-u${op ? ' on' : ''}" data-i="${i}"><div class="sa-top">
+          <button type="button" class="sa-go" data-sa="play" style="--c:${esc(x.color)}" aria-label="„${esc(x.name)}“ ${on === i ? 'anhalten' : 'anhören'}">${on === i ? '■' : '▶'}</button>
+          <button type="button" class="sa-nm" data-sa="more" aria-expanded="${op}"><b>${esc(x.name)}</b><small>${fmt(at)} · ${x.bars} ${x.bars === 1 ? 'Takt' : 'Takte'}${off ? ` · ${off} ${off === 1 ? 'Spur' : 'Spuren'} aus` : ''}</small></button>
+          <button type="button" class="sa-mv" data-sa="up" ${i && !wait ? '' : 'disabled'} aria-label="„${esc(x.name)}“ nach vorn">▲</button><button type="button" class="sa-mv" data-sa="down" ${i < s.length - 1 && !wait ? '' : 'disabled'} aria-label="„${esc(x.name)}“ nach hinten">▼</button>
+          <span class="sa-grip" aria-hidden="true" title="Ziehen zum Verschieben">≡</span></div>
+        ${op ? `<div class="sa-ex"><div class="cr-row"><button type="button" class="cr-btn sm pri" data-sa="dup" ${dis}>Verdoppeln</button><button type="button" class="cr-btn sm" data-sa="seam" ${i ? '' : 'disabled'}>Übergang anhören</button><button type="button" class="cr-btn sm sa-del" data-sa="drop" ${s.length > 1 ? dis : 'disabled'}>Entfernen</button></div>
+          <div class="sa-lb">Am Ende kürzen</div><div class="sa-cuts">${[1, 2, 4, 8].map(n => `<button type="button" data-sa="cut" data-n="${n}" ${x.bars > n ? dis : 'disabled'}>−${n} ${n === 1 ? 'Takt' : 'Takte'}</button>`).join('')}</div>
+          <div class="sa-lb">Welche Spuren spielen in diesem Teil?</div>${tr.length ? tr.map(t => `<button type="button" class="sa-tr" data-sa-tr="${esc(t.id)}" aria-pressed="${!(t.sectionClips && t.sectionClips[x.id] === false)}" style="--c:${esc(t.color)}">${esc(t.name)}</button>`).join('') : '<span class="cr-hint">Noch keine Spuren.</span>'}</div>` : ''}</div>`;
+    }).join('');
+    body.innerHTML = tabs() + (nofit ? `<div class="cr-hint" style="margin:10px 0">Dein Song hat ${contentBars()} Takte, der Songaufbau nur ${sum()}. Lass zuerst den Aufbau erkennen, dann kannst du die Teile umbauen.</div><button type="button" class="cr-btn pri" data-sa="detect" ${items().length ? '' : 'disabled'}>🔍 Aufbau erkennen</button>`
+      : `<div class="sa-map" aria-hidden="true">${seg}</div><div class="cr-row"><button type="button" class="cr-btn sm" data-sa="undo" ${dis}>↩ Zurück</button>${SunArr.hasOriginal() ? `<button type="button" class="cr-btn sm" data-sa="orig" ${dis}>Original wiederherstellen</button>` : ''}<span class="sa-wait" role="status">${esc(wait || note)}</span></div>
+      <div class="cr-hint" style="margin:8px 0">Mit ≡ ziehen oder mit ▲▼ verschieben. Name antippen: verdoppeln, kürzen, Spuren wählen. Alle Spuren wandern gemeinsam, deine Dateien bleiben unverändert.</div><div id="sa-list">${rows}</div>`);
+  }
+  const DONE = { move: 'Teil verschoben.', dup: 'Teil verdoppelt.', drop: 'Teil entfernt.', cut: 'Teil gekürzt.' };
+  async function build(op, i, x, next) {
+    if (wait || SunArr.busy()) return; seamStop(); wait = dawState.arr && dawState.arr.bar ? 'Einen Moment …' : 'Takt wird gemessen …'; render(); await nextFrame(); let ok = false;
+    try { ok = await SunArr.run(op, i, x); } catch (e) { console.warn('[Umbau]', e); say('Der Umbau ist fehlgeschlagen: ' + (e && e.message), 'error'); } wait = '';
+    if (ok) { openIx = next; tell(DONE[op]); } render();
+    const el = ok && document.querySelector(`#sa-root .sa-row[data-i="${next}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+  /* Übergang: zwei Takte vor der Grenze bis zwei Takte danach */
+  let seamT = 0; const seamStop = () => { clearTimeout(seamT); seamT = 0; };
+  async function seam(i) {
+    const b = S().slice(0, i).reduce((a, x) => a + x.bars, 0), bar = SunArr.grid().bar, from = Math.max(0, SunArr.at(b) - 2 * bar), len = SunArr.at(b) + 2 * bar - from; seamStop();
+    audioEngine.seek(from); if (!dawState.isPlaying) await audioEngine.play(); seamT = setTimeout(() => { seamT = 0; if (dawState.isPlaying) audioEngine.stop(false); render(); }, len * 1000 + 80); render();
+  }
+  /* Ziehen am Griff */
+  function drag(r, e) {
+    const row = e.target.closest('.sa-row'), from = +row.dataset.i, card = r.querySelector('.cr-card'), rows = () => [...r.querySelectorAll('.sa-u')]; let to = from, y = e.clientY, raf = 0;
+    e.preventDefault(); row.classList.add('sa-drag'); if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+    const mark = () => { const l = rows(); let t = l.length; for (let k = 0; k < l.length; k++) { const q = l[k].getBoundingClientRect(); if (y < q.top + q.height / 2) { t = k; break; } } l.forEach((x, k) => { x.classList.toggle('sa-in', k === t); x.classList.toggle('sa-in2', t === l.length && k === l.length - 1); }); to = t > from ? t - 1 : t; };
+    const roll = () => { const q = card.getBoundingClientRect(), d = y < q.top + 70 ? -9 : y > q.bottom - 70 ? 9 : 0; if (d) { card.scrollTop += d; mark(); } raf = requestAnimationFrame(roll); }; raf = requestAnimationFrame(roll);
+    const mv = ev => { y = ev.clientY; mark(); }, end = ev => { cancelAnimationFrame(raf); document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); rows().forEach(x => x.classList.remove('sa-in', 'sa-in2', 'sa-drag')); if (ev.type === 'pointerup' && to !== from) build('move', from, to, to); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  }
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   async function runDetect(quiet) {
     if (!items().length) { say('Keine Audio-Spur geladen.', 'warn'); return false; } await nextFrame(); let l = null; try { l = recognize(); } catch (e) { console.warn(e); }
     if (!l) { say('Der Aufbau ließ sich nicht erkennen.', 'warn'); return false; } if (!quiet) undo(); apply(l); paint(); if (!quiet) say(`Songaufbau: ${l.length} Teile vorgeschlagen.`, 'success'); return true;
   }
   function open(ix) {
-    const m = document.getElementById('file-menu'); if (m) m.hidden = true; if (!window.CreativeUI || !CreativeUI.sheet) return; const fresh = !document.getElementById('sa-root'), r = CreativeUI.sheet('sa-root', '🧱 Songaufbau'); openIx = typeof ix === 'number' ? ix : -1;
+    const m = document.getElementById('file-menu'); if (m) m.hidden = true; if (!window.CreativeUI || !CreativeUI.sheet) return; const fresh = !document.getElementById('sa-root'), r = CreativeUI.sheet('sa-root', '🧱 Songaufbau'); openIx = typeof ix === 'number' ? ix : -1; if (typeof ix === 'number') tab = 'umbau';
     if (fresh) {
       r.addEventListener('click', async e => {
         const t = e.target.closest('[data-sa-tr]'), row = e.target.closest('.sa-row'), i = row ? +row.dataset.i : -1, x = S()[i];
         if (t && x) { const tr = dawState.tracks.find(q => q.id === t.dataset.saTr); if (!tr) return; undo(); if (!tr.sectionClips) tr.sectionClips = {}; const on = tr.sectionClips[x.id] !== false; [tr, window.SunPairs && SunPairs.partner(tr)].forEach(q => { if (q) { if (!q.sectionClips) q.sectionClips = {}; if (on) q.sectionClips[x.id] = false; else delete q.sectionClips[x.id]; } }); paint(); render(); return; }
         const b = e.target.closest('[data-sa]'); if (!b) return; const k = b.dataset.sa;
+        if (k === 'tab') { tab = b.dataset.t; render(); return; }
+        if (k === 'play') { seamStop(); if (nowIx() === i) { audioEngine.stop(false); } else { audioEngine.seek(Math.max(0, SunArr.at(S().slice(0, i).reduce((a, q) => a + q.bars, 0)))); if (!dawState.isPlaying) await audioEngine.play(); } render(); return; }
+        if (k === 'seam') { seam(i); return; }
+        if (k === 'up') { build('move', i, i - 1, openIx === i ? i - 1 : -1); return; } if (k === 'down') { build('move', i, i + 1, openIx === i ? i + 1 : -1); return; }
+        if (k === 'dup') { build('dup', i, null, i + 1); return; } if (k === 'drop') { build('drop', i, null, -1); return; } if (k === 'cut') { build('cut', i, +b.dataset.n, i); return; }
+        if (k === 'undo') { seamStop(); note = ''; __dawUndo(true); render(); return; } if (k === 'orig') { seamStop(); if (SunArr.restore()) { openIx = -1; tell('Original ist zurück.'); } render(); return; }
         if (k === 'detect') { b.disabled = true; b.textContent = 'Vergleiche die Spuren …'; openIx = -1; await runDetect(); render(); }
         else if (k === 'add') { undo(); S().push({ id: newId(), name: 'Teil ' + (S().length + 1), bars: 8, color: COL.teil }); if (contentBars() >= sum() - 8) { const p = S()[S().length - 2]; if (p.bars > 8) p.bars -= 8; } if (fitted()) stamp(); paint(); render(); }
         else if (k === 'go') { let c = 0; for (let q = 0; q < i; q++) c += S()[q].bars; audioEngine.seek(c * barS()); }
@@ -135,6 +188,8 @@
         else if (k === 'del') { undo(); if (remove(i)) { openIx = -1; paint(); render(); } }
         else { undo(); if (resize(i, +k)) { paint(); render(); } else say('Weiter geht es hier nicht.', 'info'); }
       });
+      r.addEventListener('pointerdown', e => { if (e.target.closest('.sa-grip') && !wait) drag(r, e); });
+      if (window.SunTick) { let was = -2; SunTick.every(400, () => { if (r.hidden || tab !== 'umbau' || wait) return; const n = nowIx(); if (n === was) return; was = n; r.querySelectorAll('.sa-u .sa-go').forEach((x, q) => { x.textContent = q === n ? '■' : '▶'; }); }); }
       r.addEventListener('change', e => { if (!e.target.matches('[data-sa-name]')) return; const x = S()[+e.target.closest('.sa-row').dataset.i], v = e.target.value.trim().slice(0, 24); if (x && v && v !== x.name) { undo(); x.name = v; paint(); } });
     }
     render(); r.hidden = false; const el = openIx >= 0 && r.querySelector(`.sa-row[data-i="${openIx}"]`); if (el) el.scrollIntoView({ block: 'center' });
@@ -164,5 +219,5 @@
   let lastW = innerWidth, rt = 0;
   window.addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(paint, 180); });
   if (window.SunTick) SunTick.every(700, () => { try { hint(); } catch (_) {} });
-  window.SunParts = { detect, recognize, runDetect, apply, sync, reset, resize, splitAt, remove, fitted, needsFit, contentBars, abbr, open, render, hint, COL };
+  window.SunParts = { stamp, detect, recognize, runDetect, apply, sync, reset, resize, splitAt, remove, fitted, needsFit, contentBars, abbr, open, render, hint, COL };
 })();

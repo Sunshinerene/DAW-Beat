@@ -72,6 +72,7 @@
     Object.entries(payload.state).forEach(([key, value]) => {
       if (!volatile.has(key) && key in dawState) dawState[key] = value;
     });
+    if (!('arr' in payload.state)) dawState.arr = null;   // ältere Projekte: kein Umbau
     dawState.isPlaying = false;
     dawState.playheadSec = 0;
     dawState.isRecordingMic = false;

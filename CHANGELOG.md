@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.90 · 2026-12-24 · Song umbauen
+- Neu: **Songteile verschieben, verdoppeln, kürzen und entfernen.** Refrain zweimal, Strophe nach vorn, Outro kürzer: Audio, MIDI, Automation und Marker aller Spuren wandern gemeinsam, deine Dateien bleiben unverändert. Öffnen: ☰ → **Songaufbau** oder einen Teil über den Spuren **lange halten**.
+- Neu: **Teil anhören** (▶) und **Übergang anhören**: zwei Takte davor und danach.
+- Neu: **Original wiederherstellen** bringt den Song jederzeit zurück, auch nach dem Speichern und erneuten Öffnen.
+- Neu: **Genaues Tempo.** Vor dem ersten Umbau misst die App den echten Takt (z. B. 146,1 statt 146 BPM) und schneidet darauf. Klick und eigene Drums laufen damit bis zum Songende mit. Das BPM-Feld nimmt jetzt Nachkommastellen an.
+- Besser: Die speichersparende Wiedergabe funktioniert jetzt auch mit geschnittenen Spuren. Sie müssen nicht mehr komplett geladen sein.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.89 · 2026-12-24 · Jam blättert wieder sauber
 - Fix: **Seitenwechsel im Jam.** War „Nicht hörbare Spuren automatisch entladen“ eingeschaltet, räumte die App Spuren weg, die Jam noch brauchte. Dann kam „bitte noch einmal versuchen“ und das Blättern hing. Solange Jam, Clip-Editor oder ein Analyse-Fenster offen ist, bleibt jetzt alles geladen.
 - Besser: Fehlt im Jam doch einmal eine Spur, lädt er sie nach und macht mit demselben Tipp weiter.

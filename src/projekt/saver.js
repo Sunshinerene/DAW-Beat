@@ -128,7 +128,7 @@
         if (ok && dawState.isPlaying) { try { audioEngine.seek(dawState.playheadSec); } catch (_) {} }   // neu hörbare Spur an der Abspielposition einklinken
         repaint();
       }
-      if (dawState.isPlaying && window.SunStrom) SunStrom.join(SunStrom.list().filter(id => need.has(id)));
+      if (dawState.isPlaying && window.SunStrom) SunStrom.join();
       const strom = window.SunStrom && SunStrom.active() && !inUse();
       if (strom) await toStream();
       if (!auto()) { if (!strom) Object.keys(idle).forEach(k => delete idle[k]); return; }
@@ -202,7 +202,7 @@
         <div class="text-[11px] text-slate-400" data-sv-sum></div>
         <div class="space-y-1" data-sv-list></div>
         <div class="grid grid-cols-2 gap-2"><button type="button" data-sv-inaud class="py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-slate-200">Nicht hörbare jetzt entladen</button><button type="button" data-sv-all class="py-2 text-xs font-bold rounded-xl border border-slate-700 bg-slate-900 text-slate-200">Alle laden</button></div>
-        <div class="text-[11px] leading-4 text-slate-500">Analyse, Jam und Export brauchen ganze Spuren: Sie werden dafür kurz geladen und danach wieder freigegeben. Spuren mit geschnittenen Clips bleiben geladen.</div>
+        <div class="text-[11px] leading-4 text-slate-500">Analyse, Jam und Export brauchen ganze Spuren: Sie werden dafür kurz geladen und danach wieder freigegeben.</div>
       </div>`;
     const q = s => ph.querySelector(s);
     paintFn = () => {

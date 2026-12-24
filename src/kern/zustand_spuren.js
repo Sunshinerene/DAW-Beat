@@ -40,6 +40,7 @@
       masterTrimDb: 0,
       limiterDb: -1,
       markers: [],
+      arr: null,                 // Song-Umbau: Taktraster und gemerktes Original (songumbau.js)
       project: null,
 
       // Arrangement Sections (Total = 24 Bars)

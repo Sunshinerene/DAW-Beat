@@ -22,11 +22,18 @@
         cell.title = `${sec.name} · ${bars} Takte`; cell.setAttribute('role', 'button');
         cell.innerHTML = `<span class="sa-n">${escapeText(px < 62 && window.SunParts ? SunParts.abbr(sec.name) : sec.name)}</span><button type="button" data-secidx="${idx}" title="Songaufbau bearbeiten" class="sec-bars-btn">${bars}T</button>`;
 
+        /* lange halten (Maus: Rechtsklick) = Song umbauen, dieser Teil aufgeklappt */
+        let hold = 0, held = false, hx = 0, hy = 0; const edit = () => { held = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} if (window.SunParts) SunParts.open(idx); };
+        cell.addEventListener('pointerdown', e => { held = false; hx = e.clientX; hy = e.clientY; clearTimeout(hold); if (e.pointerType !== 'mouse') hold = setTimeout(edit, 450); });
+        cell.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 10) clearTimeout(hold); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cell.addEventListener(n, () => clearTimeout(hold)));
+        cell.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(hold); if (!held) edit(); });
         cell.addEventListener('click', (e) => {
+          if (held) { held = false; return; }
           if (e.target.closest('.sec-bars-btn')) { if (window.SunParts) SunParts.open(idx); return; }
           const jumpSec = startBar * 4 * (60 / dawState.bpm);
           audioEngine.seek(jumpSec);
-          toast(`Sprung zu „${sec.name}“ (Takt ${startBar + 1})`, 'info');
+          toast(`Sprung zu „${sec.name}“ (Takt ${startBar + 1}). Lange halten: Song umbauen.`, 'info');
         });
 
         bar.appendChild(cell);
@@ -157,7 +164,7 @@
 
         const headerDiv = document.createElement('div');
         headerDiv.className = tr.collapsed ? 'tr-head col-span-12 px-2.5 py-1.5 border-b border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1' : 'tr-head col-span-12 lg:col-span-4 xl:col-span-3 px-2.5 py-1.5 border-b lg:border-b-0 lg:border-r border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1';
-        const fxOn = Array.isArray(tr.fx) ? tr.fx.filter(x => x.enabled).length : 0, durStr = ((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && dawState.buffers[tr.id]) ? formatTimeStr(Math.max(0, dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000)) : '';
+        const fxOn = Array.isArray(tr.fx) ? tr.fx.filter(x => x.enabled).length : 0, durStr = ((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && dawState.buffers[tr.id]) ? formatTimeStr(Math.max(0, Array.isArray(tr.clips) ? ClipModel.end(tr) : dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000)) : '';
         const pm = window.SunPairs ? SunPairs.mode(tr) : '', meta = [durStr, pm === 'both' ? 'Audio + MIDI' : (pm === 'midi' || tr.type === 'midi') ? 'MIDI' : '', fxOn ? 'FX ' + fxOn : '', tr.collapsed ? 'eingeklappt' : ''].filter(Boolean).join(' · ');   // zweite Zeile der kompakten Ansicht
         headerDiv.innerHTML = `
           <div class="tr-l1 flex items-center justify-between gap-1.5">

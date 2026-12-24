@@ -14,7 +14,8 @@
   const totalMB = () => Object.values(dawState.buffers || {}).reduce((m, b) => m + (b && b.length ? mbOf(b) : 0), 0);
   /* Automatik: erst ab einer Menge, die den Speicher belastet – kleine Projekte bleiben komplett geladen */
   const active = () => { const m = mode(); return m === 'on' || (m === 'auto' && totalMB() >= limitMB()); };
-  const fits = (t, b) => isAud(t) && !Array.isArray(t.clips) && !!b && b.duration >= MIN_SEC;
+  const fits = (t, b) => isAud(t) && !!b && b.duration >= MIN_SEC && !(Array.isArray(t.clips) && t.clips.length > 300);
+  const audible = t => !!t && !t.pairOff && (dawState.tracks.some(x => x.solo) ? !!t.solo : !t.mute);
   const streamable = (id, b) => active() && fits(track(id), b);
 
   /* ---------------------------------------------------------------- Quelle: Originaldatei (WAV mit passender Rate) oder 16-Bit-Zwischendatei */
@@ -60,7 +61,9 @@
   const list = () => Object.keys(dawState.buffers || {}).filter(id => { const b = dawState.buffers[id]; return b && b.__parked && b.stream && fits(track(id), b); });
   async function prime(ids, posSec) {
     const trim = dawState.startOffsetMs / 1000, want = new Set(), jobs = [];
-    ids.forEach(id => { const st = dawState.buffers[id], N = SEC * st.stream.rate, add = t => { const i = Math.floor(Math.max(0, t) * st.stream.rate / N); want.add(key(id, i)); jobs.push([id, st, i]); }; add(trim); add(trim + posSec); });
+    const add = (id, t) => { const st = dawState.buffers[id], i = Math.floor(Math.max(0, t) * st.stream.rate / (SEC * st.stream.rate)); if (want.has(key(id, i))) return; want.add(key(id, i)); jobs.push([id, st, i]); };
+    ids.forEach(id => { const t = track(id); if (!t || !Array.isArray(t.clips)) { add(id, trim); add(id, trim + posSec); } });
+    dawState.tracks.forEach(t => { if (Array.isArray(t.clips) && audible(t)) t.clips.forEach(c => { const id = String(c.src || t.id); if (ids.indexOf(id) < 0) return; [0, posSec].forEach(p => { if (c.start < p + 0.4 && c.start + c.dur > p) add(id, c.offset + Math.max(0, p - c.start)); }); }); });
     pins = want; [...kept.keys()].forEach(k => { if (!want.has(k)) kept.delete(k); }); await Promise.all(jobs.map(([id, st, i]) => chunk(id, st, i).catch(() => null)));
   }
 
@@ -68,14 +71,20 @@
   let streams = [], jobs = 0;
   /* when = Startzeit, pos = Stelle in der Datei (s), end = Stopp-Zeit oder null, from = Wiederholen ab dieser Stelle (kurze Spuren) oder null */
   function start(eng, tr, node, st, when, pos, end, from) {
-    const s = st.stream, R = s.rate, q = { eng, id: tr.id, node, st, t: Math.round(when * R), pos: Math.round(pos * R), end: end == null ? Infinity : Math.round(end * R), from: from == null ? -1 : Math.round(from * R), busy: false, dead: false };
+    const s = st.stream, R = s.rate, q = { eng, id: tr.id, src: String(tr.id), dest: node.input, st, t: Math.round(when * R), pos: Math.round(pos * R), end: end == null ? Infinity : Math.round(end * R), from: from == null ? -1 : Math.round(from * R), busy: false, dead: false };
     streams.push(q); pump(true);
   }
+  /* ein Clip: Ausschnitt mit eigener Hüllkurve; seine Stücke laufen durch einen gemeinsamen Regler */
+  function startClip(eng, tr, node, st, src, when, pos, dur, env) {
+    const R = st.stream.rate, g = ClipModel.envGain(eng.ctx, node.input, when, dur, env), t = Math.round(when * R);
+    streams.push({ eng, id: tr.id, src, dest: g, g, n: 0, st, t, pos: Math.round(pos * R), end: t + Math.round(dur * R), from: -1, busy: false, dead: false }); pump(true);
+  }
+  const done = q => { if (q.g && q.dead && !q.n) { try { q.g.disconnect(); } catch (_) {} } };
   function place(q, i, buf, own) {
     const R = q.st.stream.rate, N = SEC * R, off = q.pos - i * N; let n = Math.min(buf.length - off, q.st.stream.frames - q.pos); if (q.t + n > q.end) n = q.end - q.t; const ctx = q.eng.ctx;
     if (n > 0) {
       let t = q.t / R, o = off / R, d = n / R; const late = Math.ceil((ctx.currentTime + 0.03 - t) * R) / R; if (t < ctx.currentTime + 0.008) { stat.late++; t += late; o += late; d -= late; }
-      if (d > 0) { const src = ctx.createBufferSource(); src.buffer = buf; src.connect(q.node.input); src.onended = () => { q.eng.activeStemSources = q.eng.activeStemSources.filter(x => x !== src); try { src.disconnect(); src.buffer = null; } catch (_) {} if (own) giveBack(buf); }; src.start(t, o, d); src.__strom = q.id; q.eng.activeStemSources.push(src); }
+      if (d > 0) { const src = ctx.createBufferSource(); src.buffer = buf; src.connect(q.dest); if (q.g) { q.n++; src._g = q.g; } src.onended = () => { q.eng.activeStemSources = q.eng.activeStemSources.filter(x => x !== src); try { src.disconnect(); src.buffer = null; } catch (_) {} if (own) giveBack(buf); if (q.g) { q.n--; done(q); } }; src.start(t, o, d); src.__strom = q.id; q.eng.activeStemSources.push(src); }
       q.t += n; q.pos += n;
     } else q.dead = true;
     if (q.t >= q.end) q.dead = true; else if (q.pos >= q.st.stream.frames) { if (q.from >= 0) q.pos = q.from; else q.dead = true; }
@@ -84,19 +93,20 @@
     if (!streams.length) return; streams = streams.filter(q => !q.dead); const now = audioEngine.ctx ? audioEngine.ctx.currentTime : 0, open = streams.filter(q => !q.busy && q.t / q.st.stream.rate < now + AHEAD).sort((a, b) => a.t / a.st.stream.rate - b.t / b.st.stream.rate);
     for (const q of open) {
       const urgent = q.t / q.st.stream.rate < now + 1.2; if (!urgent && (jobs >= JOBS || first)) break;
-      const i = Math.floor(q.pos / (SEC * q.st.stream.rate)), k = key(q.id, i), pinned = pins.has(k); q.busy = true; jobs++;
-      chunk(q.id, q.st, i).then(b => { if (q.dead) { if (!pinned) giveBack(b); return; } if (!b) { q.dead = true; return; } place(q, i, b, !pinned); }).catch(e => { q.dead = true; try { Health.log('Lesen fehlgeschlagen (' + q.id + '): ' + (e && e.message), 'strom'); } catch (_) {} fail(q.id); }).finally(() => { q.busy = false; jobs--; });
+      const i = Math.floor(q.pos / (SEC * q.st.stream.rate)), k = key(q.src, i), pinned = pins.has(k); q.busy = true; jobs++;
+      chunk(q.src, q.st, i).then(b => { if (q.dead) { if (!pinned) giveBack(b); return; } if (!b) { q.dead = true; return; } place(q, i, b, !pinned); }).catch(e => { q.dead = true; try { Health.log('Lesen fehlgeschlagen (' + q.src + '): ' + (e && e.message), 'strom'); } catch (_) {} fail(q.src); }).finally(() => { q.busy = false; jobs--; });
     }
   }
-  function stop() { streams.forEach(q => { q.dead = true; }); streams = []; }
+  function stop() { streams.forEach(q => { q.dead = true; if (q.g) try { q.g.disconnect(); } catch (_) {} }); streams = []; }
   /* Datei nicht lesbar → Spur ganz normal laden */
   const failed = new Set(); function fail(id) { if (failed.has(id)) return; failed.add(id); const b = dawState.buffers[id]; if (b && b.__parked) { b.stream = null; if (window.Saver) Saver.reconcile().catch(() => {}); } }
   /* während der Wiedergabe hörbar gewordene Spuren einklinken */
-  function join(ids) {
+  function join() {
     const e = audioEngine; if (!dawState.isPlaying || !e.ctx) return; const run = new Set(streams.filter(q => !q.dead).map(q => q.id)); e.activeStemSources.forEach(s => { if (s.__strom) run.add(s.__strom); });
-    const miss = ids.filter(id => !run.has(id)); if (!miss.length) return; const total = e.getTotalArrangementBars() * 240 / dawState.bpm, when = e.ctx.currentTime + 0.12; let pos = e.playStartOffsetSec + (when - e.playStartCtxTime); if (dawState.isLooping) pos %= total;
-    miss.forEach(id => e.scheduleOne(track(id), when, pos, dawState.isLooping ? when + (total - pos) : null));
+    const L = new Set(list()), miss = dawState.tracks.filter(t => isAud(t) && audible(t) && !run.has(t.id) && (Array.isArray(t.clips) ? t.clips.some(c => L.has(String(c.src || t.id))) : L.has(String(t.id)))); if (!miss.length) return;
+    const total = e.getTotalArrangementBars() * 240 / dawState.bpm, when = e.ctx.currentTime + 0.12; let pos = e.playStartOffsetSec + (when - e.playStartCtxTime); if (dawState.isLooping) pos %= total; const end = dawState.isLooping ? when + (total - pos) : null;
+    miss.forEach(t => { if (Array.isArray(t.clips)) { const n = e.channelNodes[t.id]; if (n) ClipModel.schedule(e, t, n, when, pos, end, true); } else e.scheduleOne(t, when, pos, end); });
   }
   const running = id => streams.some(q => !q.dead && q.id === id) || audioEngine.activeStemSources.some(s => s.__strom === id);
-  window.SunStrom = { running, mode, setMode: m => { try { localStorage.setItem(LS, m); } catch (_) {} }, active, streamable, fits, prepare, wavInfo, prepared: b => prepared.get(b) || null, list, prime, start, pump, stop, join, totalMB, limitMB, stat, _read: read, _count: () => streams.filter(q => !q.dead).length, SEC };
+  window.SunStrom = { audible, startClip, running, mode, setMode: m => { try { localStorage.setItem(LS, m); } catch (_) {} }, active, streamable, fits, prepare, wavInfo, prepared: b => prepared.get(b) || null, list, prime, start, pump, stop, join, totalMB, limitMB, stat, _read: read, _count: () => streams.filter(q => !q.dead).length, SEC };
 })();

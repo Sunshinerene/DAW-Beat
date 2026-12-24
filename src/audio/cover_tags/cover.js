@@ -386,7 +386,7 @@
   async function exportMeta(extra) {
     extra = extra || {}; const p = proj(); if (!p || !hasTags()) return null; const t = tagsOf(p);
     const m = { title: extra.title || p.name || 'Sunshine@R', artist: t.artist, album: t.album, genre: t.genre, year: t.year || String(new Date().getFullYear()), composer: t.composer, copyright: t.copyright, publisher: '',
-      comment: extra.comment || t.comment || 'Erstellt mit Sunshine@R DAW Studio', bpm: (typeof dawState !== 'undefined' && dawState.bpm) || 0, key: keyShort(), keyLong: keyLong(), track: extra.track || 0, total: extra.total || 0, cover: null, coverSmall: null, software: 'Sunshine@R DAW Studio' };
+      comment: extra.comment || t.comment || 'Erstellt mit Sunshine@R DAW Studio', bpm: Math.round((typeof dawState !== 'undefined' && dawState.bpm) || 0), key: keyShort(), keyLong: keyLong(), track: extra.track || 0, total: extra.total || 0, cover: null, coverSmall: null, software: 'Sunshine@R DAW Studio' };
     if (p.cover) { m.cover = b64bytes(p.cover); try { m.coverSmall = b64bytes(await resized(p.cover, SMALL_PX, 0.7)); } catch (_) { m.coverSmall = m.cover; } }
     return m;
   }

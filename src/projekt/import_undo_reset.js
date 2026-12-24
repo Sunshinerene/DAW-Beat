@@ -17,7 +17,7 @@
     vel: [...dawState.stepVelocities],
     trim: dawState.startOffsetMs,
     mk: JSON.parse(JSON.stringify(dawState.markers || [])),
-    sec: JSON.parse(JSON.stringify(dawState.sections || [])),
+    sec: JSON.parse(JSON.stringify(dawState.sections || [])), arr: dawState.arr,
     sub: $('status-subtitle').textContent
   });
   const redoStack = [];
@@ -40,20 +40,20 @@
   function restoreSnap(s) {
     dawState.tracks = s.tracks; dawState.buffers = s.buffers; dawState.midiNotes = s.midiNotes;
     SEQ.forEach((k, i) => { dawState[k] = s.seq[i]; });
-    dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
+    dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; dawState.arr = s.arr || null; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
     /* dieselbe MIDI-Spur wieder aktiv machen – sonst landeten ihre Noten in der ersten MIDI-Spur */
     const firstMidi = dawState.tracks.find(t => t.type === 'midi' && t.id === s.act) || dawState.tracks.find(t => t.type === 'midi');
     dawState.activeMidiTrackId = firstMidi ? firstMidi.id : null; if (firstMidi && firstMidi.id !== s.act) dawState.midiNotes = JSON.parse(JSON.stringify(firstMidi.midiNotes || []));
     $('status-subtitle').textContent = s.sub;
     refreshAll();
   }
-  function undo() {
+  function undo(quiet) {
     const s = undoStack.pop();
     if (!s) { updateUndoBtn(); toast('Nichts zum Rückgängigmachen.', 'info'); return; }
     redoStack.push(snap()); if (redoStack.length > 40) redoStack.shift();
     updateUndoBtn();
     restoreSnap(s);
-    toast('Letzter Schritt rückgängig gemacht.', 'success');
+    if (quiet !== true) toast('Letzter Schritt rückgängig gemacht.', 'success');
   }
   function redo() {
     const s = redoStack.pop();

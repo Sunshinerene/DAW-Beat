@@ -188,6 +188,7 @@
         if (kind === 'tempo' && t.clips) { const r = KT.ratio; t.clips.forEach(c => { c.start *= r; c.dur *= r; if ((c.src || t.id) === t.id) c.offset *= r; if (c.fi) c.fi *= r; if (c.fo) c.fo *= r; }); if (t.auto) Object.values(t.auto).forEach(a => a.forEach(p => { p.t *= r; })); }
         else if (kind === 'tempo' && t.auto) Object.values(t.auto).forEach(a => a.forEach(p => { p.t *= KT.ratio; }));
       });
+      if (kind === 'tempo' && window.SunArr) SunArr.stretched(KT.ratio);
       if (kind === 'pitch') {
         if (KT.mid) { safe(() => syncActiveMidiTrackFromState()); dawState.tracks.filter(t => t.type === 'midi' && t.instrument !== 'drumkit').forEach(t => { (t.midiNotes || []).forEach(n => { n.pitch = clamp(n.pitch + semis, 0, 127); }); }); const a = dawState.tracks.find(t => t.id === dawState.activeMidiTrackId); if (a) dawState.midiNotes = JSON.parse(JSON.stringify(a.midiNotes || [])); safe(() => drawPianoRoll()); }
         if (KT.followKey) setProjectKey(dawState.midiRoot + semis, dawState.midiScale === 'major' ? 'major' : 'minor');

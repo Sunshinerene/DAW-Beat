@@ -35,12 +35,15 @@
     return out;
   }
   /* Ein Clip mit Hüllkurve in die Kanalkette schicken. env = {g, fi, fo, r (bereits abgelaufene Clip-Zeit), D (volle Clip-Länge)} */
-  function connect(ctx, buf, dest, when, bufPos, dur, fadeIn, env) {
-    const s = ctx.createBufferSource(); s.buffer = buf;
-    const g = ctx.createGain(); s.connect(g); g.connect(dest);
+  function envGain(ctx, dest, when, dur, env) {
+    const g = ctx.createGain(); g.connect(dest);
     const e = env || {}, r = e.r || 0, D = Math.max(dur + r, e.D || 0);
     const pts = envPoints(D, e.fi, e.fo, e.g == null ? 1 : e.g, r, r + dur);
-    g.gain.setValueAtTime(pts[0][1], when); for (let i = 1; i < pts.length; i++) g.gain.linearRampToValueAtTime(pts[i][1], when + (pts[i][0] - r));
+    g.gain.setValueAtTime(pts[0][1], when); for (let i = 1; i < pts.length; i++) g.gain.linearRampToValueAtTime(pts[i][1], when + (pts[i][0] - r)); return g;
+  }
+  function connect(ctx, buf, dest, when, bufPos, dur, fadeIn, env) {
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const g = envGain(ctx, dest, when, dur, env); s.connect(g);
     s.start(when, bufPos, dur); s._g = g; return s;
   }
   /* Effektive Fades eines Clips inkl. automatischer Überblendung bei teilweiser Überlappung */
@@ -51,7 +54,7 @@
       tr.clips.forEach(o => {
         if (o === c || !bufOf(tr, o)) return; const oe = o.start + o.dur;
         const earlier = o.start < c.start - 1e-9 || (Math.abs(o.start - c.start) < 1e-9 && String(o.id) < String(c.id));
-        if (earlier) { if (oe > c.start + 1e-9 && oe < ce - 1e-9) fi = Math.max(fi, oe - c.start); }
+        if (earlier) { if (oe > c.start + 1e-9 && oe < ce - 1e-9 && !(o.seam && oe - c.start <= o.seam + 1e-4)) fi = Math.max(fi, oe - c.start); }   /* Schnitt im Songaufbau: der Anschlag setzt voll ein, nur das alte Ende klingt aus */
         else if (o.start < ce - 1e-9 && oe > ce + 1e-9) fo = Math.max(fo, ce - o.start);
       });
     }
@@ -61,7 +64,7 @@
     /* → [{c, when(rel. Sekunden ab Abspielstart), pos, dur, fadeIn}] */
     const out = [];
     tr.clips.forEach(c => {
-      const buf = bufOf(tr, c); if (!buf || buf.__parked) return;   /* entladene Spur (Speicher-Sparer): stumm, wird beim Hörbarmachen neu geladen */
+      const buf = bufOf(tr, c); if (!buf || (buf.__parked && !(buf.stream && window.Saver && Saver.streams(String(c.src || tr.id))))) return;   /* entladene Spur (Speicher-Sparer): stumm, wird beim Hörbarmachen neu geladen; Strom-Spuren lesen aus der Datei */
       const cs = c.start, ce = c.start + c.dur; if (ce <= offsetSec + 1e-4) return;
       let w, pos, dur, fi, r = 0;
       if (cs >= offsetSec) { w = cs - offsetSec; pos = c.offset; dur = c.dur; fi = true; } else { w = 0; pos = c.offset + (offsetSec - cs); dur = ce - offsetSec; fi = false; r = offsetSec - cs; }
@@ -71,8 +74,11 @@
     });
     return out;
   }
-  function schedule(eng, tr, node, when, offsetSec, stopAt) {
+  function schedule(eng, tr, node, when, offsetSec, stopAt, only) {   /* only: nur Strom-Clips (Spur wurde während der Wiedergabe hörbar) */
+    const live = !window.SunStrom || only || SunStrom.audible(tr) || SunStrom.running(tr.id);
     plan(tr, offsetSec, stopAt != null ? stopAt - when : null).forEach(p => {
+      if (p.buf.__parked) { if (live) SunStrom.startClip(eng, tr, node, p.buf, String(p.c.src || tr.id), when + p.when, p.pos, p.dur, p.env); return; }
+      if (only) return;
       const s = api.connect(eng.ctx, p.buf, node.input, when + p.when, p.pos, p.dur, p.fadeIn, p.env);
       s.onended = () => { eng.activeStemSources = eng.activeStemSources.filter(x => x !== s); try { s.disconnect(); s._g.disconnect(); } catch (e) {} };
       eng.activeStemSources.push(s);
@@ -94,7 +100,7 @@
       if (id && c.id !== id) return;
       if (t > c.start + MIN && t < c.start + c.dur - MIN) {
         const b = { id: nid(), src: c.src || tr.id, offset: c.offset + (t - c.start), start: t, dur: c.start + c.dur - t };
-        if (c.g != null) b.g = c.g; if (c.fo) b.fo = c.fo; delete c.fo;
+        if (c.g != null) b.g = c.g; if (c.fo) b.fo = c.fo; delete c.fo; if (c.seam) { b.seam = c.seam; delete c.seam; }
         c.dur = t - c.start; tr.clips.push(b); n++;
       }
     });
@@ -108,7 +114,7 @@
     const d = newStart - c.start; c.start = newStart; c.offset += d; c.dur -= d; sortClips(tr);
   }
   function trimRight(tr, c, newEnd) {
-    const buf = bufOf(tr, c), maxEnd = c.start + (buf.duration - c.offset); c.dur = clamp(newEnd, c.start + MIN, maxEnd) - c.start;
+    const buf = bufOf(tr, c), maxEnd = c.start + (buf.duration - c.offset); c.dur = clamp(newEnd, c.start + MIN, maxEnd) - c.start; delete c.seam;
   }
   /* Löschen und Lücke schließen: spätere Clips rücken um die Länge der gelöschten nach links */
   function ripple(tr, ids) {
@@ -172,6 +178,6 @@
 
   /* Wellenform-Cache von einem Puffer auf einen anderen übertragen (Speicher-Sparer: entladene Spur behält ihre Wellenform) */
   function adoptPeaks(from, to) { const p = peaks(from); peakCache.set(to, p); return p; }
-  const api = { adoptPeaks, isAud, has, list, end, materialize, reset, implicit, connect, plan, schedule, scheduleOffline, split, remove, ripple, loopTo, fades, envPoints, setStart, trimLeft, trimRight, copy, paste, drawWave, drawLane, peaks, clipboard, MIN, bufOf, sort: sortClips };
+  const api = { envGain, adoptPeaks, isAud, has, list, end, materialize, reset, implicit, connect, plan, schedule, scheduleOffline, split, remove, ripple, loopTo, fades, envPoints, setStart, trimLeft, trimRight, copy, paste, drawWave, drawLane, peaks, clipboard, MIN, bufOf, sort: sortClips };
   window.ClipModel = api;
 })();

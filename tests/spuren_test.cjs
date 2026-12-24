@@ -53,6 +53,7 @@ await ev(()=>{const i=document.getElementById('input-bpm');i.value=140;i.dispatc
 /* ---- Fenster Songaufbau */
 await ev(()=>SunParts.open(1));await W(300);
 T('Fenster: acht Teile, Antippen von „Spuren“ zeigt vier Schalter',await ev(()=>document.querySelectorAll('#sa-list .sa-row').length===8&&document.querySelectorAll('.sa-tr').length===4&&document.querySelector('#sa-root').getBoundingClientRect().width<=innerWidth));
+await ev(()=>document.querySelector('.sa-tabs [data-t=grenzen]').click());await W(150);   /* seit 1.90: eigener Reiter */
 const btn=(i,k)=>ev(([i,k])=>document.querySelector(`.sa-row[data-i="${i}"] [data-sa="${k}"]`).click(),[i,k]);
 await btn(1,'4');T('Länge +4: nur die Grenze zum nächsten Teil wandert, Songlänge bleibt',await ev(()=>dawState.sections[1].bars===20&&dawState.sections[2].bars===4&&audioEngine.getTotalArrangementBars()===76));
 await btn(1,'-4');await btn(1,'split');T('Teilen: 16 → 8 + 8',await ev(()=>dawState.sections.length===9&&dawState.sections[1].bars===8&&dawState.sections[2].bars===8));

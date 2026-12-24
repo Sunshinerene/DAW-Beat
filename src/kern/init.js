@@ -53,7 +53,7 @@
 
       // BPM & Tap Tempo
       document.getElementById('input-bpm').addEventListener('change', (e) => {
-        dawState.bpm = Math.max(60, Math.min(180, parseInt(e.target.value, 10) || 120));
+        dawState.bpm = Math.max(60, Math.min(180, Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 100) / 100 || 120));
         e.target.value = dawState.bpm;
         renderMultiTrackLanes();
         updateClockLCD();
