@@ -98,21 +98,21 @@
       autom(t, P);
       const old = t.sectionClips || {}, g = {}; parts.forEach(p => { if (old[S()[p.i].id] === false) g[p.sec.id] = false; }); t.sectionClips = g;
     });
-    const mk = []; (dawState.markers || []).forEach(m => { let first = true; P.forEach(p => { if (m.t >= p.a - 0.01 && m.t < p.z - 0.01) { mk.push(Object.assign({}, m, { id: first ? m.id : nid('mk'), t: Math.max(0, m.t + p.d) })); first = false; } }); }); dawState.markers = mk.sort((a, c) => a.t - c.t);
+    const mk = []; (dawState.markers || []).forEach(m => { let first = true; P.forEach(p => { if (m.t >= p.a - 0.01 && m.t < p.z - 0.01) { mk.push(Object.assign({}, m, { id: first ? m.id : nid('mk'), t: Math.max(0, m.t + p.d) })); first = false; } }); }); dawState.markers = mk.sort((a, c) => a.t - c.t); if (window.SunPad) SunPad.remap(P);
     dawState.sections = parts.map(p => ({ id: p.sec.id, name: p.sec.name, bars: p.n, color: p.sec.color })); SunParts.stamp(); return true;
   }
 
   /* ---------------------------------------------------------------- Original aufheben und wiederherstellen */
   function snapshot() {
     if (typeof syncActiveMidiTrackFromState === 'function') syncActiveMidiTrackFromState();
-    return JSON.stringify({ sections: S(), markers: dawState.markers || [], tracks: T_().map(t => ({ id: t.id, clips: t.clips || null, auto: t.auto || null, sectionClips: t.sectionClips || {}, midi: window.SunMidi && SunMidi.isFull(t) ? { n: t.midiNotes, len: t.midiLen, ref: t.midiRef } : null })) });
+    return JSON.stringify({ sections: S(), markers: dawState.markers || [], pad: dawState.pad || [], tracks: T_().map(t => ({ id: t.id, clips: t.clips || null, auto: t.auto || null, sectionClips: t.sectionClips || {}, midi: window.SunMidi && SunMidi.isFull(t) ? { n: t.midiNotes, len: t.midiLen, ref: t.midiRef } : null })) });
   }
   const hasOriginal = () => !!(dawState.arr && dawState.arr.orig);
   function original() {
     if (!hasOriginal()) return false; const o = JSON.parse(dawState.arr.orig);
     o.tracks.forEach(q => { const t = T_().find(x => x.id === q.id); if (!t) return; if (q.clips) t.clips = q.clips; else delete t.clips; if (q.auto) t.auto = q.auto; else delete t.auto; t.sectionClips = q.sectionClips;
       if (q.midi) { t.midiNotes = q.midi.n; t.midiLen = q.midi.len; t.midiRef = q.midi.ref || { bpm: dawState.bpm, trim: trim() }; if (t.id === dawState.activeMidiTrackId) dawState.midiNotes = copy(t.midiNotes); } });
-    dawState.sections = o.sections; dawState.markers = o.markers; const a = Object.assign({}, dawState.arr); delete a.orig; dawState.arr = a; SunParts.sync(); if (window.SunMidi) SunMidi.sync(); return true;
+    dawState.sections = o.sections; dawState.markers = o.markers; dawState.pad = o.pad || []; const a = Object.assign({}, dawState.arr); delete a.orig; dawState.arr = a; SunParts.sync(); if (window.SunMidi) SunMidi.sync(); return true;
   }
 
   /* ---------------------------------------------------------------- Bedienung (jede Aktion: ein Rückgängig-Schritt) */
@@ -124,7 +124,7 @@
   };
   let busy = false;
   function show() {
-    const e = audioEngine; try { if (window.SunMidi) SunMidi.kill(); } catch (_) {}
+    const e = audioEngine; try { if (window.SunMidi) SunMidi.kill(); } catch (_) {} if (window.SunPad) { SunPad.tidy(); SunPad.changed(); }
     [renderArrangementHeaderBar, renderMultiTrackLanes, drawPianoRoll, drawVelocityLane, updateClockLCD].forEach(f => { try { f(); } catch (x) { console.warn(x); } }); e.syncAudioParams();
     const end = e.getTotalArrangementBars() * barS(); if (dawState.playheadSec > end) dawState.playheadSec = 0; if (dawState.isPlaying) e.seek(dawState.playheadSec);
   }
@@ -134,6 +134,6 @@
   }
   function restore() { if (busy || !hasOriginal()) return false; if (window.__dawPushUndo) __dawPushUndo(); original(); show(); return true; }
   /* Audio wurde gedehnt (Tonart & Tempo): Raster mitziehen; das gemerkte Original passt nicht mehr */
-  function stretched(r) { const a = dawState.arr; if (a && a.bar) dawState.arr = { c: a.c * r, bar: a.bar * r, exact: a.exact }; }
+  function stretched(r) { const a = dawState.arr; if (a && a.bar) dawState.arr = { c: a.c * r, bar: a.bar * r, exact: a.exact }; if (window.SunPad) SunPad.stretch(r); }
   window.SunArr = { run, restore, original, hasOriginal, align, at, grid, rebuild, stretched, busy: () => busy, list: barsList, SEAM };
 })();

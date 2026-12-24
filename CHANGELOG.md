@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.91 · 2026-12-24 · Effekt-Pad
+- Neu: **Effekt-Pad** mit **Filter, Echo, Stottern und Hall**. Finger auf die Fläche legen und bewegen, loslassen beendet den Effekt. Zu finden bei den Werkzeugen unter den Spuren und im Menü ☰.
+- Neu: **Neigen statt Wischen.** Pad gedrückt halten und das Handy kippen: Der Punkt rollt wie eine Murmel. Deine Haltung beim Antippen ist die Mitte.
+- Neu: **Bewegungen aufnehmen.** Mit „Aufnehmen“ landet jede Bewegung im Song, läuft beim Abspielen mit und ist im Export enthalten. Einzelne Bewegungen lassen sich löschen oder überspielen. Eine schmale Leiste über den Spuren zeigt, wo sie liegen.
+- Neu: Der Effekt wirkt auf den **ganzen Song oder nur auf eine Spur**, zum Beispiel Echo nur auf den Gesang.
+- Besser: Echo und Stottern laufen im Tempo des Songs. Beim Song-Umbau wandern die Bewegungen mit.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.90 · 2026-12-24 · Song umbauen
 - Neu: **Songteile verschieben, verdoppeln, kürzen und entfernen.** Refrain zweimal, Strophe nach vorn, Outro kürzer: Audio, MIDI, Automation und Marker aller Spuren wandern gemeinsam, deine Dateien bleiben unverändert. Öffnen: ☰ → **Songaufbau** oder einen Teil über den Spuren **lange halten**.
 - Neu: **Teil anhören** (▶) und **Übergang anhören**: zwei Takte davor und danach.

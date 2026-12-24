@@ -49,9 +49,9 @@
     sec.classList.add('bw-dock');
     launch = document.createElement('section'); launch.id = 'bw-launch'; launch.className = 'max-w-[1800px] w-full mx-auto px-3 pb-24';
     launch.innerHTML = `<div class="bw-lcard"><div class="bw-lhead">Werkzeuge <small>öffnen als großes Fenster</small></div><div class="bw-lgrid">` +
-      KEYS.map(k => `<button type="button" class="bw-lbtn" data-bw-open="${k}"><span class="bw-lic">${WINS[k][0]}</span><span class="bw-ltx"><b>${WINS[k][2]}</b><small>${WINS[k][1]}</small></span></button>`).join('') + `</div></div>`;
+      KEYS.map(k => `<button type="button" class="bw-lbtn" data-bw-open="${k}"><span class="bw-lic">${WINS[k][0]}</span><span class="bw-ltx"><b>${WINS[k][2]}</b><small>${WINS[k][1]}</small></span></button>`).join('') + `<button type="button" class="bw-lbtn bw-wide" data-bw-pad><span class="bw-lic">✨</span><span class="bw-ltx"><b>Effekt-Pad</b><small>Filter, Echo, Stottern und Hall mit Finger oder Neigen spielen</small></span></button></div></div>`;
     sec.parentNode.insertBefore(launch, sec);
-    launch.addEventListener('click', e => { const b = e.target.closest('[data-bw-open]'); if (b) open(b.dataset.bwOpen); });
+    launch.addEventListener('click', e => { const b = e.target.closest('[data-bw-open]'); if (b) open(b.dataset.bwOpen); if (e.target.closest('[data-bw-pad]') && window.FxPad) FxPad.open(); });
   }
 
   function restore() {

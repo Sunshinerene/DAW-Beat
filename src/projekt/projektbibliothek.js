@@ -72,7 +72,7 @@
     Object.entries(payload.state).forEach(([key, value]) => {
       if (!volatile.has(key) && key in dawState) dawState[key] = value;
     });
-    if (!('arr' in payload.state)) dawState.arr = null;   // ältere Projekte: kein Umbau
+    if (!('arr' in payload.state)) dawState.arr = null; if (!Array.isArray(payload.state.pad)) dawState.pad = [];   // ältere Projekte: kein Umbau, keine Effekt-Bewegungen
     dawState.isPlaying = false;
     dawState.playheadSec = 0;
     dawState.isRecordingMic = false;
@@ -115,6 +115,7 @@
     }
     dawState.tracks.forEach(track => { try { audioEngine.ensureTrackNode(track); } catch (e) { console.warn(e); } });
     try { audioEngine.syncAudioParams(); } catch (_) {}
+    if (window.SunPad) { try { SunPad.tidy(); SunPad.changed(); } catch (e) { console.warn(e); } }
     renderArrangementHeaderBar();
     renderMultiTrackLanes();
     renderDrumSequencerGrids();

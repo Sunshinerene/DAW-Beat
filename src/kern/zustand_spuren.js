@@ -40,6 +40,7 @@
       masterTrimDb: 0,
       limiterDb: -1,
       markers: [],
+      pad: [],                   // aufgenommene Bewegungen des Effekt-Pads (effektpad.js)
       arr: null,                 // Song-Umbau: Taktraster und gemerktes Original (songumbau.js)
       project: null,
 

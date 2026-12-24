@@ -38,6 +38,7 @@
 
         bar.appendChild(cell);
       });
+      if (window.FxPad) FxPad.strip();
     }
 
     function openNewTrackDialog() {

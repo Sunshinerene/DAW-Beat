@@ -570,7 +570,7 @@
       }
 
       async play() {
-        await this.ensureCtx();
+        await this.ensureCtx(); if (window.SunPad) await SunPad.ready();
         if (dawState.isPlaying) return;
         try { SpessaEngine.prepareAll(); } catch (_) {}
 
@@ -635,6 +635,7 @@
       // Startet alle Audiospuren zum Zeitpunkt `when` ab Zeitleisten-Position `offsetSec`.
       scheduleStemPass(when, offsetSec, stopAt) {
         if (window.AutoModel) { try { AutoModel.schedule(this, when, offsetSec, stopAt); } catch (e) { console.warn('[Automation]', e); } }
+        if (window.SunPad) SunPad.schedule(this, when, offsetSec, stopAt);
         dawState.tracks.forEach(tr => this.scheduleOne(tr, when, offsetSec, stopAt));
       }
 
@@ -683,6 +684,7 @@
         });
         this.activeStemSources = [];
         if (window.AutoModel) { try { AutoModel.reset(this); } catch (e) {} }
+        if (window.SunPad) SunPad.reset(this);
       }
 
       schedulerLoop() {

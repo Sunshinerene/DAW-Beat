@@ -207,6 +207,9 @@
           });
         }
 
+        /* aufgenommene Bewegungen des Effekt-Pads */
+        if (window.SunPad) await SunPad.offline(offCtx, { master: masterGain, out: opts.dry ? offCtx.destination : limiter, nodes: Object.fromEntries(Object.entries(offNodes).map(([k, n]) => [k, n.autoGain])), dry: !!opts.dry });
+
         if (offCtx.__spessaRec && offCtx.__spessaRec.length) lbl.textContent = 'Rendere SoundFont-Spuren …';
         if (opts.onlyIds && offCtx.__spessaRec) offCtx.__spessaRec = offCtx.__spessaRec.filter(it => opts.onlyIds.indexOf(it.ref.trackId) >= 0);
         try { await SpessaEngine.renderOffline(offCtx); }

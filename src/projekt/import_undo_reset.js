@@ -17,7 +17,7 @@
     vel: [...dawState.stepVelocities],
     trim: dawState.startOffsetMs,
     mk: JSON.parse(JSON.stringify(dawState.markers || [])),
-    sec: JSON.parse(JSON.stringify(dawState.sections || [])), arr: dawState.arr,
+    sec: JSON.parse(JSON.stringify(dawState.sections || [])), arr: dawState.arr, pad: dawState.pad,
     sub: $('status-subtitle').textContent
   });
   const redoStack = [];
@@ -35,12 +35,13 @@
     safe(renderDrumSequencerGrids); safe(drawPianoRoll); safe(drawVelocityLane);
     safe(() => audioEngine.syncAudioParams());
     $('lbl-trim-offset').textContent = `${dawState.startOffsetMs} ms`;
+    if (window.SunPad) safe(() => { SunPad.tidy(); SunPad.changed(); });
     if (dawState.isPlaying) safe(() => audioEngine.seek(dawState.playheadSec));
   }
   function restoreSnap(s) {
     dawState.tracks = s.tracks; dawState.buffers = s.buffers; dawState.midiNotes = s.midiNotes;
     SEQ.forEach((k, i) => { dawState[k] = s.seq[i]; });
-    dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; dawState.arr = s.arr || null; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
+    dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; dawState.arr = s.arr || null; dawState.pad = s.pad || []; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
     /* dieselbe MIDI-Spur wieder aktiv machen – sonst landeten ihre Noten in der ersten MIDI-Spur */
     const firstMidi = dawState.tracks.find(t => t.type === 'midi' && t.id === s.act) || dawState.tracks.find(t => t.type === 'midi');
     dawState.activeMidiTrackId = firstMidi ? firstMidi.id : null; if (firstMidi && firstMidi.id !== s.act) dawState.midiNotes = JSON.parse(JSON.stringify(firstMidi.midiNotes || []));
@@ -134,7 +135,7 @@
     dawState.midiNotes = [];
     SEQ.forEach(k => { dawState[k] = new Array(16).fill(0); });
     dawState.stepVelocities = new Array(32).fill(108);
-    dawState.startOffsetMs = 0; dawState.playheadSec = 0;
+    dawState.startOffsetMs = 0; dawState.playheadSec = 0; dawState.pad = [];
     if (window.SunParts && SunParts.fitted()) { SunParts.reset(); safe(renderArrangementHeaderBar); }
     $('status-subtitle').textContent = 'Leeres Projekt – Spur erstellen oder Datei laden';
     refreshAll();
@@ -455,7 +456,7 @@
       dawState.tracks = [];
       dawState.buffers = {};
       dawState.midiNotes = [];
-      dawState.activeMidiTrackId = null;
+      dawState.activeMidiTrackId = null; dawState.pad = []; if (window.SunPad) SunPad.changed();
       if (window.SunParts && SunParts.fitted()) { SunParts.reset(); safe(renderArrangementHeaderBar); }   // der alte Songaufbau gehört zum alten Song
     }
     const names = SunNames.fromFiles(sel.map(x => items[x.i].name)), made = [];   // Instrument statt Songtitel
