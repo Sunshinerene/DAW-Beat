@@ -132,6 +132,7 @@
       const strom = window.SunStrom && SunStrom.active() && !inUse();
       if (strom) await toStream();
       if (!auto()) { if (!strom) Object.keys(idle).forEach(k => delete idle[k]); return; }
+      if (winOpen()) { Object.keys(idle).forEach(k => delete idle[k]); return; }   // auch „Nicht hörbare automatisch entladen“ lässt Jam & Co. ihre Spuren
       const t = now || Date.now(); let changed = false;
       candidates().forEach(id => {
         const b = B()[id]; if (!b || b.__parked) { delete idle[id]; return; }
@@ -143,7 +144,8 @@
     } finally { busy = false; }
   }
   /* Fenster offen, die ganze Puffer brauchen → nichts entladen */
-  const inUse = () => [...document.querySelectorAll('#jm-root,.cr-root,#ce-root,#lm-root,#ex-root,#assistant-modal,#as-offer')].some(e => !e.hidden && e.getClientRects().length > 0) || Date.now() < holdT;
+  const winOpen = () => [...document.querySelectorAll('#jm-root,.cr-root,#clip-editor,#lm-root,#ex-root,#assistant-modal,#as-offer')].some(e => !e.hidden && e.getClientRects().length > 0);
+  const inUse = () => winOpen() || Date.now() < holdT;
   let holdT = 0;
   /* lange Spuren nacheinander auf Strom-Wiedergabe umstellen (nur wenn gerade nichts spielt) und verwaiste Puffer aus dem Zurück-Verlauf entladen */
   async function toStream() {
@@ -226,6 +228,6 @@
   SunDOM.mount('sv-sec', ph => section(ph));
 
   function boot() { hook(); SunTick.every(3000, () => { reconcile().catch(() => {}); }, { hidden: true }); }
-  window.Saver = { streams, fresh, inUse, hold: ms => { holdT = Date.now() + ms; }, mustLoad, status, park, load, ensureAll, ensureAudible, reconcile, needed: () => Array.from(needed()), setAuto: on => { try { localStorage.setItem(K, on ? '1' : '0'); } catch (_) {} later(); }, auto, _wavBlob: wavBlob, _DELAY: DELAY };
+  window.Saver = { ensure: ids => loadSet(ids.map(String)), streams, fresh, inUse, hold: ms => { holdT = Date.now() + ms; }, mustLoad, status, park, load, ensureAll, ensureAudible, reconcile, needed: () => Array.from(needed()), setAuto: on => { try { localStorage.setItem(K, on ? '1' : '0'); } catch (_) {} later(); }, auto, _wavBlob: wavBlob, _DELAY: DELAY };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -55,6 +55,7 @@
   const barSec = () => 4 * 60 / bpm();
   /* Spieluhr: Takt auf ganze Abtastwerte gerundet – Schleifen (n × Takt) und Uhr bleiben damit für immer exakt beieinander */
   const barSmp = sr => Math.round(barSec() * sr / 8) * 8, beatSec = () => { const sr = (audioEngine.ctx && audioEngine.ctx.sampleRate) || 48000; return barSmp(sr) / sr / 4; };
+  const missing = () => audioTracks().filter(t => dawState.buffers[t.id].__parked).map(t => t.id);   /* vom Speicher-Sparer entladen */
   const pages = () => Math.max(1, Math.ceil(audioTracks().length / N));
   /* Spurnamen kürzen: Haben alle Spuren eine Klammer am Ende („Titel (Drums)“), zeigt die App nur den Klammerinhalt */
   function nameMap() {
@@ -514,7 +515,7 @@
   function paint() {
     const el = st.root; if (!el) return;
     const n = audioTracks().length, rows = st.rows, fl = st.view === 'flaeche', sc = el.querySelector('.jm-set-b'), top = sc ? sc.scrollTop : 0;
-    const body = st.busy ? '<div class="jm-empty"><b>Takte werden gesucht …</b><span>Tempo und Eins kommen aus deinen Spuren.</span></div>' : fl ? flaecheHtml(n) : padsHtml(n, rows);
+    const body = st.busy ? '<div class="jm-empty"><b>' + (st.busy === 'load' ? 'Spuren werden geladen …</b><span>Gleich geht es weiter.' : 'Takte werden gesucht …</b><span>Tempo und Eins kommen aus deinen Spuren.') + '</span></div>' : fl ? flaecheHtml(n) : padsHtml(n, rows);
     el.innerHTML = '<div class="jm-h"><button type="button" class="jm-x" data-jm="close" aria-label="Jam schließen">' + SV('<path d="M15 5l-7 7 7 7"/>') + '</button><b>JAM</b>' +
       '<span class="jm-tp"><span class="jm-st">' + (Math.round(bpm() * 10) / 10).toString().replace('.', ',') + ' BPM</span><span class="jm-bt" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span><i class="jm-sp"></i>' +
       '<div class="jm-seg" role="group" aria-label="Betriebsart">' + Object.keys(MODES).map(k => '<button type="button" data-jm="mode" data-m="' + k + '" aria-pressed="' + (st.mode === k) + '">' + MODES[k] + '</button>').join('') + '</div>' +
@@ -536,12 +537,25 @@
       '<div class="jm-rev-l"><button type="button" class="jm-chip" data-jm="revrot" aria-pressed="' + st.revRot + '" title="Der Ausschnitt beginnt auf der Eins (bei Schleifen) bzw. am ersten Ton">' + (sel && (sel.eins || (st.clock && st.clock.loop)) ? 'Auf der Eins' : 'Auf ersten Ton') + '</button></div>' +
       '<div class="jm-rev-b"><button type="button" class="jm-chip jm-big" data-jm="revplay"' + (quiet ? ' disabled' : '') + ' aria-pressed="' + !!st.revVoice + '">' + (st.revVoice ? '■ Stopp' : '▶ Anhören (Schleife)') + '</button><button type="button" class="jm-chip jm-big" data-jm="revnew"' + (quiet ? ' disabled' : '') + '>＋ In DAW-Spur</button></div></div>';
   }
+  /* entladene Spuren holen, solange „wird geladen“ zeigen, danach weiter (höchstens ein Versuch) */
+  let waits = 0;
+  async function withTracks(then) {
+    const r = st.root, ids = missing(); if (!r || waits > 1) { waits = 0; if (r) { st.busy = false; paint(); say('Die Spuren ließen sich nicht laden.'); } return; } waits++;
+    st.busy = 'load'; paint(); let ok = true; if (ids.length && window.Saver && Saver.ensure) try { ok = await Saver.ensure(ids); } catch (_) { ok = false; }
+    if (st.root !== r) { waits = 0; return; } st.busy = false; if (ok) { then(); waits = 0; } else { waits = 0; paint(); }
+  }
   function open() {
     if (!st.on || st.root) return; safe(() => { const m = $('file-menu'); if (m) m.hidden = true; });
-    st.page = 0; st.key = null; st.setOpen = false; st.rows = []; st.busy = audioTracks().length > 0 && tempoKey() !== st.tkey;
+    st.page = 0; st.key = null; st.setOpen = false; st.rows = []; st.busy = audioTracks().length > 0 && (tempoKey() !== st.tkey || missing().length > 0);
     const r = document.createElement('div'); r.id = 'jm-root'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', 'Jam'); document.body.appendChild(r); st.root = r;
     r.addEventListener('click', e => {
-      const b = e.target.closest('[data-jm]'); if (!b) return; const k = b.dataset.jm;
+      const b = e.target.closest('[data-jm]'); if (b) act(b);
+    });
+    /* Alles, was Spuren neu liest, wartet auf entladene Spuren und macht dann genau dort weiter */
+    const READS = /^(prev|next|ownx|edall|edmv|edlen|edauto|len|shift|reload|view|tonart|trk|revnew)$/;
+    const act = b => {
+      const k = b.dataset.jm; if (st.busy && READS.test(k)) return;
+      if (READS.test(k) && missing().length) { withTracks(() => act(b)); return; }
       if (k === 'close') close(); else if (k === 'mode') { if (MODES[b.dataset.m] && st.mode !== b.dataset.m) { fStopAll(); st.mode = b.dataset.m; savePrefs(); paint(); } }
       else if (k === 'set') { st.setOpen = !st.setOpen; st.edit = false; if (st.setOpen) { pvStop(); st.ed = null; if (st.revOpen) { revStopPlay(); st.revOpen = false; } } paint(); }
       else if (k === 'edit') { st.edit = !st.edit; st.setOpen = false; paint(); }
@@ -580,8 +594,8 @@
       else if (k === 'revnew') revToTrack();
       else if (k === 'skala') { fStopAll(); st.scale = { auto: 'dur', dur: 'moll', moll: 'penta', penta: 'auto' }[st.scale] || 'auto'; paint(); }
       else if (k === 'trk') { fStopAll(); st.fsel = b.dataset.id; paint(); }
-      else if ((k === 'prev' && st.page > 0) || (k === 'next' && st.page < pages() - 1)) { stopAll(); pvStop(); st.ed = null; st.page += k === 'next' ? 1 : -1; build(); paint(); }
-    });
+      else if ((k === 'prev' && st.page > 0) || (k === 'next' && st.page < pages() - 1)) { stopAll(); pvStop(); st.ed = null; const p0 = st.page; st.page += k === 'next' ? 1 : -1; try { build(); } catch (_) { st.page = p0; withTracks(() => act(b)); return; } paint(); }
+    };
     const fpos = (e, fl) => { const q = fl.getBoundingClientRect(), xf = (e.clientX - q.left) / Math.max(1, q.width), yf = (e.clientY - q.top) / Math.max(1, q.height); return { c: Math.min(3, Math.max(0, Math.floor(xf * 4))), s: semisAt(yf), x: Math.min(1, Math.max(0, xf)), y: Math.min(1, Math.max(0, yf)) }; };
     const fMark = (id, p, on) => {   /* Marke unter dem Finger und leuchtende Spalte */
       const fl = r.querySelector('.jm-fl'); if (!fl) return; let d = fl.querySelector('.jm-dot[data-p="' + id + '"]');
@@ -636,7 +650,7 @@
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => r.addEventListener(n, up));
     r.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('keydown', onKey, true); if (!st.busy) build(); paint();
-    if (st.busy) setTimeout(() => { if (st.root !== r) return; safe(build); st.busy = false; paint(); }, 60);   /* erst den Bildschirm zeigen, dann rechnen */
+    if (st.busy) setTimeout(async () => { const m = missing(); if (m.length && window.Saver && Saver.ensure) await Saver.ensure(m); if (st.root !== r) return; safe(build); st.busy = false; paint(); }, 60);   /* erst den Bildschirm zeigen, dann rechnen */
     st.tick = setInterval(tick, 40);
     Promise.resolve().then(() => audioEngine.ensureCtx && audioEngine.ensureCtx()).then(() => { if (st.root) { jamBus(); paint(); } }).catch(() => {});   /* ab jetzt hört der Rückblick-Ringpuffer mit */
   }

@@ -18,7 +18,7 @@
         /* Breite genau wie in den Spuren darunter, damit beides übereinander liegt; schmale Felder zeigen ein Kürzel */
         const cell = document.createElement('div'), px = pct / 100 * (bar.clientWidth || 360), bars = sec.bars + (idx === dawState.sections.length - 1 ? extraBars : 0);
         cell.style.width = `${pct}%`; cell.style.setProperty('--c', sec.color);
-        cell.className = 'sa-cell' + (px < 62 ? ' sa-s' : px < 104 ? ' sa-m' : '');
+        cell.className = 'sa-cell' + (px < 62 ? ' sa-s' + (px < 17 ? ' sa-x' : '') : px < 104 ? ' sa-m' : '');
         cell.title = `${sec.name} · ${bars} Takte`; cell.setAttribute('role', 'button');
         cell.innerHTML = `<span class="sa-n">${escapeText(px < 62 && window.SunParts ? SunParts.abbr(sec.name) : sec.name)}</span><button type="button" data-secidx="${idx}" title="Songaufbau bearbeiten" class="sec-bars-btn">${bars}T</button>`;
 
@@ -109,7 +109,7 @@
       container.innerHTML = '';
       const countLabel = spurenZahl() === 1 ? '1 Spur' : `${spurenZahl()} Spuren`;
       document.getElementById('track-count-pill').textContent = countLabel;
-      { const st = document.getElementById('status-subtitle'); if (st && /^\d+ Spur\(en\) aktiv$/.test(st.textContent)) st.textContent = spurenText(); }
+      { const st = document.getElementById('status-subtitle'); if (st && (/^\d+ Spur\(en\) aktiv$/.test(st.textContent) || (dawState.tracks.length && /^Bereit – ZIP/.test(st.textContent)))) st.textContent = spurenText(); }
 
       if (dawState.tracks.length === 0) {
         const emptyBox = document.createElement('div');

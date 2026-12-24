@@ -2,6 +2,13 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.89 · 2026-12-24 · Jam blättert wieder sauber
+- Fix: **Seitenwechsel im Jam.** War „Nicht hörbare Spuren automatisch entladen“ eingeschaltet, räumte die App Spuren weg, die Jam noch brauchte. Dann kam „bitte noch einmal versuchen“ und das Blättern hing. Solange Jam, Clip-Editor oder ein Analyse-Fenster offen ist, bleibt jetzt alles geladen.
+- Besser: Fehlt im Jam doch einmal eine Spur, lädt er sie nach und macht mit demselben Tipp weiter.
+- Fix: Oben steht nach dem Öffnen eines Projekts jetzt die Zahl der Spuren statt „Bereit – ZIP, Audio oder MIDI laden“.
+- Fix: Sehr schmale Songteile zeigen kein abgeschnittenes Kürzel mehr, nur noch ihre Farbe.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.88 · 2026-12-24 · Mehr Platz am Handy
 - Neu: **Kompakte Spurzeilen im Hochformat.** Eine Spur braucht nur noch halb so viel Höhe, dadurch siehst du etwa doppelt so viele. Pfeil oder Lautstärke-Zahl antippen klappt Regler und alle Knöpfe auf, jetzt mit Beschriftung und mit **Panorama**.
 - Neu: **Große Drum-Schritte.** Im Hochformat stehen sie in zwei Reihen zu acht und sind groß genug für den Finger.

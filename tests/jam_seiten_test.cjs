@@ -1,0 +1,32 @@
+/* 1.89: Jam-Seiten wechseln, auch wenn der Speicher-Sparer Spuren entladen hat (gemeldet: „war entladen … bitte noch einmal versuchen“, Blättern hing) */
+const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');const WORK=process.argv[2];
+const srv=http.createServer((q,r)=>{const f=path.join(WORK,decodeURIComponent(q.url.split('?')[0]).replace(/^\//,''));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})});
+let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+(async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const ctx=await b.newContext({viewport:{width:412,height:892},isMobile:true,hasTouch:true});
+await ctx.addInitScript(()=>{localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"9.99"}');localStorage.setItem('sunshine-import-assist','off');localStorage.setItem('sunshine.saver','1')});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
+await pg.goto(`http://127.0.0.1:${srv.address().port}/index_ueberarbeitet.html`,{waitUntil:'load'});await pg.waitForTimeout(1200);const ev=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms);
+await ev(async()=>{await audioEngine.ensureCtx();const R=audioEngine.ctx.sampleRate;dawState.bpm=120;const wav=k=>{const n=R*60,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((x,i)=>v.setUint8(o+i,x.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);const d=new Int16Array(b,44);for(let i=0;i<n;i++)d[i]=9000*Math.sin(i*(.02+k*.006))*Math.exp(-((i/R*2)%1)*5);return new Blob([b],{type:'audio/wav'})};
+ for(const [i,n] of ['Drums','Backing Vocals','Keyboard','FX','Vocals','Percussion','Synth','Bass','Gitarre'].entries())await addAudioBlobAsTrack(wav(i),n+'.wav',n);Labor.set('jam',true);dawState.tracks[0].solo=true;audioEngine.syncAudioParams();
+ window.__p=()=>dawState.tracks.filter(t=>dawState.buffers[t.id].__parked).length;window.__spar=async()=>{await Saver.reconcile(Date.now());await Saver.reconcile(Date.now()+9000);return __p()};
+ window.__s=()=>({t:(document.querySelector('.jm-f .jm-st')||{}).textContent||'',n:[...document.querySelectorAll('.jm-name span')].map(e=>e.textContent).join('/'),w:!!document.querySelector('.jm-empty'),pads:document.querySelectorAll('.jm-pad').length})});
+T('Kopfzeile zeigt die Spurenzahl statt „Bereit – ZIP … laden“',await ev(()=>/^9 Spur/.test(document.getElementById('status-subtitle').textContent)));
+T('Ausgangslage wie gemeldet: Solo an, die anderen acht Spuren sind entladen',await ev(()=>__spar())===8);
+await ev(()=>document.getElementById('btn-jam').click());await pg.waitForFunction(()=>document.querySelectorAll('.jm-pad').length>=8,null,{timeout:30000});
+T('Jam öffnet und hat alle Spuren geladen',await ev(()=>__p())===0);T('Solange Jam offen ist, wird nichts entladen',await ev(()=>__spar())===0);
+const tap=async k=>{await pg.tap(`[data-jm="${k}"]`);await pg.waitForFunction(()=>!Jam.state().busy,null,{timeout:30000});await W(120);return ev(()=>__s())};
+const A='Drums/Backing Vocals/Keyboard/FX',B='Vocals/Percussion/Synth/Bass';let r=[];for(const k of ['next','next','prev','prev'])r.push(await tap(k));
+T('Vor, vor, zurück, zurück: jede Seite zeigt ihre Spuren',r[0].n===B&&/2 von 3/.test(r[0].t)&&r[1].n==='Gitarre'&&/3 von 3/.test(r[1].t)&&r[2].n===B&&r[3].n===A&&/1 von 3/.test(r[3].t),r);
+/* Schleife läuft beim Blättern weiter */
+await ev(()=>{document.getElementById('toast-container').innerHTML='';});await pg.tap('.jm-pad[data-k="0:0"]');await W(250);const l0=await ev(()=>Jam.state().latched||null);
+/* Härtefall: Spuren sind trotzdem entladen */
+const hart=await ev(()=>{dawState.tracks.slice(4).forEach(t=>Saver.park(t.id,{force:true}));return __p()});await pg.tap('[data-jm="next"]');const zw=await ev(()=>({b:Jam.state().busy,t:document.querySelector('#jm-root').textContent.includes('Spuren werden geladen')}));await pg.waitForFunction(()=>!Jam.state().busy,null,{timeout:30000});await W(120);r=await ev(()=>__s());
+T('Entladene Spuren: Jam lädt sie nach und blättert mit demselben Tipp genau eine Seite weiter',hart===5&&r.n===B&&/2 von 3/.test(r.t)&&!r.w&&await ev(()=>__p())===0,{hart,zw,r});
+T('Kein „bitte noch einmal versuchen“ mehr',await ev(()=>!/noch einmal versuchen/.test(document.getElementById('toast-container').textContent)));
+T('Laufende Schleife bleibt beim Blättern an',await ev(()=>{const b=document.querySelector('[data-jm=stopall]');return !b.disabled}),l0);await ev(()=>document.querySelector('[data-jm=stopall]').click());
+await ev(()=>dawState.tracks.forEach(t=>Saver.park(t.id,{force:true})));await pg.tap('[data-jm="set"]');await W(100);await pg.tap('[data-jm="len"][data-l="4"]');await pg.waitForFunction(()=>!Jam.state().busy,null,{timeout:30000});await W(100);r=await ev(()=>({...__s(),len:Jam.state().len}));T('Pad-Länge ändern mit entladenen Spuren klappt ebenso',r.len===4&&r.pads>=8,r);
+await ev(()=>dawState.tracks.forEach(t=>Saver.park(t.id,{force:true})));await pg.tap('[data-jm="view"][data-v="flaeche"]');await pg.waitForFunction(()=>!Jam.state().busy,null,{timeout:30000});await W(100);T('Ansicht „Fläche“ mit entladenen Spuren',await ev(()=>Jam.state().view==='flaeche'&&!!document.querySelector('.jm-fl')));
+await pg.tap('[data-jm="close"]');await W(200);T('Nach dem Schließen gibt der Speicher-Sparer die Spuren wieder frei',await ev(()=>!document.getElementById('jm-root')&&__spar())===8);
+/* Clip-Editor offen → nichts entladen */
+await ev(async()=>{await Saver.ensureAll();document.querySelector(`[data-clipedit="${dawState.tracks[3].id}"]`).click()});await W(300);T('Auch bei offenem Clip-Editor wird nichts entladen',await ev(()=>!document.getElementById('clip-editor').hidden&&__spar())===0);
+T('Keine Seitenfehler',!errs.length,errs);
+console.log(`\n${ok} ok / ${bad} fail`);await b.close();srv.close();process.exit(bad?1:0)})().catch(e=>{console.log('ABBRUCH',e.message);process.exit(1)});
