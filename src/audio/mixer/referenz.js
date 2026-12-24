@@ -29,7 +29,7 @@
   const refPart = r => { const a = Math.floor(r.at / HOP), z = Math.min(r.an.ms.length, a + Math.round(LEN / HOP)), b = new Array(B).fill(0); for (let s = a; s < z; s++) for (let k = 0; k < B; k++) b[k] += r.an.bd[s * B + k] / Math.max(1, z - a); return { lufs: gated(Array.from(r.an.ms.slice(a, z))), b }; };
 
   /* ---------------------------------------------------------------- Zustand und Klang */
-  let R = null, side = 'mix', gain = 1, eq = true, el = null, url = '', nodes = null, tap = null, tm = 0, raf = 0, busy = '', part = '', mine = { ms: [], b: new Array(B).fill(0), n: 0 };
+  let R = null, own = '', side = 'mix', gain = 1, eq = true, el = null, url = '', nodes = null, tap = null, tm = 0, raf = 0, busy = '', part = '', mine = { ms: [], b: new Array(B).fill(0), n: 0 };
   function wire() {
     const e = audioEngine, c = e.ctx; if (!nodes) { el = new Audio(); el.preload = 'auto'; const s = c.createMediaElementSource(el), g = c.createGain(); g.gain.value = 0; s.connect(g); g.connect(c.destination); nodes = { s, g }; }
     if (!tap) { const [c1, c2] = Loudness.kCoeffs(c.sampleRate), f1 = c.createIIRFilter(c1.b, c1.a), f2 = c.createIIRFilter(c2.b, c2.a), an = c.createAnalyser(), sp = c.createChannelSplitter(2), aL = c.createAnalyser(), aR = c.createAnalyser(), mute = c.createGain(); mute.gain.value = 0; mute.connect(c.destination); [an, aL, aR].forEach(a => { a.fftSize = N; a.connect(mute); }); e.masterLimiter.connect(an); e.masterLimiter.connect(f1); f1.connect(f2); f2.connect(sp); sp.connect(aL, 0); sp.connect(aR, 1); tap = { f1, an, aL, aR, mute, t: new Float32Array(N) }; }
@@ -65,7 +65,9 @@
       const L = ((await tx('readonly', s => s.getAll())) || []).sort((a, b) => b.ts - a.ts); for (const x of L.filter(x => x.name === r.name).concat(L.filter(x => x.name !== r.name).slice(KEEP - 1))) await tx('readwrite', s => s.delete(x.id)); try { await tx('readwrite', s => s.put(r)); } catch (e) { say('Kein Platz, um die Referenz zu merken. Sie bleibt bis zum Schließen geladen.', 'warn'); } busy = ''; use(r);
     } catch (e) { busy = ''; console.warn('[Referenz]', e); say(e && /Datei/.test(e.message) ? e.message : 'Der Song konnte nicht gelesen werden.', 'error'); paint(); }
   }
-  function use(r) { halt(); R = r; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(r.blob); el.src = url; el.load(); level(); r.ts = Date.now(); tx('readwrite', s => s.put(r)).catch(() => {}); paint(); }
+  /* welche Referenz zu welchem Projekt gehört (nur auf diesem Gerät) */
+  const LS = 'sunshine.ref', pid = () => (dawState.project && dawState.project.id) || '-', memo = id => { const m = SunStore.json(LS, {}); if (id === undefined) return m[pid()]; if (id) m[pid()] = id; else delete m[pid()]; const K = Object.keys(m); if (K.length > 60) delete m[K[0]]; SunStore.save(LS, m); };
+  function use(r) { halt(); memo(r.id); R = r; own = pid(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(r.blob); el.src = url; el.load(); level(); r.ts = Date.now(); tx('readwrite', s => s.put(r)).catch(() => {}); paint(); }
   function setAt(t) { if (!R) return; R.at = clamp(t, 0, Math.max(0, R.an.dur - LEN)); if (el) el.currentTime = R.at; level(); tx('readwrite', s => s.put(R)).catch(() => {}); draw(); result(); }
 
   /* ---------------------------------------------------------------- Oberfläche */
@@ -89,7 +91,7 @@
     const o = q('.rf-out'), c = q('.rf-spec'); if (!o || !c) return; const k = compare(), L = [];
     if (!k) L.push(['', 'Spiel deinen Mix ein paar Sekunden ab, dann erscheint hier der Vergleich.']); else {
       const d = k.mix - k.ref; L.push([Math.abs(d) < 1 ? 'ok' : '', Math.abs(d) < 1 ? 'Beide sind etwa gleich laut.' : 'Dein Mix ist ' + num(d) + ' LU ' + (d < 0 ? 'leiser' : 'lauter') + ' als die Referenz' + (eq ? '. Beim Umschalten gleicht die App das aus.' : '.')]);
-      const T = k.d.map((v, i) => ({ v, i })).filter(x => Math.abs(x.v) >= 2.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 3); if (!T.length) L.push(['ok', 'Die Klangbalance ist sehr ähnlich.']); T.forEach(x => L.push(['', '<b>' + NAME[x.i] + '</b> (' + hz(EDGE[x.i]) + ' bis ' + hz(EDGE[x.i + 1]) + '): ' + num(x.v) + ' dB ' + (x.v > 0 ? 'mehr' : 'weniger') + ' als in der Referenz']));
+      const T = k.d.map((v, i) => ({ v, i })).filter(x => Math.abs(x.v) >= 2.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 3); if (!T.length) L.push(['ok', 'Die Klangbalance ist sehr ähnlich.']); const mp = P().find(x => x.id === part); if (mp && /intro|outro|break|bridge|instrumental/i.test(mp.name)) L.push(['tip', 'Dein Abschnitt ist gerade „' + esc(mp.name) + '“, die Referenz spielt ihre lauteste Stelle. Aussagekräftiger ist Refrain gegen Refrain: Wähle oben einen vollen Teil.']); T.forEach(x => L.push(['', '<b>' + NAME[x.i] + '</b> (' + hz(EDGE[x.i]) + ' bis ' + hz(EDGE[x.i + 1]) + '): ' + num(x.v) + ' dB ' + (x.v > 0 ? 'mehr' : 'weniger') + ' als in der Referenz']));
     }
     o.innerHTML = L.map(([a, t]) => '<div class="' + a + '">' + t + '</div>').join('');
     const { g, w, h } = cv(c), rb = R ? (r => r.b.map(v => db(v) - r.lufs))(refPart(R)) : [], S = [k ? k.mb : null, rb], all = S.filter(Boolean).flat().filter(v => v > -110), hi = Math.max(...all) + 3, lo = Math.max(hi - 60, Math.min(...all) - 4), bw = w / B, y = v => 4 + (h - 24) * (1 - clamp((v - lo) / (hi - lo), 0, 1));
@@ -104,13 +106,14 @@
       r.addEventListener('click', async e => {
         const b = e.target.closest('[data-rf]'); if (!b || busy) return; const k = b.dataset.rf;
         if (k === 'file') choose(); else if (k === 'player') { busy = 'Song wird geholt …'; await paint(); const c = Player.current(), f = await Player.trackBlob(); busy = ''; if (f) put(f, c && c.title); else { say('Der Titel ist gerade nicht lesbar.', 'warn'); paint(); } }
-        else if (k === 'use') { const x = await tx('readonly', s => s.get(b.dataset.id)); if (x) use(x); } else if (k === 'del') { await tx('readwrite', s => s.delete(b.dataset.id)); paint(); } else if (k === 'other') { halt(); R = null; paint(); }
+        else if (k === 'use') { const x = await tx('readonly', s => s.get(b.dataset.id)); if (x) use(x); } else if (k === 'del') { await tx('readwrite', s => s.delete(b.dataset.id)); paint(); } else if (k === 'other') { halt(); memo(null); R = null; paint(); }
         else if (k === 'mix' || k === 'ref') flip(k); else if (k === 'play') { if (running()) { const s = side; halt(); side = s; } else await flip(side); paint(); } else if (k === 'eq') { eq = !eq; level(); paint(); }
       });
       r.addEventListener('change', e => { if (e.target.matches('[data-rf-part]')) { part = e.target.value; resetMix(); const p = P().find(x => x.id === part); if (p) { if (dawState.isPlaying) audioEngine.seek(p.a); else dawState.playheadSec = p.a; } result(); } });
       r.addEventListener('pointerdown', e => { const c = e.target.closest('.rf-wave'); if (!c || !R) return; const go = x => { const b = c.getBoundingClientRect(); setAt((x - b.left) / b.width * R.an.dur - LEN / 2); }; go(e.clientX); const mv = v => go(v.clientX), up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); }; document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); });
     }
-    const p = P(); part = p.length > 1 && audioEngine.getContentDurationSec() > 0 ? (p.find(x => dawState.playheadSec >= x.a && dawState.playheadSec < x.z) || p[0]).id : ''; resetMix(); r.hidden = false; await paint(); clearInterval(tm); tm = setInterval(() => { try { tick(); } catch (e) { console.warn(e); } }, 100); was = ''; if (!raf) loop();
+    const p = P(), here = p.find(x => dawState.playheadSec >= x.a && dawState.playheadSec < x.z), full = p.find(x => /refrain|chorus|hook|drop/i.test(x.name)); part = p.length > 1 && audioEngine.getContentDurationSec() > 0 ? (dawState.playheadSec > 0.5 && here && !/intro|outro/i.test(here.name) ? here : full || here || p[0]).id : '';   /* Refrain gegen Refrain, außer man steht gerade woanders */
+    if (!R || own !== pid()) { R = null; const id = memo(), x = id && await tx('readonly', s => s.get(id)).catch(() => null); if (x) use(x); } resetMix(); r.hidden = false; await paint(); clearInterval(tm); tm = setInterval(() => { try { tick(); } catch (e) { console.warn(e); } }, 100); was = ''; if (!raf) loop();
   }
   window.SunRef = { open, put, use, flip, setAt, analyse, compare, state: () => ({ ref: R && { name: R.name, at: R.at, dur: R.an.dur }, side, gain, eq, part, mix: mixLufs(), n: mine.ms.length }), list: () => tx('readonly', s => s.getAll()), _el: () => el };
   /* Menü ☰: Referenzsong und Projektstände */

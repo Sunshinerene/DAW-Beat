@@ -2,6 +2,15 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.96 · 2026-12-24 · Songtext im Takt
+- Neu: **Songtext** (☰ → „Songtext“). Füge deinen ganzen Text ein. Überschriften wie [Verse 1] oder [Chorus] aus Suno ordnet die App den passenden Songteilen zu.
+- Neu: **Mitlesen.** Der Text läuft im Takt mit, die aktuelle Zeile ist groß und wird Wort für Wort hell. Vier Punkte zählen bis zum Einsatz. Tippe auf eine Zeile, um dorthin zu springen.
+- Neu: **Text beim Aufnehmen.** Im Aufnahmen-Fenster siehst du den Text des gewählten Teils. Während du aufnimmst, füllt er fast den ganzen Bildschirm.
+- Neu: **Einsätze tippen.** Lass den Teil laufen und tippe, wenn eine Zeile beginnt. Ohne Tippen verteilt die App die Zeilen gleichmäßig.
+- Der Text bleibt an seiner Stelle im Song, auch beim Umbauen, Teilen, bei anderem Tempo und mit „Zurück“.
+- Besser: Der Referenzsong ist beim nächsten Öffnen des Projekts gleich wieder geladen. Vorgeschlagen wird jetzt dein Refrain statt des Intros, denn nur ähnliche Teile lassen sich sinnvoll vergleichen.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.95 · 2026-12-24 · Referenzsong und Projektstände
 - Neu: **Referenzsong** (☰ → „Referenzsong“). Lade einen fertigen Song und schalte mit einem Tipp zwischen deinem Mix und ihm um, gleich laut und in Schleife. Die App schlägt die lauteste Stelle vor, meist den Refrain.
 - Neu: **Klangvergleich.** Du siehst, wie viel lauter die Referenz ist und wo dein Mix mehr oder weniger Bass, Mitten oder Höhen hat. Der Referenzsong bleibt auf dem Handy und kommt nie in den Export.

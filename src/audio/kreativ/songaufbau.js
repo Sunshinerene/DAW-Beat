@@ -74,14 +74,15 @@
   const undo = () => { try { window.__dawPushUndo && window.__dawPushUndo(); } catch (_) {} };
   let uid = 0; const newId = () => 'p' + Date.now().toString(36) + (uid++).toString(36);
   function stamp() { let b = 0; const s = S(); s.forEach((x, i) => { x.at = +(b * barS()).toFixed(4); if (i) delete x.bpm; b += x.bars; }); if (s[0]) { s[0].bpm = dawState.bpm; delete s[0].keep; } }
+  const keepText = f => (window.SunText ? SunText.carry(f) : f());   /* der Songtext bleibt an seiner Stelle im Song, auch wenn die Teile neu geschnitten werden */
   function apply(list) {
-    if (!list || !list.length) return false; dawState.sections = list.map(x => ({ id: newId(), name: x.name, bars: Math.max(1, x.bars), color: x.color || COL.teil }));
+    if (!list || !list.length) return false; keepText(() => { dawState.sections = list.map(x => ({ id: newId(), name: x.name, bars: Math.max(1, x.bars), color: x.color || COL.teil })); });
     dawState.tracks.forEach(t => { t.sectionClips = {}; }); stamp(); return true;
   }
   function recognize() { const l = detect(items(), { bpm: dawState.bpm, trim: dawState.startOffsetMs / 1000, bars: contentBars() }); return l.length ? l : null; }
   /* Tempo geändert → Taktzahlen aus den Startzeiten neu berechnen (wird vor jeder Längen-Abfrage geprüft) */
   function sync() {
-    const s = S(); if (!s || !s[0] || !s[0].bpm || s[0].bpm === dawState.bpm) return; const bs = barS(), old = barS(s[0].bpm), end = (s[s.length - 1].at || 0) + s[s.length - 1].bars * old; let b = 0;
+    const s = S(); if (!s || !s[0] || !s[0].bpm || s[0].bpm === dawState.bpm) return; const bs = barS(), old = barS(s[0].bpm), end = (s[s.length - 1].at || 0) + s[s.length - 1].bars * old; let b = 0; s.forEach(x => (x.txt || []).forEach(l => { if (l.b != null) l.b = Math.round(l.b * old / bs * 100) / 100; }));
     s.forEach((x, i) => { const e = i < s.length - 1 ? s[i + 1].at : end, z = Math.max(b + 1, Math.round(e / bs)); x.bars = z - b; b = z; }); s[0].bpm = dawState.bpm;
     setTimeout(() => { try { renderArrangementHeaderBar(); } catch (_) {} }, 0);
   }
@@ -92,8 +93,8 @@
     if (y && song) { d = clamp(d, 1 - x.bars, y.bars - 1); if (!d) return false; x.bars += d; y.bars -= d; } else { d = Math.max(d, 1 - x.bars); if (song) d = Math.max(d, contentBars() - sum()); if (!d) return false; x.bars += d; }
     if (fitted()) stamp(); return true;
   }
-  function splitAt(i) { const s = S(), x = s[i]; if (!x || x.bars < 2) return false; const a = x.bars >= 8 ? Math.round(x.bars / 8) * 4 : Math.floor(x.bars / 2), y = { id: newId(), name: x.name, bars: x.bars - a, color: x.color, ...(x.drum ? { drum: x.drum } : {}) }; x.bars = a; s.splice(i + 1, 0, y); dawState.tracks.forEach(t => { if (t.sectionClips && t.sectionClips[x.id] === false) t.sectionClips[y.id] = false; }); if (fitted()) stamp(); return true; }
-  function remove(i) { const s = S(); if (s.length < 2 || !s[i]) return false; const x = s.splice(i, 1)[0], k = Math.max(0, i - 1); if (contentBars() > 0) s[k].bars += x.bars; if (x.bpm) s[0].bpm = x.bpm; if (fitted()) stamp(); return true; }
+  function splitAt(i) { const s = S(), x = s[i]; if (!x || x.bars < 2) return false; const a = x.bars >= 8 ? Math.round(x.bars / 8) * 4 : Math.floor(x.bars / 2), y = { id: newId(), name: x.name, bars: x.bars - a, color: x.color, ...(x.drum ? { drum: x.drum } : {}) }; keepText(() => { x.bars = a; s.splice(i + 1, 0, y); }); dawState.tracks.forEach(t => { if (t.sectionClips && t.sectionClips[x.id] === false) t.sectionClips[y.id] = false; }); if (fitted()) stamp(); return true; }
+  function remove(i) { const s = S(); if (s.length < 2 || !s[i]) return false; const n = contentBars(), k = Math.max(0, i - 1), x = s[i], go = () => { s.splice(i, 1); if (n > 0) s[k].bars += x.bars; }; if (n > 0) keepText(go); else go(); if (x.bpm) s[0].bpm = x.bpm; if (fitted()) stamp(); return true; }
   /* sehr schmale Felder: Kürzel statt abgeschnittener Namen */
   const abbr = n => { const m = /^(\S)\S*(?:\s+(\d+))?/.exec(String(n || '?')); return m ? (/^instrumental/i.test(n) ? 'In' : m[1].toUpperCase()) + (m[2] || '') : '?'; };
 

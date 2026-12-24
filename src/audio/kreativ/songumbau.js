@@ -99,7 +99,7 @@
       const old = t.sectionClips || {}, g = {}; parts.forEach(p => { if (old[S()[p.i].id] === false) g[p.sec.id] = false; }); t.sectionClips = g;
     });
     const mk = []; (dawState.markers || []).forEach(m => { let first = true; P.forEach(p => { if (m.t >= p.a - 0.01 && m.t < p.z - 0.01) { mk.push(Object.assign({}, m, { id: first ? m.id : nid('mk'), t: Math.max(0, m.t + p.d) })); first = false; } }); }); dawState.markers = mk.sort((a, c) => a.t - c.t); if (window.SunPad) SunPad.remap(P); if (window.SunTakes) SunTakes.remap(P);
-    dawState.sections = parts.map(p => ({ id: p.sec.id, name: p.sec.name, bars: p.n, color: p.sec.color, ...(p.sec.drum ? { drum: p.sec.drum } : {}) })); SunParts.stamp(); return true;
+    dawState.sections = parts.map(p => ({ id: p.sec.id, name: p.sec.name, bars: p.n, color: p.sec.color, ...(p.sec.drum ? { drum: p.sec.drum } : {}), ...(p.sec.txt ? { txt: copy(p.sec.txt) } : {}) })); SunParts.stamp(); return true;
   }
 
   /* ---------------------------------------------------------------- Original aufheben und wiederherstellen */

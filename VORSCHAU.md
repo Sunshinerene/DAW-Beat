@@ -4,15 +4,16 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.96 – in Arbeit
+## Version 1.97 – in Arbeit
 
 ### Kommt definitiv
-- 1.96 – Songtext-Spur: Dein Text läuft beim Aufnehmen im Takt mit
+- 1.97 – Tonhöhenkorrektur für deine Aufnahmen: von unauffällig bis Roboter-Effekt
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Songtext (1.96): Landet dein Suno-Text in den richtigen Teilen? Kannst du beim Aufnehmen gut mitlesen, oder kommt eine Zeile zu früh oder zu spät?
 - Referenzsong (1.95): Schaltet er ohne Lücke um, und sind beide wirklich gleich laut? Helfen dir die Hinweise zu Bass, Mitten und Höhen?
 - Projektstände (1.95): Stand sichern, etwas umbauen, alten Stand laden. Ist alles wieder da, auch das Audio? Wie lange dauert das Laden bei einem ganzen Song?
 - Aufnahmen (1.94): Sitzt deine Stimme nach „Messen“ auf dem Takt, mit Kabel und mit Bluetooth? Sind die Schnitte zwischen zwei Aufnahmen zu hören? Klappt das Wischen mit dem Finger?
@@ -36,5 +37,5 @@
 
 ### Ideen
 - Export als DAWproject für Cubase, Bitwig und Studio One
-- Beatbox zu Drums, Tonhöhenkorrektur, Sunny als Studiohilfe, Stems auf dem Handy trennen
+- Beatbox zu Drums, Sunny als Studiohilfe, Stems auf dem Handy trennen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)
