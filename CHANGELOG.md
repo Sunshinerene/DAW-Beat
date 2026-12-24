@@ -2,6 +2,15 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.88 · 2026-12-24 · Mehr Platz am Handy
+- Neu: **Kompakte Spurzeilen im Hochformat.** Eine Spur braucht nur noch halb so viel Höhe, dadurch siehst du etwa doppelt so viele. Pfeil oder Lautstärke-Zahl antippen klappt Regler und alle Knöpfe auf, jetzt mit Beschriftung und mit **Panorama**.
+- Neu: **Große Drum-Schritte.** Im Hochformat stehen sie in zwei Reihen zu acht und sind groß genug für den Finger.
+- Neu: **Ton eines Bass-Schritts** wählen: Schritt lange halten.
+- Neu: Fehlt für Kick, Bass oder FX noch die Spur, steht das jetzt dran, mit **„+ Spur anlegen“**. Vorher blieb der Sequencer dann einfach stumm.
+- Besser: **Schmaler Kopf in Editor, Drums, Vocal und Mixer.** Rund 150 px mehr für den Inhalt. Oben wechselst du direkt zwischen den vier Fenstern.
+- Fix: Beim Stummschalten springt die Spurliste nicht mehr nach oben. Feste Nummern wie „05 | Own Kick“ sind weg, dort steht jetzt die echte Spur.
+- Hinweis: Lieber alle Knöpfe immer sichtbar? Optionen → Design & Aussehen → „Spurzeilen am Handy“. Nur Live-Update nötig, keine neue APK.
+
 ## 1.87 · 2026-12-24 · Weniger Speicher, weniger Ruckler
 - Neu: **Große Projekte brauchen viel weniger Arbeitsspeicher.** Lange Spuren werden beim Abspielen Stück für Stück aus der Datei gelesen, statt komplett geladen zu sein. Ein Projekt mit 12 Spuren à 4:31 belegt damit rund ein Viertel. Klang und Takt bleiben gleich. Einstellbar unter **Optionen → Speicher-Sparer**.
 - Besser: **Der Ton braucht weniger Rechenzeit.** Nicht benutzte Filter, Kompressoren und Automation werden übersprungen, ausgeblendete MIDI-Spuren vom Mischer getrennt.

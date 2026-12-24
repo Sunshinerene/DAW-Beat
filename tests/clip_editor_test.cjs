@@ -28,6 +28,7 @@ const act=async n=>{await pg.tap(`#clip-editor [data-ce="${n}"]`);await pg.waitF
 // ---- Öffnen ----
 await pg.evaluate(()=>window.scrollTo(0,0));
 T('Spur-Zeile hat „⤢“-Knopf',await pg.locator(`[data-clipedit="${await ev(()=>__tid)}"]`).count()===1);
+await pg.locator(`.tr-more-btn[data-more="${await ev(()=>__tid)}"]`).first().tap();await pg.waitForTimeout(150);   // seit 1.88: Zeile erst aufklappen
 await pg.locator(`[data-clipedit="${await ev(()=>__tid)}"]`).first().tap();await pg.waitForTimeout(400);
 T('Großansicht öffnet',await pg.locator('#clip-editor').isVisible());
 T('Spurauswahl enthält alle Spuren',await ev(()=>document.getElementById('ce-track').options.length)===await ev(()=>dawState.tracks.length));

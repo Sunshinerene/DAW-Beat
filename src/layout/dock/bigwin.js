@@ -70,7 +70,7 @@
     root.querySelector('[data-bw-ic]').textContent = WINS[k][0]; root.querySelector('[data-bw-title]').textContent = WINS[k][1];
     root.querySelectorAll('[data-bw-go]').forEach(b => b.setAttribute('aria-current', b.dataset.bwGo === k ? 'true' : 'false'));
     if (k === 'midi') { const w = $('btn-connect-webmidi'); const pill = w && w.parentNode; if (pill) { extraMoved = { el: pill, parent: pill.parentNode }; root.querySelector('[data-bw-extra]').appendChild(pill); } }
-    root.setAttribute('data-win', k); root.hidden = false; place(); html.classList.add('bw-open');
+    root.setAttribute('data-win', k); root.hidden = false; html.classList.add('bw-open'); place(); requestAnimationFrame(place);   // Kopf ist jetzt schmaler (platz.css)
     try { dawState.activeTab = k; dawState.dockCollapsed = false; } catch (_) {}
     body.scrollTop = 0;
     setTimeout(() => redraw(k), 30); setTimeout(() => redraw(k), 250);

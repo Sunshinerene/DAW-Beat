@@ -62,7 +62,7 @@
         <div id="as-pat-info" class="text-[11px] text-slate-400">Aktive MIDI-Spur: <b class="text-slate-200">${notes}</b> Noten ${notes < 6 ? '– mindestens 6 nötig.' : ''}</div>
         <label class="block"><div class="flex justify-between text-[11px] text-slate-400"><span>Abweichung vom Original</span><span id="as-pat-v" class="font-mono">40 %</span></div><input id="as-pat-var" type="range" min="0" max="100" value="40" class="w-full daw-slider"></label>
         <div class="grid grid-cols-2 gap-2"><button type="button" data-as="pattern" class="${B_MAIN}">Variation erzeugen</button><button type="button" data-as="pattern-orig" class="${B_SEC}">Original zurück</button></div>
-        <div class="text-[10px] leading-snug text-slate-500">Lokales Lernmodell (Wahrscheinlichkeiten für Rhythmus-Positionen, Notenlängen und Tonschritte aus deinen Noten) – kein neuronales Netz. Jeder Klick würfelt eine neue Variante aus dem Original.</div>`)}
+        <div class="text-[10px] leading-snug text-slate-500">Lokales Lernmodell (Wahrscheinlichkeiten für Rhythmus-Positionen, Notenlängen und Tonschritte aus deinen Noten) – kein neuronales Netz. Jeder Tipp würfelt eine neue Variante aus dem Original.</div>`)}
     </div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', e => {

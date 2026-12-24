@@ -129,7 +129,7 @@
       document.getElementById('status-subtitle').textContent = `Demo-Stems aktiv (${bpm} BPM)`;
 
       renderMultiTrackLanes();
-      toast('Demo-Stems geladen! Klicke „✂️ Auto-Trim“ um die 180 ms Vorlauf-Stille abzuschneiden.', 'success');
+      toast('Demo-Stems geladen.', 'success');
     }
 
     async function handleUniversalFileImport(fileList) {

@@ -105,7 +105,7 @@
     }
 
     function renderMultiTrackLanes() {
-      const container = document.getElementById('multitrack-lanes');
+      const container = document.getElementById('multitrack-lanes'), keepScroll = container.scrollTop;   // Liste springt beim Neuzeichnen nicht nach oben
       container.innerHTML = '';
       const countLabel = spurenZahl() === 1 ? '1 Spur' : `${spurenZahl()} Spuren`;
       document.getElementById('track-count-pill').textContent = countLabel;
@@ -135,7 +135,7 @@
         if (tr.pairOff) return;   // andere Hälfte eines Paars (Audio/MIDI) – gerade nicht gewählt
         const pairHtml = window.SunPairs ? SunPairs.html(tr) : '';
         const row = document.createElement('div');
-        row.className = 'grid grid-cols-12 items-stretch hover:bg-daw-surface/30 transition';
+        row.className = 'tr-row grid grid-cols-12 items-stretch hover:bg-daw-surface/30 transition' + (window.SunRows && SunRows.isOpen(tr.id) ? ' tr-open' : ''); row.dataset.row = tr.id; row.dataset.type = tr.type;
 
         const dbVal = tr.vol <= 0.001 ? '-∞' : (20 * Math.log10(tr.vol)).toFixed(1);
         const panStr = tr.pan === 0 ? 'C' : (tr.pan < 0 ? `L${Math.abs(Math.round(tr.pan * 100))}` : `R${Math.round(tr.pan * 100)}`);
@@ -149,41 +149,45 @@
           `;
         } else if (tr.type === 'mic') {
           const isThisRec = dawState.isRecordingMic && dawState.recordingMicTrackId === tr.id;
-          quickActionHtml = `<button data-micrec="${tr.id}" class="tr-mic-arm-btn px-1.5 py-0.5 rounded ${isThisRec ? 'bg-rose-500 text-white animate-pulse' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'} text-[9px] font-mono font-bold">● Rec</button>`;
+          quickActionHtml = `<button data-micrec="${tr.id}" class="tr-keep tr-mic-arm-btn px-1.5 py-0.5 rounded ${isThisRec ? 'bg-rose-500 text-white animate-pulse' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'} text-[9px] font-mono font-bold">● Rec</button>`;
         } else if (tr.type === 'midi') {
           const isActiveMidi = tr.id === dawState.activeMidiTrackId;
           quickActionHtml = `<select data-inst="${tr.id}" title="Instrument dieser Spur" aria-label="Instrument" style="touch-action:manipulation" class="tr-inst-select max-w-[88px] px-1 py-0.5 rounded bg-daw-surface text-purple-200 border border-daw-border text-[9px] font-mono font-bold">${instrumentOptionsHtml(tr)}</select><button data-selmidi="${tr.id}" class="tr-selmidi-btn px-1.5 py-0.5 rounded ${isActiveMidi ? 'bg-purple-500 text-white border-purple-300' : 'bg-purple-500/20 text-purple-200 border-purple-500/40'} border text-[9px] font-mono font-bold">${isActiveMidi ? 'Aktiv' : 'Piano Roll'}</button>`;
         }
 
         const headerDiv = document.createElement('div');
-        headerDiv.className = tr.collapsed ? 'col-span-12 px-2.5 py-1.5 border-b border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1' : 'col-span-12 lg:col-span-4 xl:col-span-3 px-2.5 py-1.5 border-b lg:border-b-0 lg:border-r border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1';
+        headerDiv.className = tr.collapsed ? 'tr-head col-span-12 px-2.5 py-1.5 border-b border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1' : 'tr-head col-span-12 lg:col-span-4 xl:col-span-3 px-2.5 py-1.5 border-b lg:border-b-0 lg:border-r border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1';
+        const fxOn = Array.isArray(tr.fx) ? tr.fx.filter(x => x.enabled).length : 0, durStr = ((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && dawState.buffers[tr.id]) ? formatTimeStr(Math.max(0, dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000)) : '';
+        const pm = window.SunPairs ? SunPairs.mode(tr) : '', meta = [durStr, pm === 'both' ? 'Audio + MIDI' : (pm === 'midi' || tr.type === 'midi') ? 'MIDI' : '', fxOn ? 'FX ' + fxOn : '', tr.collapsed ? 'eingeklappt' : ''].filter(Boolean).join(' · ');   // zweite Zeile der kompakten Ansicht
         headerDiv.innerHTML = `
-          <div class="flex items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold text-slate-950 shrink-0" style="background:${tr.color}">${tr.num}</span>
-              <span data-rename="${tr.id}" role="button" tabindex="0" class="text-xs font-bold text-white truncate ${tr.mute ? 'line-through opacity-50' : ''}" title="${escapeText(tr.name)} – antippen zum Umbenennen">${escapeText(tr.name)}</span>
-              ${((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && dawState.buffers[tr.id]) ? `<span class="text-[9px] font-mono text-sky-300 shrink-0" title="Länge dieser Spur">${formatTimeStr(Math.max(0, dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000))}</span>` : ''}
+          <div class="tr-l1 flex items-center justify-between gap-1.5">
+            <div class="tr-id flex items-center gap-1.5 min-w-0">
+              <span class="tr-num px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold text-slate-950 shrink-0" style="background:${tr.color}">${tr.num}</span>
+              <span data-rename="${tr.id}" role="button" tabindex="0" class="tr-nm text-xs font-bold text-white truncate ${tr.mute ? 'line-through opacity-50' : ''}" title="${escapeText(tr.name)} – antippen zum Umbenennen">${escapeText(tr.name)}</span>
+              ${durStr ? `<span class="tr-dur text-[9px] font-mono text-sky-300 shrink-0" title="Länge dieser Spur">${durStr}</span>` : ''}${meta ? `<small class="tr-meta">${meta}</small>` : ''}
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-daw-bg text-slate-400 border border-daw-border hidden sm:inline">${tr.badge}</span>
-              <button data-collapse="${tr.id}" title="Spur ein-/ausklappen" aria-expanded="${tr.collapsed ? 'false' : 'true'}" class="track-collapse-btn tr-collapse-btn px-1.5 py-0.5 rounded bg-daw-surface hover:bg-daw-elevated text-[10px] font-bold text-slate-300 border border-daw-border">${tr.collapsed ? '＋' : '－'}</button>
-              <button type="button" data-fx="${escapeText(tr.id)}" title="FX-Rack öffnen" aria-label="FX-Rack öffnen" style="touch-action:manipulation" class="tr-fx-btn px-1.5 py-0.5 rounded bg-fuchsia-500/15 hover:bg-fuchsia-500/30 text-[9px] font-bold text-fuchsia-300 border border-fuchsia-500/40">FX ${Array.isArray(tr.fx)?tr.fx.filter(x=>x.enabled).length:0}</button>
-              <button type="button" data-clipedit="${tr.id}" title="Spur groß ansehen &amp; bearbeiten (Teilen, Zuschneiden, Verschieben …)" aria-label="Spur groß ansehen" style="touch-action:manipulation" class="tr-edit-btn px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-[9px] font-bold text-amber-200 border border-amber-500/40">⤢</button>
+            <div class="tr-tools flex items-center gap-1 shrink-0">
+              <span class="tr-badge text-[9px] font-mono px-1.5 py-0.2 rounded bg-daw-bg text-slate-400 border border-daw-border hidden sm:inline">${tr.badge}</span>
+              <button data-collapse="${tr.id}" data-lbl="Kurve" title="Spur ein-/ausklappen" aria-expanded="${tr.collapsed ? 'false' : 'true'}" class="track-collapse-btn tr-collapse-btn px-1.5 py-0.5 rounded bg-daw-surface hover:bg-daw-elevated text-[10px] font-bold text-slate-300 border border-daw-border">${tr.collapsed ? '＋' : '－'}</button>
+              <button type="button" data-fx="${escapeText(tr.id)}" title="FX-Rack öffnen" aria-label="FX-Rack öffnen" style="touch-action:manipulation" class="tr-fx-btn px-1.5 py-0.5 rounded bg-fuchsia-500/15 hover:bg-fuchsia-500/30 text-[9px] font-bold text-fuchsia-300 border border-fuchsia-500/40">FX ${fxOn}</button>
+              <button type="button" data-clipedit="${tr.id}" data-lbl="Schneiden" title="Spur groß ansehen &amp; bearbeiten (Teilen, Zuschneiden, Verschieben …)" aria-label="Spur groß ansehen" style="touch-action:manipulation" class="tr-edit-btn px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-[9px] font-bold text-amber-200 border border-amber-500/40">⤢</button>
               <button data-edit="${tr.editTab}" data-trackid="${tr.id}" class="tr-edit-btn px-1.5 py-0.5 rounded bg-daw-surface hover:bg-daw-elevated text-[9px] font-bold text-cyan-300 border border-daw-border">Edit</button>
-              <button data-del="${tr.id}" title="Spur löschen" class="tr-del-btn px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[9px] font-bold text-rose-300 border border-rose-500/35">✕</button>
+              <button data-del="${tr.id}" data-lbl="Löschen" title="Spur löschen" class="tr-del-btn px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[9px] font-bold text-rose-300 border border-rose-500/35">✕</button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <button data-mute="${tr.id}" class="tr-mute-btn w-6 h-5 rounded text-[10px] font-bold border transition ${tr.mute ? 'bg-rose-500 text-white border-rose-400' : 'bg-daw-surface text-slate-400 border-daw-border hover:text-white'}">M</button>
-            <button data-solo="${tr.id}" class="tr-solo-btn w-6 h-5 rounded text-[10px] font-bold border transition ${tr.solo ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-daw-surface text-slate-400 border-daw-border hover:text-white'}">S</button>
+          <div class="tr-l2 flex items-center gap-1.5">
+            <button data-mute="${tr.id}" class="tr-keep tr-mute-btn w-6 h-5 rounded text-[10px] font-bold border transition ${tr.mute ? 'bg-rose-500 text-white border-rose-400' : 'bg-daw-surface text-slate-400 border-daw-border hover:text-white'}">M</button>
+            <button data-solo="${tr.id}" class="tr-keep tr-solo-btn w-6 h-5 rounded text-[10px] font-bold border transition ${tr.solo ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-daw-surface text-slate-400 border-daw-border hover:text-white'}">S</button>
+            <button type="button" data-more="${tr.id}" id="tr-dbc-${tr.id}" aria-expanded="false" aria-label="Lautstärke und weitere Knöpfe" class="tr-keep tr-cbtn tr-db-btn">${dbVal}</button>
+            <button type="button" data-more="${tr.id}" aria-expanded="false" aria-label="Alle Knöpfe dieser Spur" class="tr-keep tr-cbtn tr-more-btn"><span>▼</span></button>
 
-            <div class="flex-1 flex items-center gap-1">
+            <div class="tr-volw flex-1 flex items-center gap-1" data-lbl="Lautstärke">
               <input data-vol="${tr.id}" type="range" min="0" max="1.25" step="0.01" value="${tr.vol}" class="tr-vol-slider flex-1 daw-slider" />
               <span id="tr-db-${tr.id}" class="font-mono text-[9px] text-slate-400 w-9 text-right">${dbVal}dB</span>
             </div>
 
-            <div class="hidden sm:flex items-center gap-1 w-16">
+            <div class="tr-panw hidden sm:flex items-center gap-1 w-16" data-lbl="Panorama">
               <input data-pan="${tr.id}" type="range" min="-1" max="1" step="0.05" value="${tr.pan}" class="tr-pan-slider w-10 daw-slider" title="Pan L/R" />
               <span id="tr-pan-${tr.id}" class="font-mono text-[9px] text-slate-400 w-5">${panStr}</span>
             </div>
@@ -194,7 +198,7 @@
         `;
 
         const laneDiv = document.createElement('div');
-        laneDiv.className = `col-span-12 lg:col-span-8 xl:col-span-9 relative h-14 bg-daw-bg/90 overflow-hidden flex items-stretch ${tr.collapsed ? 'track-is-collapsed' : ''}`;
+        laneDiv.className = `tr-lane col-span-12 lg:col-span-8 xl:col-span-9 relative h-14 bg-daw-bg/90 overflow-hidden flex items-stretch ${tr.collapsed ? 'track-is-collapsed' : ''}`;
 
         const clipsOverlay = document.createElement('div');
         clipsOverlay.className = 'absolute inset-0 flex items-stretch z-10 pointer-events-none';
@@ -238,6 +242,7 @@
         row.appendChild(laneDiv);
         container.appendChild(row);
       });
+      if (window.SunRows) SunRows.mark(); if (keepScroll) container.scrollTop = keepScroll;
 
       /* Name antippen → umbenennen */
       container.querySelectorAll('[data-rename]').forEach(el => {
@@ -291,7 +296,7 @@
             tr.vol = parseFloat(sl.value);
             const db = tr.vol <= 0.001 ? '-∞' : (20 * Math.log10(tr.vol)).toFixed(1);
             const lbl = document.getElementById(`tr-db-${tr.id}`);
-            if (lbl) lbl.textContent = `${db}dB`;
+            if (lbl) lbl.textContent = `${db}dB`; const chip = document.getElementById(`tr-dbc-${tr.id}`); if (chip) chip.textContent = db;
             audioEngine.syncAudioParams();
           }
         });
@@ -361,9 +366,10 @@
             return;
           }
           btn.textContent = 'Löschen?';
+          btn.removeAttribute('data-lbl');
           armDel = setTimeout(() => {
             armDel = null;
-            btn.textContent = '✕';
+            btn.textContent = '✕'; btn.dataset.lbl = 'Löschen';
           }, 2800);
         });
       });

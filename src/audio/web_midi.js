@@ -19,7 +19,7 @@
         if (inputs.length === 0) {
           dot.className = 'w-2 h-2 rounded-full bg-amber-400';
           statusTxt.textContent = 'Kein USB-MIDI-Gerät';
-          toast('Kein USB-MIDI-Keyboard erkannt. Schließe ein Gerät an und klicke erneut.', 'warn');
+          toast('Kein USB-MIDI-Keyboard erkannt. Schließe ein Gerät an und tippe noch einmal.', 'warn');
           return;
         }
 
