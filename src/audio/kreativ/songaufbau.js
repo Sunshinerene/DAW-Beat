@@ -92,7 +92,7 @@
     if (y && song) { d = clamp(d, 1 - x.bars, y.bars - 1); if (!d) return false; x.bars += d; y.bars -= d; } else { d = Math.max(d, 1 - x.bars); if (song) d = Math.max(d, contentBars() - sum()); if (!d) return false; x.bars += d; }
     if (fitted()) stamp(); return true;
   }
-  function splitAt(i) { const s = S(), x = s[i]; if (!x || x.bars < 2) return false; const a = x.bars >= 8 ? Math.round(x.bars / 8) * 4 : Math.floor(x.bars / 2), y = { id: newId(), name: x.name, bars: x.bars - a, color: x.color }; x.bars = a; s.splice(i + 1, 0, y); dawState.tracks.forEach(t => { if (t.sectionClips && t.sectionClips[x.id] === false) t.sectionClips[y.id] = false; }); if (fitted()) stamp(); return true; }
+  function splitAt(i) { const s = S(), x = s[i]; if (!x || x.bars < 2) return false; const a = x.bars >= 8 ? Math.round(x.bars / 8) * 4 : Math.floor(x.bars / 2), y = { id: newId(), name: x.name, bars: x.bars - a, color: x.color, ...(x.drum ? { drum: x.drum } : {}) }; x.bars = a; s.splice(i + 1, 0, y); dawState.tracks.forEach(t => { if (t.sectionClips && t.sectionClips[x.id] === false) t.sectionClips[y.id] = false; }); if (fitted()) stamp(); return true; }
   function remove(i) { const s = S(); if (s.length < 2 || !s[i]) return false; const x = s.splice(i, 1)[0], k = Math.max(0, i - 1); if (contentBars() > 0) s[k].bars += x.bars; if (x.bpm) s[0].bpm = x.bpm; if (fitted()) stamp(); return true; }
   /* sehr schmale Felder: Kürzel statt abgeschnittener Namen */
   const abbr = n => { const m = /^(\S)\S*(?:\s+(\d+))?/.exec(String(n || '?')); return m ? (/^instrumental/i.test(n) ? 'In' : m[1].toUpperCase()) + (m[2] || '') : '?'; };

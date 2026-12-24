@@ -126,11 +126,11 @@
     const total = audioEngine.getTotalArrangementBars(), kt = dawState.tracks.find(t => t.type === 'kick' || t.id === 'ownKick'), bt = dawState.tracks.find(t => t.type === 'bass' || t.id === 'ownBass');
     const drum = [nameMeta('Sequencer Drums')], bass = [nameMeta('Sequencer Bass')]; let dn = 0, bn = 0;
     for (let bar = 0; bar < total; bar++) {
-      const sec = audioEngine.getSectionAtBar(bar).section;
+      const sec = audioEngine.getSectionAtBar(bar).section, P = SunDrums.at(bar, true), kOn = kt && kt.sectionClips[sec.id] !== false, vel = (b, v) => clamp(Math.round(b * v), 1, 127);
       for (let s = 0; s < 16; s++) {
-        const t0 = (bar * 16 + s) * T16;
-        if (kt && kt.sectionClips[sec.id] !== false) { if (dawState.seqKick[s]) { drum.push({ t: t0, o: 1, b: [0x99, 36, 110] }, { t: t0 + T16 * 0.9, o: 0, b: [0x89, 36, 0] }); dn++; } if (dawState.seqHat[s]) { drum.push({ t: t0, o: 1, b: [0x99, 42, 80] }, { t: t0 + T16 * 0.5, o: 0, b: [0x89, 42, 0] }); dn++; } }
-        if (bt && bt.sectionClips[sec.id] !== false && dawState.seqBass[s]) { const p = clamp((dawState.midiRoot || 36) + (dawState.seqBassPitch[s] || 0), 0, 127), c = ch === 9 ? 10 : ch % 16; bass.push({ t: t0, o: 1, b: [0x90 | c, p, 100] }, { t: t0 + T16 * 0.9, o: 0, b: [0x80 | c, p, 0] }); bn++; }
+        const t0 = Math.round((bar * 16 + s + SunDrums.delay(s, 1)) * T16), hit = (n, v, len) => { drum.push({ t: t0, o: 1, b: [0x99, n, v] }, { t: t0 + T16 * len, o: 0, b: [0x89, n, 0] }); dn++; };
+        if (kOn) { if (P.kick[s]) hit(36, vel(110, P.kick[s]), 0.9); if (P.clap[s]) hit(39, vel(90, P.clap[s]), 0.5); if (P.hat[s]) hit(s % 4 === 2 ? 46 : 42, vel(80, P.hat[s]), 0.5); }
+        if (bt && bt.sectionClips[sec.id] !== false && P.bass[s]) { const p = clamp((dawState.midiRoot || 36) + (P.pitch[s] || 0), 0, 127), c = ch === 9 ? 10 : ch % 16; bass.push({ t: t0, o: 1, b: [0x90 | c, p, vel(100, P.bass[s])] }, { t: t0 + T16 * 0.9, o: 0, b: [0x80 | c, p, 0] }); bn++; }
       }
     }
     if (dn) { trks.push(midiTrackBytes(drum)); count++; notes += dn; } if (bn) { trks.push(midiTrackBytes(bass)); count++; notes += bn; }
@@ -150,9 +150,9 @@
   function trackEmpty(t) {
     if (['audio', 'stem', 'mic'].indexOf(t.type) >= 0) return !(dawState.buffers[t.id] || (Array.isArray(t.clips) && t.clips.length));
     if (t.type === 'midi') { try { syncActiveMidiTrackFromState(); } catch (_) {} return !(t.midiNotes && t.midiNotes.length); }
-    if (t.type === 'kick') return !(dawState.seqKick.some(Boolean) || dawState.seqHat.some(Boolean));
-    if (t.type === 'bass') return !dawState.seqBass.some(Boolean);
-    if (t.type === 'fx') return !dawState.seqFx.some(Boolean);
+    if (t.type === 'kick') return !(SunDrums.used('kick') || SunDrums.used('clap') || SunDrums.used('hat'));
+    if (t.type === 'bass') return !SunDrums.used('bass');
+    if (t.type === 'fx') return !SunDrums.used('fx');
     return false;
   }
   const safe = s => String(s || 'Spur').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim().slice(0, 40) || 'Spur';

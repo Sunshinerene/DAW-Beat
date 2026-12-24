@@ -73,6 +73,7 @@
       if (!volatile.has(key) && key in dawState) dawState[key] = value;
     });
     dawState.jam = payload.state.jam || null; if (!('arr' in payload.state)) dawState.arr = null; if (!Array.isArray(payload.state.pad)) dawState.pad = [];   // ältere Projekte: kein Umbau, keine Effekt-Bewegungen
+    if (window.SunDrums) SunDrums.upgrade(payload.state);
     dawState.isPlaying = false;
     dawState.playheadSec = 0;
     dawState.isRecordingMic = false;

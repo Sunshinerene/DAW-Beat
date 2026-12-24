@@ -29,6 +29,9 @@
         limiter.ratio.value = 16;
         limiter.attack.value = 0.0015;
         limiter.release.value = 0.07;
+        /* Ein frischer Kompressor beginnt in Chrome bei „ganz leise“ und öffnet erst über die Release-Zeit: Der erste Schlag des Songs kam im Export zwei Drittel zu leise.
+           In den ersten 30 ms greift der Master-Limiter deshalb nur langsam zu, bis er eingeschwungen ist. */
+        limiter.attack.setValueAtTime(1, 0); limiter.attack.setValueAtTime(0.0015, 0.03);
 
         if (opts.dry) masterGain.connect(offCtx.destination); else { masterGain.connect(limiter); limiter.connect(offCtx.destination); }
 
@@ -125,6 +128,7 @@
           const step16 = s % 16;
           const barIdx = Math.floor(s / 16);
           const { section, barInSection } = audioEngine.getSectionAtBar(barIdx);
+          const DM = SunDrums, P = DM.at(barIdx, true), tS = t + DM.delay(step16, secPer16th);   /* wie in der Wiedergabe */
 
           dawState.tracks.forEach(tr => {
             const on = tr.sectionClips[section.id] !== false;
@@ -134,15 +138,15 @@
           let anyKickFired = false;
           dawState.tracks.filter(tr => tr.type === 'kick' || tr.id === 'ownKick').forEach(kickTr => {
             if (kickTr.sectionClips[section.id] === false || kickTr.mute) return;
-            if (dawState.seqKick[step16]) {
+            const kIn = offNodes[kickTr.id].input;
+            if (P.kick[step16]) {
               anyKickFired = true;
-              synthKick(offCtx, offNodes[kickTr.id].input, t, {
+              synthKick(offCtx, DM.out(offCtx, kIn, P.kick[step16]), tS, {
                 tuneHz: dawState.kickTuneHz, punch: dawState.kickPunch, decayMs: dawState.kickDecayMs
               });
             }
-            if (dawState.seqHat[step16]) {
-              synthHatClap(offCtx, offNodes[kickTr.id].input, noiseBuf, t, step16);
-            }
+            if (P.clap[step16]) synthHatClap(offCtx, DM.out(offCtx, kIn, P.clap[step16]), noiseBuf, tS, 4);
+            if (P.hat[step16]) synthHatClap(offCtx, DM.out(offCtx, kIn, P.hat[step16]), noiseBuf, tS, DM.hatStep(step16));
           });
 
           if (anyKickFired) {
@@ -157,9 +161,9 @@
                 .forEach(tr => {
                   const g = offNodes[tr.id]?.scGain;
                   if (!g) return;
-                  g.gain.setValueAtTime(1.0, t);
-                  g.gain.linearRampToValueAtTime(minG, t + 0.007);
-                  g.gain.exponentialRampToValueAtTime(1.0, t + 0.012 + relSec);
+                  g.gain.setValueAtTime(1.0, tS);
+                  g.gain.linearRampToValueAtTime(minG, tS + 0.007);
+                  g.gain.exponentialRampToValueAtTime(1.0, tS + 0.012 + relSec);
                 });
             }
             if (scMidi > 0.01) {
@@ -167,17 +171,17 @@
               dawState.tracks.filter(tr => tr.type === 'midi').forEach(tr => {
                 const g = offNodes[tr.id]?.scGain;
                 if (!g) return;
-                g.gain.setValueAtTime(1.0, t);
-                g.gain.linearRampToValueAtTime(minG, t + 0.007);
-                g.gain.exponentialRampToValueAtTime(1.0, t + 0.012 + relSec);
+                g.gain.setValueAtTime(1.0, tS);
+                g.gain.linearRampToValueAtTime(minG, tS + 0.007);
+                g.gain.exponentialRampToValueAtTime(1.0, tS + 0.012 + relSec);
               });
             }
           }
 
           dawState.tracks.filter(tr => tr.type === 'bass' || tr.id === 'ownBass').forEach(bassTr => {
-            if (bassTr.sectionClips[section.id] !== false && dawState.seqBass[step16]) {
-              synthBass808(offCtx, offNodes[bassTr.id].input, t, {
-                rootNote: dawState.midiRoot, pitchOffset: dawState.seqBassPitch[step16] || 0,
+            if (bassTr.sectionClips[section.id] !== false && P.bass[step16]) {
+              synthBass808(offCtx, DM.out(offCtx, offNodes[bassTr.id].input, P.bass[step16]), tS, {
+                rootNote: dawState.midiRoot, pitchOffset: P.pitch[step16] || 0,
                 mode: dawState.bassMode, glide: dawState.bassGlide, drive: dawState.bassDrive, stepDur: secPer16th
               });
             }
@@ -191,10 +195,11 @@
 
           dawState.tracks.filter(tr => tr.type === 'fx' || tr.id === 'fxTrack').forEach(fxTr => {
             if (fxTr.sectionClips[section.id] === false) return;
-            if (dawState.seqFx[step16]) {
-              if (step16 === 0) synthSubImpact(offCtx, offNodes[fxTr.id].input, noiseBuf, t);
-              else if (step16 === 8) synthNoiseRiser(offCtx, offNodes[fxTr.id].input, noiseBuf, t, secPer16th * 8);
-              else synthReverseCrash(offCtx, offNodes[fxTr.id].input, noiseBuf, t, secPer16th * 4);
+            if (P.fx[step16]) {
+              const fxIn = DM.out(offCtx, offNodes[fxTr.id].input, P.fx[step16]);
+              if (step16 === 0) synthSubImpact(offCtx, fxIn, noiseBuf, t);
+              else if (step16 === 8) synthNoiseRiser(offCtx, fxIn, noiseBuf, t, secPer16th * 8);
+              else synthReverseCrash(offCtx, fxIn, noiseBuf, tS, secPer16th * 4);
             }
             if (dawState.autoDropFx) {
               if (section.id === 'verse' && barInSection === section.bars - 2 && step16 === 0) {

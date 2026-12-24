@@ -8,7 +8,7 @@
 
   /* ---------- Undo ---------- */
   const undoStack = [];
-  const SEQ = ['seqKick', 'seqBass', 'seqBassPitch', 'seqHat', 'seqFx'];
+  const SEQ = ['seqKick', 'seqBass', 'seqBassPitch', 'seqClap', 'seqHat', 'seqFx'];
   const snap = () => ({
     tracks: JSON.parse(JSON.stringify(dawState.tracks)),
     buffers: { ...dawState.buffers },
@@ -17,7 +17,7 @@
     vel: [...dawState.stepVelocities],
     trim: dawState.startOffsetMs,
     mk: JSON.parse(JSON.stringify(dawState.markers || [])),
-    sec: JSON.parse(JSON.stringify(dawState.sections || [])), arr: dawState.arr, pad: dawState.pad,
+    sec: JSON.parse(JSON.stringify(dawState.sections || [])), arr: dawState.arr, pad: dawState.pad, drums: JSON.parse(JSON.stringify(dawState.drums || null)),
     sub: $('status-subtitle').textContent
   });
   const redoStack = [];
@@ -41,7 +41,7 @@
   function restoreSnap(s) {
     dawState.tracks = s.tracks; dawState.buffers = s.buffers; dawState.midiNotes = s.midiNotes;
     SEQ.forEach((k, i) => { dawState[k] = s.seq[i]; });
-    dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; dawState.arr = s.arr || null; dawState.pad = s.pad || []; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
+    dawState.stepVelocities = s.vel; dawState.startOffsetMs = s.trim; dawState.arr = s.arr || null; dawState.pad = s.pad || []; dawState.drums = s.drums || null; if (s.mk) dawState.markers = s.mk; if (s.sec && s.sec.length) { dawState.sections = s.sec; safe(renderArrangementHeaderBar); }
     /* dieselbe MIDI-Spur wieder aktiv machen – sonst landeten ihre Noten in der ersten MIDI-Spur */
     const firstMidi = dawState.tracks.find(t => t.type === 'midi' && t.id === s.act) || dawState.tracks.find(t => t.type === 'midi');
     dawState.activeMidiTrackId = firstMidi ? firstMidi.id : null; if (firstMidi && firstMidi.id !== s.act) dawState.midiNotes = JSON.parse(JSON.stringify(firstMidi.midiNotes || []));
@@ -133,7 +133,7 @@
     dawState.buffers = {};
     dawState.activeMidiTrackId = null;
     dawState.midiNotes = [];
-    SEQ.forEach(k => { dawState[k] = new Array(16).fill(0); });
+    SEQ.forEach(k => { dawState[k] = new Array(16).fill(0); }); if (window.SunDrums) SunDrums.reset();
     dawState.stepVelocities = new Array(32).fill(108);
     dawState.startOffsetMs = 0; dawState.playheadSec = 0; dawState.pad = [];
     if (window.SunParts && SunParts.fitted()) { SunParts.reset(); safe(renderArrangementHeaderBar); }

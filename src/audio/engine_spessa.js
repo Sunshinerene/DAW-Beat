@@ -726,13 +726,14 @@
           const step16 = this.stepCounter32 % 16;
           const barIdx = Math.floor(this.stepCounter32 / 16);
 
+          const drumIdx = SunDrums.index(barIdx);
           this.scheduleStep(this.nextStepTime, step32, step16, barIdx, secPer16th, this.stepCounter32 % (totalBars * 16));
 
           const uiDelay = Math.max(0, (this.nextStepTime - this.ctx.currentTime) * 1000);
           setTimeout(() => {
             if (dawState.isPlaying) {
               dawState.currentStep16 = step16;
-              updateStepHighlightUI(step16);
+              updateStepHighlightUI(step16, drumIdx);
             }
           }, uiDelay);
 
@@ -743,12 +744,13 @@
 
       scheduleStep(time, step32, step16, barIdx, secPer16th, absStep) {
         const { section, barInSection } = this.getSectionAtBar(barIdx);
+        const DM = SunDrums, P = DM.at(barIdx), tS = time + DM.delay(step16, secPer16th);   /* Drum-Muster dieses Takts, Schlagzeit mit Swing */
 
         // Apply Section Clip Gating per Track
         dawState.tracks.forEach(tr => {
           const node = this.channelNodes[tr.id];
           if (node) {
-            const activeInSec = tr.sectionClips[section.id] !== false;
+            const activeInSec = DM.plays(tr, section);
             node.sectionGate.gain.setTargetAtTime(activeInSec ? 1.0 : 0.0, time, 0.008);
           }
         });
@@ -763,19 +765,18 @@
         let anyKickFired = false;
         kickTracks.forEach(ktr => {
           const node = this.channelNodes[ktr.id];
-          const kActive = node && ktr.sectionClips[section.id] !== false && !ktr.mute;
+          const kActive = node && DM.plays(ktr, section) && !ktr.mute;
           if (!kActive) return;
-          if (dawState.seqKick[step16]) {
+          if (P.kick[step16]) {
             anyKickFired = true;
-            synthKick(this.ctx, node.input, time, {
+            synthKick(this.ctx, DM.out(this.ctx, node.input, P.kick[step16]), tS, {
               tuneHz: dawState.kickTuneHz,
               punch: dawState.kickPunch,
               decayMs: dawState.kickDecayMs
             });
           }
-          if (dawState.seqHat[step16]) {
-            synthHatClap(this.ctx, node.input, this.noiseBuffer, time, step16);
-          }
+          if (P.clap[step16]) synthHatClap(this.ctx, DM.out(this.ctx, node.input, P.clap[step16]), this.noiseBuffer, tS, 4);
+          if (P.hat[step16]) synthHatClap(this.ctx, DM.out(this.ctx, node.input, P.hat[step16]), this.noiseBuffer, tS, DM.hatStep(step16));
         });
 
         if (anyKickFired) {
@@ -790,10 +791,10 @@
               .forEach(t => {
                 const g = this.channelNodes[t.id]?.scGain;
                 if (!g) return;
-                g.gain.cancelScheduledValues(time);
-                g.gain.setValueAtTime(1.0, time);
-                g.gain.linearRampToValueAtTime(minG, time + 0.007);
-                g.gain.exponentialRampToValueAtTime(1.0, time + 0.012 + relSec);
+                g.gain.cancelScheduledValues(tS);
+                g.gain.setValueAtTime(1.0, tS);
+                g.gain.linearRampToValueAtTime(minG, tS + 0.007);
+                g.gain.exponentialRampToValueAtTime(1.0, tS + 0.012 + relSec);
               });
             dawState.lastDuckTime = performance.now();
             dawState.lastDuckDb = scBass * 18;
@@ -804,10 +805,10 @@
             dawState.tracks.filter(t => t.type === 'midi').forEach(t => {
               const g = this.channelNodes[t.id]?.scGain;
               if (!g) return;
-              g.gain.cancelScheduledValues(time);
-              g.gain.setValueAtTime(1.0, time);
-              g.gain.linearRampToValueAtTime(minG, time + 0.007);
-              g.gain.exponentialRampToValueAtTime(1.0, time + 0.012 + relSec);
+              g.gain.cancelScheduledValues(tS);
+              g.gain.setValueAtTime(1.0, tS);
+              g.gain.linearRampToValueAtTime(minG, tS + 0.007);
+              g.gain.exponentialRampToValueAtTime(1.0, tS + 0.012 + relSec);
             });
           }
         }
@@ -815,9 +816,9 @@
         // 3. Bass / 808 Tracks
         dawState.tracks.filter(t => t.type === 'bass' || t.id === 'ownBass').forEach(btr => {
           const node = this.channelNodes[btr.id];
-          if (node && btr.sectionClips[section.id] !== false && dawState.seqBass[step16]) {
-            const pitchOff = dawState.seqBassPitch[step16] || 0;
-            synthBass808(this.ctx, node.input, time, {
+          if (node && DM.plays(btr, section) && P.bass[step16]) {
+            const pitchOff = P.pitch[step16] || 0;
+            synthBass808(this.ctx, DM.out(this.ctx, node.input, P.bass[step16]), tS, {
               rootNote: dawState.midiRoot,
               pitchOffset: pitchOff,
               mode: dawState.bassMode,
@@ -838,11 +839,12 @@
         // 5. FX & Transitions Tracks
         dawState.tracks.filter(t => t.type === 'fx' || t.id === 'fxTrack').forEach(ftr => {
           const node = this.channelNodes[ftr.id];
-          if (!node || ftr.sectionClips[section.id] === false) return;
-          if (dawState.seqFx[step16]) {
-            if (step16 === 0) synthSubImpact(this.ctx, node.input, this.noiseBuffer, time);
-            else if (step16 === 8) synthNoiseRiser(this.ctx, node.input, this.noiseBuffer, time, secPer16th * 8);
-            else synthReverseCrash(this.ctx, node.input, this.noiseBuffer, time, secPer16th * 4);
+          if (!node || !DM.plays(ftr, section)) return;
+          if (P.fx[step16]) {
+            const fxIn = DM.out(this.ctx, node.input, P.fx[step16]);
+            if (step16 === 0) synthSubImpact(this.ctx, fxIn, this.noiseBuffer, time);
+            else if (step16 === 8) synthNoiseRiser(this.ctx, fxIn, this.noiseBuffer, time, secPer16th * 8);
+            else synthReverseCrash(this.ctx, fxIn, this.noiseBuffer, tS, secPer16th * 4);
           }
           if (dawState.autoDropFx) {
             if (section.id === 'verse' && barInSection === section.bars - 2 && step16 === 0) {

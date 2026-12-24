@@ -7,7 +7,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch();
 const mk=async(q,init,routeFn)=>{const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const pg=await ctx.newPage();pg.__errs=[];pg.on('pageerror',e=>pg.__errs.push(e.message));
  await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>routeFn?routeFn(r):r.abort());
- await pg.addInitScript(i=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.92"}');if(i)Object.keys(i).forEach(k=>localStorage.setItem(k,i[k]))}}catch(e){}},init||null);
+ await pg.addInitScript(i=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.93"}');if(i)Object.keys(i).forEach(k=>localStorage.setItem(k,i[k]))}}catch(e){}},init||null);
  await pg.goto(`http://127.0.0.1:${port}/index_ueberarbeitet.html${q||''}`,{waitUntil:'load'});await pg.waitForTimeout(1200);return pg};
 let pg=await mk('?mail=1');const ev=(f,a)=>pg.evaluate(f,a);
 // ---------- Feedback
@@ -63,7 +63,7 @@ await ev(()=>document.getElementById('hm-fb').click());await pg.waitForTimeout(3
 T('Startseite: „💬 Feedback“ öffnet den Dialog',await ev(()=>!!document.getElementById('fb-root')));
 await ev(()=>Feedback.close());
 // ---------- Vorschau
-T('Startseite zeigt die eingebaute Vorschau-Karte',await ev(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Bald in der App/.test(c.textContent)&&/Muster A bis D/.test(c.textContent)}));
+T('Startseite zeigt die eingebaute Vorschau-Karte',await ev(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Bald in der App/.test(c.textContent)&&/Mehrere Aufnahmen pro Spur/.test(c.textContent)}));
 await ev(()=>document.querySelector('[data-pv="more"]').click());await pg.waitForTimeout(300);
 T('„Mehr“ öffnet „Was ist neu“ mit Vorschau-Abschnitt oben',await ev(()=>{const n=document.getElementById('nw-root');return !!n&&!!n.querySelector('.nw-e.pv')&&n.querySelector('.nw-body').firstElementChild.classList.contains('pv')}));
 await ev(()=>document.querySelector('#nw-root [data-nw-x]').click());

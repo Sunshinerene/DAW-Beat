@@ -1,0 +1,52 @@
+/* ===== Sunshine@R · Drum-Muster A–D, Anschlagstärke, Swing (1.93) ===== */
+.dm-card{padding:10px;display:flex;flex-direction:column;gap:9px}
+.dm-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.dm-tabs{display:flex;gap:5px;flex:1 1 190px;max-width:320px}
+.dm-p{flex:1;min-height:44px;border-radius:calc(12px * var(--rk,1));border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e2e8f0;font-size:17px;font-weight:900;position:relative}
+.dm-p.leer{color:#7c8aa5;border-style:dashed}
+.dm-p[aria-pressed=true]{background:rgb(var(--daw-accent));border-color:transparent;border-style:solid;color:#0b0f19}
+.dm-p.run::after{content:"";position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 2px #0b0f19}
+.dm-b{min-height:40px;padding:0 12px;border-radius:calc(11px * var(--rk,1));border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e2e8f0;font-size:12px;font-weight:700;white-space:nowrap}
+.dm-b i{font-style:normal}
+.dm-b:disabled{opacity:.35}
+.dm-h[aria-pressed=true]{background:#16a34a;border-color:#4ade80;color:#fff}
+.dm-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#cbd5e1}
+.dm-hint[hidden]{display:none}
+.dm-pre{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px}
+.dm-pre::-webkit-scrollbar{display:none}
+.drum-preset-btn{flex:none;min-height:36px;padding:0 11px;border-radius:calc(10px * var(--rk,1));border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#94a3b8;font-size:12px;font-weight:600;white-space:nowrap}
+#dm-tool{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.dm-l{font-size:11px;font-weight:700;color:#94a3b8;flex:none}
+.dm-pen{display:flex;align-items:center;gap:5px;flex:1 1 320px}
+.dm-lv{flex:1;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:calc(10px * var(--rk,1));border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#cbd5e1;font-size:11px;font-weight:700;padding:0 4px;white-space:nowrap}
+.dm-lv[aria-pressed=true]{border-color:rgb(var(--daw-accent));background:rgb(var(--daw-accent)/.22);color:#fff}
+.dm-lv i{width:6px;height:18px;border-radius:2px;flex:none;background:linear-gradient(0deg,rgb(var(--daw-accent)) var(--f,75%),rgba(255,255,255,.18) var(--f,75%))}
+.dm-lv i.lv-a{--f:100%}.dm-lv i.lv-l{--f:45%}.dm-lv i.lv-g{--f:20%}
+.dm-sw{display:flex;align-items:center;gap:9px;flex:1 1 260px;min-height:40px}
+.dm-sw input{flex:1;min-width:0}
+.dm-sw b{font-size:12px;color:#fcd34d;min-width:92px;text-align:right;white-space:nowrap}
+.dm-t{flex:1;font-size:13px;color:#fff}
+.dm-parts{display:flex;flex-wrap:wrap;gap:6px}
+.dm-part{display:flex;align-items:center;gap:7px;min-height:42px;max-width:100%;padding:0 6px 0 10px;border-radius:calc(11px * var(--rk,1));border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e2e8f0;font-size:12px;font-weight:600}
+.dm-part i{width:8px;height:8px;border-radius:50%;flex:none}
+.dm-part span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-part b{min-width:24px;height:26px;display:grid;place-items:center;border-radius:calc(7px * var(--rk,1));background:rgba(255,255,255,.12);font-size:13px}
+.dm-part[aria-pressed=true]{border-color:rgb(var(--daw-accent))}
+.dm-part[aria-pressed=true] b{background:rgb(var(--daw-accent));color:#0b0f19}
+.dm-fill{display:flex;align-items:center;gap:11px;text-align:left;color:#e2e8f0;min-height:44px}
+.dm-fill b{display:block;font-size:13px}.dm-fill small{display:block;font-size:11px;line-height:1.35;color:#94a3b8}
+.dm-sws{width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .15s}
+.dm-sws::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.dm-fill[aria-checked=true] .dm-sws{background:rgb(var(--daw-accent))}.dm-fill[aria-checked=true] .dm-sws::after{transform:translateX(18px)}
+/* Clap-Reihe und Anschlagstärke auf den Schritten: Füllhöhe = Stärke */
+.seq-pad.on-clap{background:linear-gradient(180deg,#fb7185 0%,#e11d48 100%);border-color:#fda4af;box-shadow:0 0 8px rgba(251,113,133,.45);color:#1a060b}
+.seq-pad.on-kick{--pc:#0ea5e9}.seq-pad.on-bass{--pc:#10b981}.seq-pad.on-clap{--pc:#f43f5e}.seq-pad.on-hat{--pc:#f59e0b}.seq-pad.on-fx{--pc:#a855f7}
+.seq-pad.lv-a{box-shadow:inset 0 0 0 2px #fff,0 0 12px var(--pc)}
+.seq-pad.lv-l,.seq-pad.lv-g{--f:46%;background:linear-gradient(0deg,var(--pc) var(--f),rgba(255,255,255,.07) var(--f));box-shadow:none;color:#fff;text-shadow:0 1px 2px #000}
+.seq-pad.lv-g{--f:20%}
+#sq-tone{flex-direction:column}#sq-tone>div{display:flex;gap:4px}#sq-tone>div button{flex:1 1 auto;white-space:nowrap}
+@media (max-width:760px){
+  .dm-pen .dm-l{display:none}.dm-pen{flex:1 1 100%}.dm-tabs{flex:1 1 100%;max-width:none}.dm-head .dm-b{flex:1}
+  #dm-head .dm-row .dm-b{flex:1}
+  .dm-lv{min-height:42px}
+}

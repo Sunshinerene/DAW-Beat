@@ -2,6 +2,16 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.93 · 2026-12-24 · Drum-Muster A bis D
+- Neu: **Vier Drum-Muster A, B, C und D.** Tippe im Drum-Fenster auf einen Songteil, und er spielt das gewählte Muster, z. B. A in der Strophe und B im Refrain. Muster lassen sich kopieren und einfügen, „Vorhören“ spielt das offene Muster in Schleife.
+- Neu: **Anschlagstärke.** Jeder Schritt klingt betont, normal, leise oder ganz leise. Stärke oben wählen und Schritte antippen, oder einen Schritt lange halten. Der Füllstand des Schritts zeigt die Stärke.
+- Neu: **Swing** von gerade über Triole bis stark, für alle eigenen Drums.
+- Neu: **Clap hat eine eigene Reihe** und ist nicht mehr auf Schritt 5 und 13 festgelegt. Deine alten Projekte klingen wie vorher.
+- Neu: **Übergänge.** Mit „Muster D als Übergang“ spielt der letzte Takt jedes Teils Muster D. Dazu gibt es vier neue Vorlagen: House, Drum & Bass, Dembow und Übergang (Fill).
+- Besser: „Zurück“ gilt jetzt auch für Drum-Schritte, Vorlagen und „Leeren“. Der MIDI-Export übernimmt Stärke und Swing.
+- Fix: Im Export war der allererste Schlag des Songs deutlich zu leise.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.92 · 2026-12-24 · Jam-Szenen und mehr Effekte
 - Neu: **Szenen im Jam.** Die vier Knöpfe über den Pads starten eine ganze Spalte auf allen Spuren gleichzeitig, auch auf denen der anderen Seiten. Die nächste Szene steigt genau auf der nächsten Eins ein. Nochmal antippen beendet sie.
 - Neu: **Songteile als Szenen.** Mit „Songteile“ links oben wird jede Spalte zu einem Teil deines Songs, z. B. Intro, Strophe, Refrain, Break. Alle Spuren spielen dann dieselbe Stelle. Szene **lange drücken** und einen anderen Teil wählen.

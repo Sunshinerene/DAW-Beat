@@ -4,16 +4,16 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.93 – in Arbeit
+## Version 1.94 – in Arbeit
 
 ### Kommt definitiv
-- 1.93 – Drums: Muster A bis D, Swing, Anschlagstärke
-- Mehrere Aufnahmen pro Spur, daraus die besten Stellen wählen
+- 1.94 – Mehrere Aufnahmen pro Spur, daraus die besten Stellen wählen
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Drums (1.93): Sind Muster, Stärke und Swing mit dem Finger gut zu bedienen? Klingt der Swing locker, und wechseln die Muster an den richtigen Stellen im Song?
 - Jam-Szenen (1.92): Wechseln alle Spuren sauber auf der Eins? Passen die vorgeschlagenen Songteile, und stimmt der aufgenommene Jam im Song mit dem überein, was du gespielt hast?
 - Effekt-Pad (1.92): Wie klingen Flanger, Lo-Fi, Bremse und Pumpen mit deinem Song? Sitzt das Pumpen auf dem Schlag?
 - Song umbauen (1.90): Läuft der Takt nach mehreren Umbauten sauber durch, oder wird irgendwo ein Wort oder Ton abgeschnitten?

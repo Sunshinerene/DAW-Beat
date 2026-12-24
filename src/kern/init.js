@@ -215,37 +215,6 @@
       });
 
       // Tab 2: Drum-, 808- & FX-Sequencer Controls
-      document.querySelectorAll('.drum-preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const p = btn.dataset.drumpreset;
-          if (p === 'techno44') {
-            dawState.seqKick = [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0];
-            dawState.seqBass = [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0];
-            dawState.seqHat  = [0,0,1,0, 1,0,1,0, 0,0,1,0, 1,0,1,0];
-            dawState.bassMode = 'rolling';
-          } else if (p === 'hardtrance') {
-            dawState.seqKick = [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0];
-            dawState.seqBass = [0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1];
-            dawState.seqHat  = [0,0,1,0, 1,0,1,0, 0,0,1,0, 1,0,1,1];
-            dawState.bassMode = 'rolling';
-          } else if (p === 'boombap') {
-            dawState.seqKick = [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0];
-            dawState.seqBass = [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0];
-            dawState.seqHat  = [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0];
-            dawState.bassMode = '808';
-          } else if (p === 'trap808') {
-            dawState.seqKick = [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0];
-            dawState.seqBass = [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,1];
-            dawState.seqHat  = [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1];
-            dawState.bassMode = '808';
-          } else {
-            dawState.seqKick.fill(0); dawState.seqBass.fill(0); dawState.seqHat.fill(0); dawState.seqFx.fill(0);
-          }
-          renderDrumSequencerGrids();
-          renderAllTrackCanvases();
-        });
-      });
-
       document.getElementById('sl-k-tune').addEventListener('input', (e) => {
         dawState.kickTuneHz = parseInt(e.target.value, 10);
         document.getElementById('lbl-k-tune').textContent = `${dawState.kickTuneHz} Hz`;

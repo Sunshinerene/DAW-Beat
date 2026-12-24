@@ -78,8 +78,10 @@
       seqKick: new Array(16).fill(0),
       seqBass: new Array(16).fill(0),
       seqBassPitch: new Array(16).fill(0),
+      seqClap: new Array(16).fill(0),
       seqHat:  new Array(16).fill(0),
       seqFx:   new Array(16).fill(0),
+      drums: null,               // Muster A–D, Swing, Übergang (audio/drums/muster.js)
       autoDropFx: true,
       currentStep16: -1,
 

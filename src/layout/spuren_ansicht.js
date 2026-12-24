@@ -5,7 +5,7 @@
      */
     function renderArrangementHeaderBar() {
       const bar = document.getElementById('arrangement-header-bar');
-      bar.innerHTML = '';
+      bar.innerHTML = ''; if (window.SunDrums) SunDrums.paint();
       const totalBars = audioEngine.getTotalArrangementBars();
       const extraBars = totalBars - audioEngine.getSectionBarsSum();
       let cursorBar = 0;
@@ -395,7 +395,7 @@
     const bufId = b => { if (!b) return 0; if (!bufIds.has(b)) bufIds.set(b, ++bufNo); return bufIds.get(b) + ':' + b.length; };
     function laneSig(tr) {
       if (tr.type === 'midi') { const N = SunMidi.notesOf(tr); let q = 0; for (let i = 0; i < N.length; i++) q = (q * 31 + N[i].pitch * 7 + Math.round(N[i].start * 100) * 13 + Math.round(N[i].dur * 100)) | 0; return N.length + ',' + q + ',' + (tr.midiLen || 0); }
-      if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') return (tr.type === 'kick' ? dawState.seqKick : tr.type === 'bass' ? dawState.seqBass : dawState.seqFx).join('');
+      if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') return SunDrums.sig();
       return bufId(dawState.buffers[tr.id]) + (Array.isArray(tr.clips) ? JSON.stringify(tr.clips) + tr.clips.map(c => bufId(dawState.buffers[c.src || tr.id])).join() : '') + (dawState.isRecordingMic ? Math.floor(performance.now() / 300) : '');
     }
     function drawLaneStatic(ctx, tr, w, h, totalBars, totalSec, trimSec) {
@@ -463,12 +463,12 @@
       } else if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') {
         const totalSteps = totalBars * 16;
         const stepW = w / totalSteps;
-        const pattern = tr.type === 'kick' ? dawState.seqKick : (tr.type === 'bass' ? dawState.seqBass : dawState.seqFx);
-        for (let s = 0; s < totalSteps; s++) {
-          if (pattern[s % 16]) {
-            const x = s * stepW;
-            const bh = tr.type === 'kick' ? h * 0.65 : h * 0.5;
-            ctx.fillRect(x, h - bh - 4, Math.max(2, stepW - 1), bh);
+        for (let b = 0; b < totalBars; b++) {
+          const P = SunDrums.at(b, true), pattern = P[tr.type], full = tr.type === 'kick' ? h * 0.65 : h * 0.5;
+          for (let i = 0; i < 16; i++) {
+            const x = (b * 16 + i) * stepW, bw = Math.max(2, stepW - 1);
+            if (pattern[i]) { const bh = full * Math.min(1.2, 0.35 + 0.65 * pattern[i]); ctx.fillRect(x, h - bh - 4, bw, bh); }
+            if (tr.type === 'kick') { if (P.clap[i]) ctx.fillRect(x, 3, bw, 5); else if (P.hat[i]) ctx.fillRect(x, 3, bw, 2); }   /* Clap und Hi-Hat als Marken am oberen Rand */
           }
         }
       }
