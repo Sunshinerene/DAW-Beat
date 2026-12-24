@@ -4,15 +4,16 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 1.94 – in Arbeit
+## Version 1.95 – in Arbeit
 
 ### Kommt definitiv
-- 1.94 – Mehrere Aufnahmen pro Spur, daraus die besten Stellen wählen
+- 1.95 – Referenzsong zum Vergleichen und mehrere Stände eines Projekts
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Aufnahmen (1.94): Sitzt deine Stimme nach „Messen“ auf dem Takt, mit Kabel und mit Bluetooth? Sind die Schnitte zwischen zwei Aufnahmen zu hören? Klappt das Wischen mit dem Finger?
 - Drums (1.93): Sind Muster, Stärke und Swing mit dem Finger gut zu bedienen? Klingt der Swing locker, und wechseln die Muster an den richtigen Stellen im Song?
 - Jam-Szenen (1.92): Wechseln alle Spuren sauber auf der Eins? Passen die vorgeschlagenen Songteile, und stimmt der aufgenommene Jam im Song mit dem überein, was du gespielt hast?
 - Effekt-Pad (1.92): Wie klingen Flanger, Lo-Fi, Bremse und Pumpen mit deinem Song? Sitzt das Pumpen auf dem Schlag?
@@ -32,6 +33,6 @@
 - Anleitung und Labor (1.46, 1.47): Rundgang und Handbuch durchgehen – stimmt alles mit der App überein, fehlt etwas? Ist das Labor verständlich, und welche Ideen sollen als Erstes hinein?
 
 ### Ideen
-- Referenzsong zum Vergleichen, Projektversionen, Export als DAWproject für Cubase, Bitwig und Studio One
+- Export als DAWproject für Cubase, Bitwig und Studio One
 - Beatbox zu Drums, Songtext-Spur zum Einrappen, Tonhöhenkorrektur, Sunny als Studiohilfe, Stems auf dem Handy trennen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)

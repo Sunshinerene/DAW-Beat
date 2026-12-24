@@ -312,20 +312,6 @@
       });
 
       document.getElementById('btn-mic-toggle').addEventListener('click', () => audioEngine.toggleMicRecording());
-      document.getElementById('btn-mic-countin').addEventListener('click', (e) => {
-        dawState.micCountIn = !dawState.micCountIn;
-        e.currentTarget.textContent = `Vorzähler: ${dawState.micCountIn ? 'AN' : 'AUS'}`;
-      });
-      document.getElementById('btn-mic-delete').addEventListener('click', () => {
-        const micTr = dawState.tracks.find(t => t.id === dawState.recordingMicTrackId) || dawState.tracks.find(t => t.type === 'mic');
-        if (micTr && dawState.buffers[micTr.id]) {
-          delete dawState.buffers[micTr.id];
-          renderMultiTrackLanes();
-          toast(`Mic-Take auf „${micTr.name}“ gelöscht.`, 'info');
-        } else {
-          toast('Kein Mic-Take vorhanden.', 'info');
-        }
-      });
 
       // Tab 4: Master Volume Fader
       document.getElementById('sl-master-vol').addEventListener('input', (e) => {

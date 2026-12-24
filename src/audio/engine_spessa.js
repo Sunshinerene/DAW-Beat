@@ -578,7 +578,7 @@
         updatePlayButtonUI();
 
         /* 40 ms Vorlauf: „jetzt“ ist für den Ton-Thread schon vorbei – so beginnen alle Spuren, Drums und Noten exakt gleichzeitig */
-        const now = Math.ceil((this.ctx.currentTime + 0.04) * this.ctx.sampleRate) / this.ctx.sampleRate;
+        const now = Math.ceil(Math.max(this.ctx.currentTime + 0.04, this.startAt || 0) * this.ctx.sampleRate) / this.ctx.sampleRate;   /* startAt: fester Startpunkt nach dem Vorzähler (aufnahme.js) */
         this.playStartCtxTime = now;
         this.playStartOffsetSec = dawState.playheadSec;
 
@@ -857,105 +857,9 @@
         });
       }
 
-      /**
-       * Live Microphone Recording for Track 08
-       */
-      async toggleMicRecording(targetTrackId = null) {
-        await this.ensureCtx();
-        if (dawState.isRecordingMic) {
-          this.stopMicRecording();
-          return;
-        }
-        const micTr = (targetTrackId && dawState.tracks.find(t => t.id === targetTrackId))
-          || dawState.tracks.find(t => t.type === 'mic');
-        if (!micTr) {
-          toast('Bitte zuerst über „+ Neue Spur“ eine Mikrofon-Spur erstellen.', 'warn');
-          return;
-        }
-        dawState.recordingMicTrackId = micTr.id;
-
-        try {
-          this.micStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-          });
-          this.micChunksL = [];
-          this.micChunksR = [];
-
-          this.micSrcNode = this.ctx.createMediaStreamSource(this.micStream);
-          this.micAnalyser = this.ctx.createAnalyser();
-          this.micAnalyser.fftSize = 256;
-
-          this.micProcNode = this.ctx.createScriptProcessor(2048, 2, 2);
-          this.micProcNode.onaudioprocess = (e) => {
-            if (!dawState.isRecordingMic) return;
-            const inL = e.inputBuffer.getChannelData(0);
-            const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
-            this.micChunksL.push(new Float32Array(inL));
-            this.micChunksR.push(new Float32Array(inR));
-          };
-
-          const silentZero = this.ctx.createGain();
-          silentZero.gain.value = 0;
-
-          this.micSrcNode.connect(this.micAnalyser);
-          this.micSrcNode.connect(this.micProcNode);
-          this.micProcNode.connect(silentZero);
-          silentZero.connect(this.ctx.destination);
-
-          if (dawState.micCountIn && !dawState.isPlaying) {
-            const beatSec = 60 / dawState.bpm;
-            for (let b = 0; b < 4; b++) {
-              synthMetronome(this.ctx, this.masterGain, this.ctx.currentTime + b * beatSec, b === 0);
-            }
-            toast('Vorzähler (4 Beats)...', 'info');
-            setTimeout(() => {
-              dawState.isRecordingMic = true;
-              dawState.micRecStartTime = performance.now();
-              updateMicUI();
-              if (!dawState.isPlaying) this.play();
-              toast(`Mikrofon-Aufnahme läuft auf ${micTr.num} | ${micTr.name}!`, 'warn');
-            }, beatSec * 4 * 1000);
-          } else {
-            dawState.isRecordingMic = true;
-            dawState.micRecStartTime = performance.now();
-            updateMicUI();
-            if (!dawState.isPlaying) this.play();
-            toast(`Mikrofon-Aufnahme läuft auf ${micTr.num} | ${micTr.name}!`, 'warn');
-          }
-        } catch (err) {
-          console.error(err);
-          toast('Kein Mikrofon gefunden oder Berechtigung verweigert.', 'error');
-        }
-      }
-
-      stopMicRecording() {
-        if (!dawState.isRecordingMic) return;
-        dawState.isRecordingMic = false;
-
-        if (this.micProcNode) { this.micProcNode.disconnect(); this.micProcNode = null; }
-        if (this.micSrcNode) { this.micSrcNode.disconnect(); this.micSrcNode = null; }
-        if (this.micStream) { this.micStream.getTracks().forEach(t => t.stop()); this.micStream = null; }
-
-        if (this.micChunksL.length > 0 && this.ctx) {
-          const totalLen = this.micChunksL.reduce((s, a) => s + a.length, 0);
-          const buf = this.ctx.createBuffer(2, totalLen, this.ctx.sampleRate);
-          const outL = buf.getChannelData(0);
-          const outR = buf.getChannelData(1);
-          let off = 0;
-          for (let i = 0; i < this.micChunksL.length; i++) {
-            outL.set(this.micChunksL[i], off);
-            outR.set(this.micChunksR[i], off);
-            off += this.micChunksL[i].length;
-          }
-          const micTr = dawState.tracks.find(t => t.id === dawState.recordingMicTrackId) || dawState.tracks.find(t => t.type === 'mic');
-          if (micTr) {
-            dawState.buffers[micTr.id] = buf; delete micTr.clips;
-            renderMultiTrackLanes();
-            toast(`Vocal-Take auf ${micTr.num} | ${micTr.name} gespeichert!`, 'success');
-          }
-        }
-        updateMicUI();
-      }
+      /* Mikrofon: aufnahme.js. „● Rec“ an der Spur öffnet die Aufnahmen, während der Aufnahme beendet es sie. */
+      toggleMicRecording(id = null) { if (SunRec.active()) SunRec.stop(); else TakesUI.open(id); }
+      stopMicRecording() { SunRec.stop(); }
     }
 
     const audioEngine = new ProDawAudioEngine();

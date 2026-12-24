@@ -15,7 +15,7 @@
   html[data-theme] body #bottom-nav .td-tp #btn-stop svg{width:22px!important;height:22px!important}
   html[data-theme] body #bottom-nav .td-tp #btn-play{width:var(--dk-play,48px)!important;height:var(--dk-play,48px)!important;background:var(--td-dot,rgb(var(--daw-accent)))!important;color:#10131c!important;box-shadow:0 4px 16px var(--td-glow,rgb(var(--daw-accent)/.4))!important}
   html[data-theme] body #bottom-nav .td-tp #btn-play svg{width:24px!important;height:24px!important}
-  #bottom-nav .td-tp :is(#btn-loop,#btn-metronome)::before{content:"";display:block;width:22px;height:22px;background:currentColor;-webkit-mask:var(--tdic-repeat) center/contain no-repeat;mask:var(--tdic-repeat) center/contain no-repeat}
+  #bottom-nav .td-tp :is(#btn-loop,#btn-metronome)::before{content:"";display:block;position:absolute;inset:0;margin:auto;width:22px;height:22px;background:currentColor;-webkit-mask:var(--tdic-repeat) center/contain no-repeat;mask:var(--tdic-repeat) center/contain no-repeat}
   #bottom-nav .td-tp #btn-metronome::before{-webkit-mask-image:var(--tdic-metro);mask-image:var(--tdic-metro)}
   html[data-theme] body #bottom-nav .td-tp :is(#btn-loop,#btn-metronome)[aria-pressed=true]{color:var(--td-dot,rgb(var(--daw-accent)))!important;background:rgb(var(--daw-accent)/.16)!important}
   html[data-theme=studio] body #bottom-nav .td-tp #btn-play{border-radius:calc(14px * var(--rk,1))!important}

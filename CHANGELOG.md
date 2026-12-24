@@ -2,6 +2,16 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.94 · 2026-12-24 · Mehrere Aufnahmen pro Spur
+- Neu: **Aufnahmen-Fenster für Rap und Gesang.** Songteil wählen, auf „Aufnehmen“ tippen, die App zählt vor und spielt genau diesen Teil. Jede Aufnahme bleibt erhalten, keine überschreibt mehr die andere. Zu öffnen über „● Rec“ an der Mikrofon-Spur oder im Vocal-Fenster.
+- Neu: **Runden.** Der Teil wiederholt sich, und jede Runde wird eine eigene Aufnahme. So singst du eine Stelle fünfmal, ohne das Handy anzufassen.
+- Neu: **Die besten Stellen zusammensetzen.** Alle Aufnahmen stehen untereinander. Antippen oder wischen nimmt den Takt, halben Takt oder Schlag aus dieser Aufnahme. Die App legt den Schnitt an die leiseste Stelle und blendet über. Am Griff lässt er sich verschieben.
+- Neu: **Verzögerung ausgleichen.** Die App zieht die Laufzeit von Kopfhörer und Mikrofon ab, „Messen“ bestimmt sie genau. Einzelne Aufnahmen lassen sich in 10-ms-Schritten schieben.
+- Fix: Aufnahmen liegen jetzt dort im Song, wo du sie eingesungen hast. Bisher begannen sie immer am Songanfang.
+- Besser: Aufnahmen werden mit dem Projekt gespeichert, wandern beim Song-Umbau mit und lassen sich als normale Audio-Spur ablegen. „Zurück“ gilt auch hier.
+- Fix: Die Symbole für Loop und Metronom sitzen in der unteren Leiste wieder mittig.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.93 · 2026-12-24 · Drum-Muster A bis D
 - Neu: **Vier Drum-Muster A, B, C und D.** Tippe im Drum-Fenster auf einen Songteil, und er spielt das gewählte Muster, z. B. A in der Strophe und B im Refrain. Muster lassen sich kopieren und einfügen, „Vorhören“ spielt das offene Muster in Schleife.
 - Neu: **Anschlagstärke.** Jeder Schritt klingt betont, normal, leise oder ganz leise. Stärke oben wählen und Schritte antippen, oder einen Schritt lange halten. Der Füllstand des Schritts zeigt die Stärke.

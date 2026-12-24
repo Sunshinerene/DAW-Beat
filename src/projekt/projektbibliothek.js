@@ -217,7 +217,7 @@
     if (needsHydrate(payload)) return hydratePayload(payload).then(() => restoreCore(payload));
     return restoreCore(payload);
   }
-  window.__projectIO = { makePayload, restorePayload, hydratePayload, decodeKeep, srcOf: ab => SRC.get(ab) || null, compactOf: compactSource };
+  window.__projectIO = { makePayload, restorePayload, hydratePayload, decodeKeep, keep: (ab, blob, name) => SRC.set(ab, { blob, name: name || '' }), srcOf: ab => SRC.get(ab) || null, compactOf: compactSource };
   window.addEventListener('DOMContentLoaded', () => {
     $('btn-save-project')?.addEventListener('click', () => (window.Home && window.Home.save) ? window.Home.save() : saveNamedProject());
     $('btn-open-projects')?.addEventListener('click', () => (window.Home && window.Home.open) ? window.Home.open() : openProjectLibrary());

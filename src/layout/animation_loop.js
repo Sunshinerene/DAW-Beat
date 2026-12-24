@@ -61,21 +61,6 @@
             drawSpectrumAnalyzer(audioEngine.masterAnalyser);
           }
         }
-
-        // Mic Input Level Meter
-        if (dawState.isRecordingMic && audioEngine.micAnalyser) {
-          audioEngine.micAnalyser.getByteTimeDomainData(buf);
-          let sum = 0;
-          for (let i = 0; i < buf.length; i++) {
-            const v = (buf[i] - 128) / 128;
-            sum += v * v;
-          }
-          const rms = Math.sqrt(sum / buf.length);
-          document.getElementById('mic-vu-fill').style.width = `${Math.min(100, rms * 340)}%`;
-
-          const recSec = (performance.now() - dawState.micRecStartTime) / 1000;
-          document.getElementById('mic-rec-clock').textContent = formatTimeStr(recSec);
-        }
       }
 
       uiNext();
@@ -161,20 +146,6 @@
         lbl.textContent = 'Play';
         btn.classList.replace('bg-amber-400', 'bg-emerald-500');
       }
-    }
-
-    function updateMicUI() {
-      const dot = document.getElementById('mic-rec-dot');
-      const lbl = document.getElementById('lbl-mic-btn');
-      if (dawState.isRecordingMic) {
-        dot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-ping';
-        lbl.textContent = '■ Aufnahme stoppen & speichern';
-      } else {
-        dot.className = 'w-3 h-3 rounded-full bg-slate-600';
-        lbl.textContent = '● Aufnahme starten';
-        document.getElementById('mic-vu-fill').style.width = '0%';
-      }
-      renderMultiTrackLanes();
     }
 
     function switchBottomTab(tabKey) {

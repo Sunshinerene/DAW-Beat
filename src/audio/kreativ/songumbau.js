@@ -98,19 +98,19 @@
       autom(t, P);
       const old = t.sectionClips || {}, g = {}; parts.forEach(p => { if (old[S()[p.i].id] === false) g[p.sec.id] = false; }); t.sectionClips = g;
     });
-    const mk = []; (dawState.markers || []).forEach(m => { let first = true; P.forEach(p => { if (m.t >= p.a - 0.01 && m.t < p.z - 0.01) { mk.push(Object.assign({}, m, { id: first ? m.id : nid('mk'), t: Math.max(0, m.t + p.d) })); first = false; } }); }); dawState.markers = mk.sort((a, c) => a.t - c.t); if (window.SunPad) SunPad.remap(P);
+    const mk = []; (dawState.markers || []).forEach(m => { let first = true; P.forEach(p => { if (m.t >= p.a - 0.01 && m.t < p.z - 0.01) { mk.push(Object.assign({}, m, { id: first ? m.id : nid('mk'), t: Math.max(0, m.t + p.d) })); first = false; } }); }); dawState.markers = mk.sort((a, c) => a.t - c.t); if (window.SunPad) SunPad.remap(P); if (window.SunTakes) SunTakes.remap(P);
     dawState.sections = parts.map(p => ({ id: p.sec.id, name: p.sec.name, bars: p.n, color: p.sec.color, ...(p.sec.drum ? { drum: p.sec.drum } : {}) })); SunParts.stamp(); return true;
   }
 
   /* ---------------------------------------------------------------- Original aufheben und wiederherstellen */
   function snapshot() {
     if (typeof syncActiveMidiTrackFromState === 'function') syncActiveMidiTrackFromState();
-    return JSON.stringify({ sections: S(), markers: dawState.markers || [], pad: dawState.pad || [], tracks: T_().map(t => ({ id: t.id, clips: t.clips || null, auto: t.auto || null, sectionClips: t.sectionClips || {}, midi: window.SunMidi && SunMidi.isFull(t) ? { n: t.midiNotes, len: t.midiLen, ref: t.midiRef } : null })) });
+    return JSON.stringify({ sections: S(), markers: dawState.markers || [], pad: dawState.pad || [], tracks: T_().map(t => ({ id: t.id, clips: t.clips || null, takes: t.takes, comp: t.comp, auto: t.auto || null, sectionClips: t.sectionClips || {}, midi: window.SunMidi && SunMidi.isFull(t) ? { n: t.midiNotes, len: t.midiLen, ref: t.midiRef } : null })) });
   }
   const hasOriginal = () => !!(dawState.arr && dawState.arr.orig);
   function original() {
     if (!hasOriginal()) return false; const o = JSON.parse(dawState.arr.orig);
-    o.tracks.forEach(q => { const t = T_().find(x => x.id === q.id); if (!t) return; if (q.clips) t.clips = q.clips; else delete t.clips; if (q.auto) t.auto = q.auto; else delete t.auto; t.sectionClips = q.sectionClips;
+    o.tracks.forEach(q => { const t = T_().find(x => x.id === q.id); if (!t) return; if (q.clips) t.clips = q.clips; else delete t.clips; if (t.takes) { t.takes = (q.takes || []).concat(t.takes.filter(x => !(q.takes || []).some(y => y.id === x.id))); t.comp = q.comp || []; if (!q.clips) t.clips = []; } if (q.auto) t.auto = q.auto; else delete t.auto; t.sectionClips = q.sectionClips;
       if (q.midi) { t.midiNotes = q.midi.n; t.midiLen = q.midi.len; t.midiRef = q.midi.ref || { bpm: dawState.bpm, trim: trim() }; if (t.id === dawState.activeMidiTrackId) dawState.midiNotes = copy(t.midiNotes); } });
     dawState.sections = o.sections; dawState.markers = o.markers; dawState.pad = o.pad || []; const a = Object.assign({}, dawState.arr); delete a.orig; if (a.c0 != null) { a.c = a.c0; delete a.c0; } dawState.arr = a; SunParts.sync(); if (window.SunMidi) SunMidi.sync(); return true;
   }
@@ -130,6 +130,7 @@
           const dur = dawState.buffers[t.id].duration, out = []; L.forEach(p => { let f = p.f, s = p.s; if (f < 0) { s -= f; f = 0; } const d = Math.min(p.z - s, dur - f); if (d < 0.03) return; const g = Math.round(p.g * 1000) / 1000, w = out.slice(-6).find(q => q.g === g && Math.abs(q.start + q.dur - s) < 1e-3 && Math.abs(q.offset + q.dur - f) < 2e-3);
             if (w) w.dur = s + d - w.start; else out.push({ id: nid('c'), src: t.id, offset: f, start: s, dur: d, g }); });
           out.forEach(c => { if (c.g === 1) delete c.g; const room = dur - c.offset - c.dur, last = c.start + c.dur > end - 0.05; if (last) c.fo = 0.02; else if (room > 0.002) { c.seam = Math.min(SEAM, room); c.dur += c.seam; } }); t.clips = out;
+        } else if (CM().isAud(t)) { if (t.clips) t.clips = []; if (t.comp) t.comp = [];   /* Mikrofon-Aufnahmen laufen im Jam nicht mit; sie bleiben in der Liste */
         } else if (window.SunMidi && SunMidi.isFull(t)) {
           /* MIDI-Hälfte eines Instruments folgt ihrer Audiospur; die Noten kommen aus dem ursprünglichen Song */
           const m = window.SunPairs && SunPairs.partner(t), src = (orig.tracks.find(q => q.id === t.id) || {}).midi, sp = 15 / dawState.bpm, out = []; if (src && m) { const r = src.ref || { bpm: dawState.bpm, trim: trim() }, q = 15 / r.bpm; (pieces[m.id] || []).forEach(p => src.n.forEach(n => { const f = n.start * q + r.trim; if (f < p.f - EARLY || f >= p.f + (p.z - p.s) - EARLY) return; const st = Math.max(0, p.s + f - p.f); out.push(Object.assign({}, n, { id: nid('n'), start: Math.round(st / sp * 1000) / 1000, dur: Math.max(0.1, Math.round(Math.min(n.dur * q, p.z - st) / sp * 1000) / 1000) })); })); }

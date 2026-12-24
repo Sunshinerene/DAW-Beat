@@ -62,15 +62,15 @@
   }
   function plan(tr, offsetSec, stopRoom) {
     /* → [{c, when(rel. Sekunden ab Abspielstart), pos, dur, fadeIn}] */
-    const out = [];
-    tr.clips.forEach(c => {
+    const out = [], own = window.SunTakes ? SunTakes.clipsFor(tr) : null;   /* nur eine Aufnahme hören bzw. Spur während ihrer Aufnahme stumm */
+    (own || tr.clips).forEach(c => {
       const buf = bufOf(tr, c); if (!buf || (buf.__parked && !(buf.stream && window.Saver && Saver.streams(String(c.src || tr.id))))) return;   /* entladene Spur (Speicher-Sparer): stumm, wird beim Hörbarmachen neu geladen; Strom-Spuren lesen aus der Datei */
       const cs = c.start, ce = c.start + c.dur; if (ce <= offsetSec + 1e-4) return;
       let w, pos, dur, fi, r = 0;
       if (cs >= offsetSec) { w = cs - offsetSec; pos = c.offset; dur = c.dur; fi = true; } else { w = 0; pos = c.offset + (offsetSec - cs); dur = ce - offsetSec; fi = false; r = offsetSec - cs; }
       pos = clamp(pos, 0, buf.duration - 0.001); dur = Math.min(dur, buf.duration - pos);
       if (stopRoom != null) { const room = stopRoom - w; if (room <= 0) return; dur = Math.min(dur, room); }
-      if (dur > 0.002) { const f = fades(tr, c); out.push({ c, buf, when: w, pos, dur, fadeIn: fi, env: { g: c.g == null ? 1 : c.g, fi: f.fi, fo: f.fo, r: r, D: c.dur } }); }
+      if (dur > 0.002) { const f = own ? { fi: c.fi, fo: c.fo } : fades(tr, c); out.push({ c, buf, when: w, pos, dur, fadeIn: fi, env: { g: c.g == null ? 1 : c.g, fi: f.fi, fo: f.fo, r: r, D: c.dur } }); }
     });
     return out;
   }

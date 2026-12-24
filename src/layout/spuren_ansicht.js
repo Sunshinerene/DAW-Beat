@@ -157,7 +157,7 @@
           `;
         } else if (tr.type === 'mic') {
           const isThisRec = dawState.isRecordingMic && dawState.recordingMicTrackId === tr.id;
-          quickActionHtml = `<button data-micrec="${tr.id}" class="tr-keep tr-mic-arm-btn px-1.5 py-0.5 rounded ${isThisRec ? 'bg-rose-500 text-white animate-pulse' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'} text-[9px] font-mono font-bold">● Rec</button>`;
+          quickActionHtml = `<button data-micrec="${tr.id}" class="tr-keep tr-mic-arm-btn px-1.5 py-0.5 rounded ${isThisRec ? 'bg-rose-500 text-white animate-pulse' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'} text-[9px] font-mono font-bold">● Rec${(tr.takes || []).length ? ' · ' + tr.takes.length : ''}</button>`;
         } else if (tr.type === 'midi') {
           const isActiveMidi = tr.id === dawState.activeMidiTrackId;
           quickActionHtml = `<select data-inst="${tr.id}" title="Instrument dieser Spur" aria-label="Instrument" style="touch-action:manipulation" class="tr-inst-select max-w-[88px] px-1 py-0.5 rounded bg-daw-surface text-purple-200 border border-daw-border text-[9px] font-mono font-bold">${instrumentOptionsHtml(tr)}</select><button data-selmidi="${tr.id}" class="tr-selmidi-btn px-1.5 py-0.5 rounded ${isActiveMidi ? 'bg-purple-500 text-white border-purple-300' : 'bg-purple-500/20 text-purple-200 border-purple-500/40'} border text-[9px] font-mono font-bold">${isActiveMidi ? 'Aktiv' : 'Piano Roll'}</button>`;
@@ -165,7 +165,7 @@
 
         const headerDiv = document.createElement('div');
         headerDiv.className = tr.collapsed ? 'tr-head col-span-12 px-2.5 py-1.5 border-b border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1' : 'tr-head col-span-12 lg:col-span-4 xl:col-span-3 px-2.5 py-1.5 border-b lg:border-b-0 lg:border-r border-daw-border bg-daw-panel/80 flex flex-col justify-between gap-1';
-        const fxOn = Array.isArray(tr.fx) ? tr.fx.filter(x => x.enabled).length : 0, durStr = ((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && dawState.buffers[tr.id]) ? formatTimeStr(Math.max(0, Array.isArray(tr.clips) ? ClipModel.end(tr) : dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000)) : '';
+        const fxOn = Array.isArray(tr.fx) ? tr.fx.filter(x => x.enabled).length : 0, durStr = ((tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic') && (dawState.buffers[tr.id] || (tr.clips || []).length)) ? formatTimeStr(Math.max(0, Array.isArray(tr.clips) ? ClipModel.end(tr) : dawState.buffers[tr.id].duration - dawState.startOffsetMs / 1000)) : '';
         const pm = window.SunPairs ? SunPairs.mode(tr) : '', meta = [durStr, pm === 'both' ? 'Audio + MIDI' : (pm === 'midi' || tr.type === 'midi') ? 'MIDI' : '', fxOn ? 'FX ' + fxOn : '', tr.collapsed ? 'eingeklappt' : ''].filter(Boolean).join(' · ');   // zweite Zeile der kompakten Ansicht
         headerDiv.innerHTML = `
           <div class="tr-l1 flex items-center justify-between gap-1.5">

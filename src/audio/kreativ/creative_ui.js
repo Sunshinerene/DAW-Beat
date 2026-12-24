@@ -177,18 +177,19 @@
     await audioEngine.ensureCtx(); KT.busy = true; KT.cancel = false; const ctx = audioEngine.ctx, prog = $('kt-prog'), bar = prog.firstElementChild, cb = $('kt-cancel');
     prog.hidden = false; cb.hidden = false; $('kt-do-pitch').disabled = $('kt-do-tempo').disabled = true; const t0 = performance.now(), out = [];
     try {
-      for (let i = 0; i < list.length; i++) {
-        const t = list[i], buf = dawState.buffers[t.id]; $('kt-msg').textContent = `${t.name} (${i + 1}/${list.length}) …`;
-        const o = { onProgress: f => { bar.style.width = Math.round(((i + f) / list.length) * 100) + '%'; }, cancel: () => KT.cancel };
-        out.push({ t, buf: kind === 'pitch' ? await C.pitchBuffer(ctx, buf, semis, o) : await C.stretchBuffer(ctx, buf, KT.ratio, o) });
+      const jobs = list.map(t => ({ t, id: t.id })); if (KT.scope === 'all' && window.SunTakes) SunTakes.all().forEach(x => jobs.push({ t: x.track, id: x.take.src, take: x.take }));   // Mikrofon-Aufnahmen ziehen mit
+      for (let i = 0; i < jobs.length; i++) {
+        const { t, id, take } = jobs[i], buf = dawState.buffers[id]; if (buf.__parked) continue; $('kt-msg').textContent = `${t.name}${take ? ' · Aufnahme ' + take.n : ''} (${i + 1}/${jobs.length}) …`;
+        const o = { onProgress: f => { bar.style.width = Math.round(((i + f) / jobs.length) * 100) + '%'; }, cancel: () => KT.cancel };
+        out.push({ t, id, take, buf: kind === 'pitch' ? await C.pitchBuffer(ctx, buf, semis, o) : await C.stretchBuffer(ctx, buf, KT.ratio, o) });
       }
       push();
-      out.forEach(({ t, buf }) => {
-        dawState.buffers[t.id] = buf;
+      out.forEach(({ t, id, take, buf }) => {
+        dawState.buffers[id] = buf; if (take) return;   // Lage der Aufnahmen: SunTakes.stretched
         if (kind === 'tempo' && t.clips) { const r = KT.ratio; t.clips.forEach(c => { c.start *= r; c.dur *= r; if ((c.src || t.id) === t.id) c.offset *= r; if (c.fi) c.fi *= r; if (c.fo) c.fo *= r; }); if (t.auto) Object.values(t.auto).forEach(a => a.forEach(p => { p.t *= r; })); }
         else if (kind === 'tempo' && t.auto) Object.values(t.auto).forEach(a => a.forEach(p => { p.t *= KT.ratio; }));
       });
-      if (kind === 'tempo' && window.SunArr) SunArr.stretched(KT.ratio);
+      if (kind === 'tempo' && window.SunArr) SunArr.stretched(KT.ratio); if (kind === 'tempo' && KT.scope === 'all' && window.SunTakes) SunTakes.stretched(KT.ratio);
       if (kind === 'pitch') {
         if (KT.mid) { safe(() => syncActiveMidiTrackFromState()); dawState.tracks.filter(t => t.type === 'midi' && t.instrument !== 'drumkit').forEach(t => { (t.midiNotes || []).forEach(n => { n.pitch = clamp(n.pitch + semis, 0, 127); }); }); const a = dawState.tracks.find(t => t.id === dawState.activeMidiTrackId); if (a) dawState.midiNotes = JSON.parse(JSON.stringify(a.midiNotes || [])); safe(() => drawPianoRoll()); }
         if (KT.followKey) setProjectKey(dawState.midiRoot + semis, dawState.midiScale === 'major' ? 'major' : 'minor');

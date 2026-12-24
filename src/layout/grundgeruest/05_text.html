@@ -502,40 +502,11 @@
           </div>
         </div>
 
-        <!-- Right: Live Microphone Recorder -> Track 08 (5 cols) -->
-        <div class="lg:col-span-5 bg-gradient-to-br from-rose-950/35 to-daw-bg rounded-xl border border-rose-500/40 p-3.5 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span id="mic-rec-dot" class="w-3 h-3 rounded-full bg-slate-600"></span>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-300">Mikrofon-Aufnahme</h3>
-            </div>
-            <span id="mic-rec-clock" class="font-mono text-xs text-slate-300">00:00.0</span>
-          </div>
-
-          <p class="text-[11px] text-slate-400">
-            Nimmt deine eigenen Rap-Parts oder Adlibs direkt über das Mikrofon auf und legt die Wellenform synchron auf eine <strong class="text-white">eigene Mikrofon-Spur</strong>.
-          </p>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-mic-toggle" class="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-1.5">
-              <span id="lbl-mic-btn">● Aufnahme starten</span>
-            </button>
-
-            <button id="btn-mic-countin" class="py-2 px-2.5 rounded-lg bg-daw-surface hover:bg-daw-elevated text-amber-300 border border-daw-border text-xs font-semibold transition">
-              Vorzähler: AN
-            </button>
-
-            <button id="btn-mic-delete" class="py-2 px-2.5 rounded-lg bg-daw-surface hover:bg-daw-elevated text-slate-300 border border-daw-border text-xs font-semibold transition">
-              Take löschen
-            </button>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] font-mono text-slate-400">MIC PEGEL</span>
-            <div class="flex-1 h-2.5 bg-daw-surface rounded-full overflow-hidden border border-daw-border">
-              <div id="mic-vu-fill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75"></div>
-            </div>
-          </div>
+        <!-- Mikrofon: öffnet die Aufnahmen (audio/aufnahme/) -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-rose-950/35 to-daw-bg rounded-xl border border-rose-500/40 p-3.5 flex flex-col gap-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-300">Mikrofon-Aufnahme</h3>
+          <p class="text-xs text-slate-300">Wähle einen Songteil, nimm ihn so oft auf, wie du willst, und setze die besten Stellen zusammen.</p>
+          <button id="btn-mic-toggle" class="min-h-[46px] px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">● Aufnahmen öffnen</button>
         </div>
       </div>
 
