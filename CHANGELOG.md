@@ -2,6 +2,15 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.98 · 2026-12-25 · Songtext auch ohne Gesangsspur
+- Neu: **Ausrichten klappt auch mit einem fertigen Song.** Liegt dein Lied nur als eine Datei vor, wählt die App es selbst aus und versucht, die Stimme aus der Mischung herauszuhören. Mit der Vocals-Spur aus Suno bleibt es genauer.
+- Neu: **Nur Absatzanfänge tippen.** Du tippst einmal je Strophe und Refrain, die Zeilen dazwischen legt die App nach Silben.
+- Neu: Zeilen, die du selbst gesetzt hast, bleiben beim Ausrichten stehen und helfen den übrigen. „Lösen“ gibt sie wieder frei.
+- Fix: Beim Mittippen rutschten die folgenden Zeilen im Viertelsekunden-Abstand zusammen. Jetzt lernt die App dein Tempo und legt sie mit singbarem Abstand dahinter. Geschätzte Zeiten beginnen mit „~“.
+- Fix: „An der Stimme ausrichten“ war grau, wenn keine Spur nach Gesang benannt war. Auch „Gesang“ und „Stimme“ zählen jetzt als Name.
+- Besser: Lange Zeilen, die beim Kopieren mitten im Satz umgebrochen wurden, setzt die App wieder zusammen, auch wenn mehrere Wörter heruntergerutscht sind.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.97 · 2026-12-25 · Songtext folgt der Stimme
 - Neu: **An der Stimme ausrichten.** Hat dein Song eine Gesangsspur, hört die App hinein und setzt den Beginn jeder Zeile selbst. Beim Einfügen eines Textes passiert das automatisch.
 - Neu: **Reiter „Einsätze“** statt Tippen je Songteil. Du siehst alle Zeilen mit ihrer Zeit, startest an jeder Stelle und tippst nur dort mit, wo es nicht passt. Dein Tipp springt auf den nächsten Einsatz der Stimme.

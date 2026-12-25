@@ -1,4 +1,4 @@
-/* ===== Sunshine@R · Songtext (1.96, 1.97) ===== */
+/* ===== Sunshine@R · Songtext (1.96 bis 1.98) ===== */
 #ly-root{position:fixed;inset:0;z-index:var(--z-over-player);display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(var(--sar,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 10px) calc(var(--sal,0px) + 12px);background:radial-gradient(90% 45% at 100% 0%,rgb(var(--daw-accent)/.18),transparent 70%),radial-gradient(80% 40% at 0% 100%,rgba(124,61,255,.18),transparent 70%),#070a14;color:#eef1ff}
 #ly-root button{font:inherit;color:inherit;cursor:pointer}
 .ly-hd{display:flex;align-items:center;gap:9px;flex:none}
@@ -32,6 +32,8 @@
 .ly-zt small{flex:none;width:38px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:#aeb7e0}.ly-zt span{flex:1;min-width:0;font-size:16px;line-height:1.35;font-weight:600;color:#c3cbf3}
 .ly-zt i{flex:none;font-style:normal!important;width:22px;height:22px;border-radius:50%;background:#f59e0b;color:#0b0f19;font-weight:800;font-size:13px;line-height:22px;text-align:center}
 .ly-z.est small{color:#6b75a3}
+.ly-z.fix small{color:rgb(var(--daw-accent));font-weight:800}
+.ly-fix{flex:none;display:flex;align-items:center;gap:10px;padding:0 0 9px}.ly-fix span{flex:1;min-width:0;text-align:right;font-size:12.5px;color:#c3cbf3;white-space:nowrap}.ly-fix .ly-b[aria-pressed=true]{background:rgb(var(--daw-accent)/.3);border-color:rgb(var(--daw-accent))}
 .ly-z.nx{border-color:rgb(var(--daw-accent)/.55)}
 .ly-z.sel{background:rgba(255,255,255,.07)}
 .ly-z.on{background:rgb(var(--daw-accent)/.24)}.ly-z.on span{color:#fff}
