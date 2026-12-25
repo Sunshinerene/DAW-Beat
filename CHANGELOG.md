@@ -2,6 +2,15 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.97 · 2026-12-25 · Songtext folgt der Stimme
+- Neu: **An der Stimme ausrichten.** Hat dein Song eine Gesangsspur, hört die App hinein und setzt den Beginn jeder Zeile selbst. Beim Einfügen eines Textes passiert das automatisch.
+- Neu: **Reiter „Einsätze“** statt Tippen je Songteil. Du siehst alle Zeilen mit ihrer Zeit, startest an jeder Stelle und tippst nur dort mit, wo es nicht passt. Dein Tipp springt auf den nächsten Einsatz der Stimme.
+- Neu: Unsichere Zeilen bekommen ein „?“. Die Taste „Passt“ führt dich von einer zur nächsten. „Früher“ und „Später“ verschieben um einen Viertelschlag, der Pfeil nimmt jeden Schritt zurück.
+- Besser: Regieanweisungen für Suno wie [Own voice, sad speech] landen nicht mehr im Text. Kürzel wie [I], [V1] oder [C] zählen als Songteil.
+- Besser: Zeilen, die beim Kopieren umgebrochen wurden, setzt die App wieder zusammen. Bisher zählten sie doppelt und schoben alles dahinter weiter.
+- Besser: Beim Mitlesen wird jede Zeile so schnell hell, wie sie gesungen wird. Ein Auftakt gehört zum folgenden Teil.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.96 · 2026-12-24 · Songtext im Takt
 - Neu: **Songtext** (☰ → „Songtext“). Füge deinen ganzen Text ein. Überschriften wie [Verse 1] oder [Chorus] aus Suno ordnet die App den passenden Songteilen zu.
 - Neu: **Mitlesen.** Der Text läuft im Takt mit, die aktuelle Zeile ist groß und wird Wort für Wort hell. Vier Punkte zählen bis zum Einsatz. Tippe auf eine Zeile, um dorthin zu springen.

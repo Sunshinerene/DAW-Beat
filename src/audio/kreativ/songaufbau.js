@@ -82,7 +82,7 @@
   function recognize() { const l = detect(items(), { bpm: dawState.bpm, trim: dawState.startOffsetMs / 1000, bars: contentBars() }); return l.length ? l : null; }
   /* Tempo geändert → Taktzahlen aus den Startzeiten neu berechnen (wird vor jeder Längen-Abfrage geprüft) */
   function sync() {
-    const s = S(); if (!s || !s[0] || !s[0].bpm || s[0].bpm === dawState.bpm) return; const bs = barS(), old = barS(s[0].bpm), end = (s[s.length - 1].at || 0) + s[s.length - 1].bars * old; let b = 0; s.forEach(x => (x.txt || []).forEach(l => { if (l.b != null) l.b = Math.round(l.b * old / bs * 100) / 100; }));
+    const s = S(); if (!s || !s[0] || !s[0].bpm || s[0].bpm === dawState.bpm) return; const bs = barS(), old = barS(s[0].bpm), end = (s[s.length - 1].at || 0) + s[s.length - 1].bars * old; let b = 0; s.forEach(x => (x.txt || []).forEach(l => { if (l.b != null) l.b = Math.round(l.b * old / bs * 100) / 100; if (l.d) l.d = Math.round(l.d * old / bs * 100) / 100; }));
     s.forEach((x, i) => { const e = i < s.length - 1 ? s[i + 1].at : end, z = Math.max(b + 1, Math.round(e / bs)); x.bars = z - b; b = z; }); s[0].bpm = dawState.bpm;
     setTimeout(() => { try { renderArrangementHeaderBar(); } catch (_) {} }, 0);
   }
