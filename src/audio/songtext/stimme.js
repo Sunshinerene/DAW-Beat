@@ -33,7 +33,7 @@
   let bars = null;
   function wave(id, n, end) {
     const t = tracks().find(x => String(x.id) === String(id)), m = t && memo && memo.v && memo.k === key(t) ? memo : null, k = t ? key(t) + '|' + n + '|' + end + (m ? '|v' : '|' + ClipModel.list(t).map(c => { const b = ClipModel.bufOf(t, c); return b && !b.__parked ? 1 : 0; }).join('')) : 'leer|' + n; if (bars && bars.k === k) return bars; const w = new Float32Array(n);
-    if (m) { const top = m.v.top; for (let i = 0; i < n; i++) { const z = Math.min(m.env.length, Math.ceil((i + 1) * end / n / HOP)); let v = -120; for (let j = Math.floor(i * end / n / HOP); j < z; j++) if (m.env[j] > v) v = m.env[j]; w[i] = Math.min(1, Math.max(0, (v - top + 27) / 30)); } }
+    if (m) { const top = m.v.top; for (let i = 0; i < n; i++) { const z = Math.min(m.env.length, Math.ceil((i + 1) * end / n / HOP)); const a = Math.floor(i * end / n / HOP); let v = 0; for (let j = a; j < z; j++) v += Math.min(1, Math.max(0, (m.env[j] - top + 27) / 30)); w[i] = Math.min(1, 1.25 * v / Math.max(1, z - a)); }   /* Mittel statt Spitze: auch bei langen Songs bleiben Pausen sichtbar */ }
     else if (t) { let mx = 0; ClipModel.list(t).forEach(c => { const b = ClipModel.bufOf(t, c); if (!b || b.__parked) return; const d = b.getChannelData(0), sr = b.sampleRate; for (let i = Math.max(0, Math.floor(c.start / end * n)); i < n; i++) { const a = i * end / n; if (a >= c.start + c.dur) break; const s = Math.max(0, a - c.start + c.offset) * sr, st = end / n * sr / 160; let v = 0; for (let j = 0; j < 160; j++) { const x = Math.abs(d[Math.floor(s + j * st)] || 0); if (x > v) v = x; } if (v > w[i]) w[i] = v; if (v > mx) mx = v; } }); if (mx) for (let i = 0; i < n; i++) w[i] /= mx; }
     return (bars = { k, w });
   }

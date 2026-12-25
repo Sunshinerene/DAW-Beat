@@ -396,7 +396,7 @@
     function laneSig(tr) {
       if (tr.type === 'midi') { const N = SunMidi.notesOf(tr); let q = 0; for (let i = 0; i < N.length; i++) q = (q * 31 + N[i].pitch * 7 + Math.round(N[i].start * 100) * 13 + Math.round(N[i].dur * 100)) | 0; return N.length + ',' + q + ',' + (tr.midiLen || 0); }
       if (tr.type === 'kick' || tr.type === 'bass' || tr.type === 'fx') return SunDrums.sig();
-      return bufId(dawState.buffers[tr.id]) + (Array.isArray(tr.clips) ? JSON.stringify(tr.clips) + tr.clips.map(c => bufId(dawState.buffers[c.src || tr.id])).join() : '') + (dawState.isRecordingMic ? Math.floor(performance.now() / 300) : '');
+      return bufId(dawState.buffers[tr.id]) + (Array.isArray(tr.clips) ? JSON.stringify(tr.clips) + tr.clips.map(c => bufId(ClipModel.bufOf(tr, c))).join() : '') + (dawState.isRecordingMic ? Math.floor(performance.now() / 300) : '');
     }
     function drawLaneStatic(ctx, tr, w, h, totalBars, totalSec, trimSec) {
 

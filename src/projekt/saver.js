@@ -12,7 +12,7 @@
   const eng = () => (typeof audioEngine !== 'undefined' ? audioEngine : null);
   const B = () => (typeof dawState !== 'undefined' && dawState.buffers) || {};
   const isAud = t => !!t && (t.type === 'audio' || t.type === 'stem' || t.type === 'mic');
-  const trackOf = id => (dawState.tracks || []).find(t => String(t.id) === String(id));
+  const trackOf = id => (dawState.tracks || []).find(t => String(t.id) === String(id) || (t.tune && t.tune.m && Object.values(t.tune.m).some(m => m.id === id)));
   const nameOf = id => { const t = trackOf(id); return t ? (t.name || String(id)) : String(id); };
   const mbOf = b => b.length * b.numberOfChannels * 4 / 1048576;
   const log = m => { try { window.Health && Health.log && Health.log(m, 'saver'); } catch (_) {} };
@@ -53,7 +53,7 @@
     T.forEach(tr => {
       if (!isAud(tr)) return;
       if (tr.pairOff || !(any ? tr.solo : !tr.mute)) return;
-      if (Array.isArray(tr.clips)) tr.clips.forEach(c => set.add(String(c.src || tr.id))); else set.add(String(tr.id));
+      if (Array.isArray(tr.clips)) tr.clips.forEach(c => set.add(ClipModel.srcId(tr, c))); else set.add(String(tr.id));
     });
     return set;
   }

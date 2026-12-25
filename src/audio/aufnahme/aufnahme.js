@@ -36,10 +36,10 @@
       const x = take(t, s.k), b = x && bufOf(x); if (!b) return; const nx = L[i + 1], pv = L[i - 1], end = Math.min(s.z + (nx && nx.a - s.z < 1e-3 ? XF : 0), x.at + b.duration), a = Math.max(s.a, x.at, 0); if (end - a < 0.03) return;
       const c = { id: nid('c'), src: x.src, offset: a - x.at, start: a, dur: end - a, k: x.id }; if (!(pv && s.a - pv.z < 1e-3)) c.fi = EDGE; if (!(nx && nx.a - s.z < 1e-3)) c.fo = EDGE; made.push(c);   /* aneinanderstoßende Stücke überlappen 20 ms und blenden ineinander */
     });
-    t.clips = keep.concat(made); ClipModel.sort(t);
+    t.clips = keep.concat(made); ClipModel.sort(t); if (t.tune && t.tune.on && window.SunTune) SunTune.later(t);   /* neue Aufnahme: Tonhöhe gleich mit korrigieren */
   }
   /* Puffer, die in keiner Spur mehr vorkommen, freigeben („Zurück“ hält seine eigenen Verweise) */
-  function sweep() { const used = new Set(); dawState.tracks.forEach(t => { takes(t).forEach(x => used.add(x.src)); (t.clips || []).forEach(c => used.add(c.src)); }); Object.keys(dawState.buffers).forEach(id => { if (/^tk/.test(id) && !used.has(id)) delete dawState.buffers[id]; }); }
+  function sweep() { const used = new Set(); dawState.tracks.forEach(t => { takes(t).forEach(x => used.add(x.src)); (t.clips || []).forEach(c => used.add(c.src)); if (t.tune && t.tune.m) Object.values(t.tune.m).forEach(m => used.add(m.id)); }); Object.keys(dawState.buffers).forEach(id => { if (/^t[kp]/.test(id) && !used.has(id)) delete dawState.buffers[id]; }); }
   function remove(t, k) {
     undo(); const x = take(t, k); if (!x) return; t.takes = takes(t).filter(q => q !== x); const gone = (t.comp || []).filter(s => s.k === k); t.comp = (t.comp || []).filter(s => s.k !== k);
     gone.forEach(s => { const o = takes(t).slice().reverse().find(q => q.a <= s.a + 0.1 && q.z >= s.z - 0.1) || takes(t).slice().reverse().find(q => q.a < s.z && q.z > s.a); if (o) assign(t, o.id, Math.max(s.a, o.a), Math.min(s.z, o.z)); });   /* Lücke füllt die jüngste andere Aufnahme */

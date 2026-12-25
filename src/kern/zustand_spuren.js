@@ -223,7 +223,7 @@
       const mate = window.SunPairs ? SunPairs.partner(removed) : null, gone = mate && mate.pairOff ? mate : null;
       if (mate && !gone) { delete mate.pair; delete mate.pairOff; }
       dawState.tracks = dawState.tracks.filter(t => t !== removed && t !== gone);
-      [removed, gone].forEach(t => { if (t) delete dawState.buffers[t.id]; }); if (removed.takes) SunTakes.sweep();
+      [removed, gone].forEach(t => { if (t) delete dawState.buffers[t.id]; }); if (removed.takes || removed.tune) SunTakes.sweep();
 
       [removed, gone].forEach(t => {
         if (!t || !audioEngine.channelNodes || !audioEngine.channelNodes[t.id]) return;

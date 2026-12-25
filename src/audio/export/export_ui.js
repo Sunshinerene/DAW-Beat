@@ -170,7 +170,7 @@
     if (S.busy) return; S.cancel = false; setBusy(true);
     const bpmTag = fileBase();
     try {
-      await audioEngine.ensureCtx();
+      await audioEngine.ensureCtx(); if (window.SunTune && SunTune.busy()) { status('Tonhöhe wird noch berechnet …', 5); await SunTune.ready(); }
       if (S.what === 'midi') {
         status('Erzeuge MIDI …', 30); const m = buildMidi();
         if (!m.notes) { status('Keine MIDI-Noten und keine Sequencer-Muster vorhanden.', 0); setBusy(false); return; }

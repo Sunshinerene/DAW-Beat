@@ -4,7 +4,9 @@
   const FADE = 0.004, MIN = 0.03;
   const isAud = tr => !!tr && (tr.type === 'audio' || tr.type === 'stem' || tr.type === 'mic');
   const has = tr => !!tr && Array.isArray(tr.clips);
-  const bufOf = (tr, c) => dawState.buffers[c.src || tr.id];
+  /* Tonhöhenkorrektur an und berechnet → die korrigierte Fassung (tonhoehe/tune.js); Clips und Original bleiben unverändert */
+  const srcId = (tr, c) => { const id = String(c.src || tr.id), m = tr.tune && tr.tune.on && tr.tune.m && tr.tune.m[id]; return m && dawState.buffers[m.id] ? m.id : id; };
+  const bufOf = (tr, c) => dawState.buffers[srcId(tr, c)];
   let uid = 0;
   const nid = () => 'c' + Date.now().toString(36) + (uid++).toString(36) + Math.floor(Math.random() * 1e5).toString(36);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,7 +66,7 @@
     /* → [{c, when(rel. Sekunden ab Abspielstart), pos, dur, fadeIn}] */
     const out = [], own = window.SunTakes ? SunTakes.clipsFor(tr) : null;   /* nur eine Aufnahme hören bzw. Spur während ihrer Aufnahme stumm */
     (own || tr.clips).forEach(c => {
-      const buf = bufOf(tr, c); if (!buf || (buf.__parked && !(buf.stream && window.Saver && Saver.streams(String(c.src || tr.id))))) return;   /* entladene Spur (Speicher-Sparer): stumm, wird beim Hörbarmachen neu geladen; Strom-Spuren lesen aus der Datei */
+      const buf = bufOf(tr, c); if (!buf || (buf.__parked && !(buf.stream && window.Saver && Saver.streams(srcId(tr, c))))) return;   /* entladene Spur (Speicher-Sparer): stumm, wird beim Hörbarmachen neu geladen; Strom-Spuren lesen aus der Datei */
       const cs = c.start, ce = c.start + c.dur; if (ce <= offsetSec + 1e-4) return;
       let w, pos, dur, fi, r = 0;
       if (cs >= offsetSec) { w = cs - offsetSec; pos = c.offset; dur = c.dur; fi = true; } else { w = 0; pos = c.offset + (offsetSec - cs); dur = ce - offsetSec; fi = false; r = offsetSec - cs; }
@@ -77,7 +79,7 @@
   function schedule(eng, tr, node, when, offsetSec, stopAt, only) {   /* only: nur Strom-Clips (Spur wurde während der Wiedergabe hörbar) */
     const live = !window.SunStrom || only || SunStrom.audible(tr) || SunStrom.running(tr.id);
     plan(tr, offsetSec, stopAt != null ? stopAt - when : null).forEach(p => {
-      if (p.buf.__parked) { if (live) SunStrom.startClip(eng, tr, node, p.buf, String(p.c.src || tr.id), when + p.when, p.pos, p.dur, p.env); return; }
+      if (p.buf.__parked) { if (live) SunStrom.startClip(eng, tr, node, p.buf, srcId(tr, p.c), when + p.when, p.pos, p.dur, p.env); return; }
       if (only) return;
       const s = api.connect(eng.ctx, p.buf, node.input, when + p.when, p.pos, p.dur, p.fadeIn, p.env);
       s.onended = () => { eng.activeStemSources = eng.activeStemSources.filter(x => x !== s); try { s.disconnect(); s._g.disconnect(); } catch (e) {} };
@@ -87,7 +89,7 @@
   function scheduleOffline(offCtx, tr, dest, totalSec) {
     tr.clips.forEach(c => {
       const buf = bufOf(tr, c); if (!buf || c.start >= totalSec) return;
-      if (buf.__parked) { if (window.Saver && Saver.needed().indexOf(String(c.src || tr.id)) >= 0) buf._need(); return; }   /* entladen: nur wenn hörbar ist ein Fehler (Export darf nie still eine Spur weglassen) */
+      if (buf.__parked) { if (window.Saver && Saver.needed().indexOf(srcId(tr, c)) >= 0) buf._need(); return; }   /* entladen: nur wenn hörbar ist ein Fehler (Export darf nie still eine Spur weglassen) */
       const pos = clamp(c.offset, 0, buf.duration - 0.001), dur = Math.min(c.dur, buf.duration - pos, totalSec - c.start); if (dur <= 0.002) return;
       const f = fades(tr, c); connect(offCtx, buf, dest, c.start, pos, dur, true, { g: c.g == null ? 1 : c.g, fi: f.fi, fo: f.fo, r: 0, D: c.dur });
     });
@@ -178,6 +180,6 @@
 
   /* Wellenform-Cache von einem Puffer auf einen anderen übertragen (Speicher-Sparer: entladene Spur behält ihre Wellenform) */
   function adoptPeaks(from, to) { const p = peaks(from); peakCache.set(to, p); return p; }
-  const api = { envGain, adoptPeaks, isAud, has, list, end, materialize, reset, implicit, connect, plan, schedule, scheduleOffline, split, remove, ripple, loopTo, fades, envPoints, setStart, trimLeft, trimRight, copy, paste, drawWave, drawLane, peaks, clipboard, MIN, bufOf, sort: sortClips };
+  const api = { envGain, adoptPeaks, isAud, has, list, end, materialize, reset, implicit, connect, plan, schedule, scheduleOffline, split, remove, ripple, loopTo, fades, envPoints, setStart, trimLeft, trimRight, copy, paste, drawWave, drawLane, peaks, clipboard, MIN, bufOf, srcId, sort: sortClips };
   window.ClipModel = api;
 })();

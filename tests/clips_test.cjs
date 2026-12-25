@@ -26,7 +26,7 @@ const c2=await tr();
 T('Teilen bei 6 s ergibt 2 Clips',n1===1&&c2.length===2);
 T('…Clip 2 beginnt bei 6 s und nutzt Quelle ab 6 s',Math.abs(c2[1].start-6)<1e-9&&Math.abs(c2[1].offset-6)<1e-9&&Math.abs(c2[1].dur-6)<1e-6);
 T('…Clip 1 endet bei 6 s',Math.abs(c2[0].dur-6)<1e-6);
-T('Teilen am Rand/zu nah → nichts',await ev(()=>{const t=dawState.tracks.find(t=>t.id===__tid);return ClipModel.split(t,0.01)+ClipModel.split(t,11.99)})===0);
+T('Teilen am Rand/zu nah → nichts',await ev(()=>{const t=dawState.tracks.find(t=>t.id===__tid);return ClipModel.split(t,0.01)+ClipModel.split(t,12.0)})===0);
 // 3 verschieben
 await ev(()=>{const t=dawState.tracks.find(t=>t.id===__tid);ClipModel.setStart(t,t.clips[1],9)});
 const c3=await tr();

@@ -8,7 +8,7 @@
   const LS = 'sunshine.strom', SEC = 4, AHEAD = 9, MIN_SEC = 45, JOBS = 3;
   const mode = () => { try { return localStorage.getItem(LS) || 'auto'; } catch (_) { return 'auto'; } };
   const isAud = t => !!t && (t.type === 'audio' || t.type === 'stem');
-  const track = id => dawState.tracks.find(t => String(t.id) === String(id));
+  const track = id => dawState.tracks.find(t => String(t.id) === String(id) || (t.tune && t.tune.m && Object.values(t.tune.m).some(m => m.id === id)));   /* auch die tonhöhenkorrigierte Fassung gehört zur Spur */
   const mbOf = b => b.length * b.numberOfChannels * 4 / 1048576;
   const limitMB = () => (navigator.deviceMemory || 8) <= 4 ? 200 : 350;
   const totalMB = () => Object.values(dawState.buffers || {}).reduce((m, b) => m + (b && b.length ? mbOf(b) : 0), 0);
@@ -63,7 +63,7 @@
     const trim = dawState.startOffsetMs / 1000, want = new Set(), jobs = [];
     const add = (id, t) => { const st = dawState.buffers[id], i = Math.floor(Math.max(0, t) * st.stream.rate / (SEC * st.stream.rate)); if (want.has(key(id, i))) return; want.add(key(id, i)); jobs.push([id, st, i]); };
     ids.forEach(id => { const t = track(id); if (!t || !Array.isArray(t.clips)) { add(id, trim); add(id, trim + posSec); } });
-    dawState.tracks.forEach(t => { if (Array.isArray(t.clips) && audible(t)) t.clips.forEach(c => { const id = String(c.src || t.id); if (ids.indexOf(id) < 0) return; [0, posSec].forEach(p => { if (c.start < p + 0.4 && c.start + c.dur > p) add(id, c.offset + Math.max(0, p - c.start)); }); }); });
+    dawState.tracks.forEach(t => { if (Array.isArray(t.clips) && audible(t)) t.clips.forEach(c => { const id = ClipModel.srcId(t, c); if (ids.indexOf(id) < 0) return; [0, posSec].forEach(p => { if (c.start < p + 0.4 && c.start + c.dur > p) add(id, c.offset + Math.max(0, p - c.start)); }); }); });
     pins = want; [...kept.keys()].forEach(k => { if (!want.has(k)) kept.delete(k); }); await Promise.all(jobs.map(([id, st, i]) => chunk(id, st, i).catch(() => null)));
   }
 
@@ -103,7 +103,7 @@
   /* während der Wiedergabe hörbar gewordene Spuren einklinken */
   function join() {
     const e = audioEngine; if (!dawState.isPlaying || !e.ctx) return; const run = new Set(streams.filter(q => !q.dead).map(q => q.id)); e.activeStemSources.forEach(s => { if (s.__strom) run.add(s.__strom); });
-    const L = new Set(list()), miss = dawState.tracks.filter(t => isAud(t) && audible(t) && !run.has(t.id) && (Array.isArray(t.clips) ? t.clips.some(c => L.has(String(c.src || t.id))) : L.has(String(t.id)))); if (!miss.length) return;
+    const L = new Set(list()), miss = dawState.tracks.filter(t => isAud(t) && audible(t) && !run.has(t.id) && (Array.isArray(t.clips) ? t.clips.some(c => L.has(ClipModel.srcId(t, c))) : L.has(String(t.id)))); if (!miss.length) return;
     const total = e.getTotalArrangementBars() * 240 / dawState.bpm, when = e.ctx.currentTime + 0.12; let pos = e.playStartOffsetSec + (when - e.playStartCtxTime); if (dawState.isLooping) pos %= total; const end = dawState.isLooping ? when + (total - pos) : null;
     miss.forEach(t => { if (Array.isArray(t.clips)) { const n = e.channelNodes[t.id]; if (n) ClipModel.schedule(e, t, n, when, pos, end, true); } else e.scheduleOne(t, when, pos, end); });
   }

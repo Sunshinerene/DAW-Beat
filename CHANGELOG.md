@@ -2,6 +2,15 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 2.0 · 2026-12-25 · Tonhöhe korrigieren
+- Neu: **☰ → Tonhöhe.** Rückt schiefe Töne deiner Aufnahme oder einer Gesangsspur auf die Tonart des Songs. Von „Unauffällig“ über „Deutlich“ bis zum hörbaren „Roboter“-Effekt, mit Regler dazwischen.
+- Neu: Du siehst deine Stimme als Kurve über den Tönen der Tonart: weiß gesungen, farbig korrigiert. Ziehen verschiebt den Ausschnitt, Antippen springt dorthin.
+- Neu: Die Tonart erkennt die App aus dem Song. Du kannst sie ändern, auch auf alle Halbtöne oder einen einzigen Ton.
+- Neu: Im Aufnahmen-Fenster führt die Kurven-Taste oben direkt dorthin. Ist die Korrektur an, wird jede neue Aufnahme gleich mit korrigiert.
+- Das Original bleibt immer erhalten. „Aus“ schaltet sofort zurück, auch während der Song läuft.
+- Besser: Die Zeitleiste im Songtext zeigt bei langen Songs wieder, wo Pausen sind.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.99 · 2026-12-25 · Songtext: Zeiten selbst setzen
 - Neu: **Zeit eintippen.** Tippe unter „Einsätze“ auf eine Zeile und gib Minuten und Sekunden ein, auf die Hundertstel genau.
 - Neu: **Irgendeine Zeile antippen, während der Song läuft.** Sie beginnt dann genau in diesem Moment. Die Reihenfolge ist egal, der Song spielt weiter.

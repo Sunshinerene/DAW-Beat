@@ -4,15 +4,16 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 2.0 – in Arbeit
+## Version 2.1 – in Arbeit
 
 ### Kommt definitiv
-- 2.0 – Tonhöhenkorrektur für deine Aufnahmen: von unauffällig bis Roboter-Effekt
+- 2.1 – Beatbox zu Drums: ins Mikrofon klopfen oder beatboxen, die App macht ein Drum-Muster daraus
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Tonhöhe (2.0): Nimm ein paar Zeilen auf und probiere „Unauffällig“ und „Roboter“. Stimmt die erkannte Tonart? Klingt „Unauffällig“ noch nach dir, oder gluckert es irgendwo?
 - Songtext (1.99): Zieh die Zeitleiste an eine Stelle, starte dort und tippe eine beliebige Zeile an. Sitzt ihre Zeit? Klappt das Eintippen der Zeit mit der Tastatur?
 - Referenzsong (1.95): Schaltet er ohne Lücke um, und sind beide wirklich gleich laut? Helfen dir die Hinweise zu Bass, Mitten und Höhen?
 - Projektstände (1.95): Stand sichern, etwas umbauen, alten Stand laden. Ist alles wieder da, auch das Audio? Wie lange dauert das Laden bei einem ganzen Song?

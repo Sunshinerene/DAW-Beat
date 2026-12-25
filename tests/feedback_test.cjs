@@ -7,7 +7,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch();
 const mk=async(q,init,routeFn)=>{const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const pg=await ctx.newPage();pg.__errs=[];pg.on('pageerror',e=>pg.__errs.push(e.message));
  await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>routeFn?routeFn(r):r.abort());
- await pg.addInitScript(i=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"1.99"}');if(i)Object.keys(i).forEach(k=>localStorage.setItem(k,i[k]))}}catch(e){}},init||null);
+ await pg.addInitScript(i=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"2.0"}');if(i)Object.keys(i).forEach(k=>localStorage.setItem(k,i[k]))}}catch(e){}},init||null);
  await pg.goto(`http://127.0.0.1:${port}/index_ueberarbeitet.html${q||''}`,{waitUntil:'load'});await pg.waitForTimeout(1200);return pg};
 let pg=await mk('?mail=1');const ev=(f,a)=>pg.evaluate(f,a);
 // ---------- Feedback
@@ -19,7 +19,7 @@ T('Dialog öffnet mit 5 Arten, Beschreibung, Betrifft, Kontakt, 2 Häkchen',awai
 await pg.fill('#fb-text','Der Mixer springt beim Öffnen zurück.\nZweite Zeile.');await pg.fill('#fb-contact','tester@example.org');
 await ev(()=>document.querySelector('[data-cat="idea"]').click());
 const c1=await ev(()=>Feedback.compose());
-T('Text enthält Art, Bereich, Beschreibung, Kontakt, Version und Gerät',/Art: 💡 Idee/.test(c1)&&/Bereich: /.test(c1)&&/Mixer springt/.test(c1)&&/tester@example.org/.test(c1)&&/Version 1\.\d+/.test(c1)&&/Gerät: /.test(c1)&&/Fehlerprotokoll \(/.test(c1),c1.slice(0,300));
+T('Text enthält Art, Bereich, Beschreibung, Kontakt, Version und Gerät',/Art: 💡 Idee/.test(c1)&&/Bereich: /.test(c1)&&/Mixer springt/.test(c1)&&/tester@example.org/.test(c1)&&/Version \d+\.\d+/.test(c1)&&/Gerät: /.test(c1)&&/Fehlerprotokoll \(/.test(c1),c1.slice(0,300));
 await ev(()=>{const c=document.getElementById('fb-log');c.click()});await ev(()=>{const c=document.getElementById('fb-dev');c.click()});
 const c2=await ev(()=>Feedback.compose());
 T('Häkchen aus → Fehlerprotokoll und Geräteangaben fehlen im Text',!/Fehlerprotokoll/.test(c2)&&!/Gerät:/.test(c2)&&/Mixer springt/.test(c2));
@@ -63,7 +63,7 @@ await ev(()=>document.getElementById('hm-fb').click());await pg.waitForTimeout(3
 T('Startseite: „💬 Feedback“ öffnet den Dialog',await ev(()=>!!document.getElementById('fb-root')));
 await ev(()=>Feedback.close());
 // ---------- Vorschau
-T('Startseite zeigt die eingebaute Vorschau-Karte',await ev(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Bald in der App/.test(c.textContent)&&/Tonhöhenkorrektur/.test(c.textContent)}));
+T('Startseite zeigt die eingebaute Vorschau-Karte',await ev(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Bald in der App/.test(c.textContent)&&/Beatbox zu Drums/.test(c.textContent)}));
 await ev(()=>document.querySelector('[data-pv="more"]').click());await pg.waitForTimeout(300);
 T('„Mehr“ öffnet „Was ist neu“ mit Vorschau-Abschnitt oben',await ev(()=>{const n=document.getElementById('nw-root');return !!n&&!!n.querySelector('.nw-e.pv')&&n.querySelector('.nw-body').firstElementChild.classList.contains('pv')}));
 await ev(()=>document.querySelector('#nw-root [data-nw-x]').click());
@@ -74,10 +74,10 @@ await pg.reload({waitUntil:'load'});await pg.waitForTimeout(1000);await ev(()=>H
 T('Nach Neustart bleibt sie ausgeblendet',await ev(()=>!document.querySelector('#hm-update [data-pv-card]')));
 T('Parser: Titel und Stichpunkte, Kommentare ignoriert',await ev(()=>{const p=Preview.parse('# Vorschau\n<!-- x -->\n## 1.18 in Arbeit\n- **Neu** A\n* B\n\ntext');return p.title==='1.18 in Arbeit'&&p.items.length===2&&p.items[0]==='Neu A'}));
 // Live aus dem Repo
-const md='# Vorschau\n## Version 2.0 – in Arbeit\n### Kommt definitiv\n- Live-Punkt Eins\n### Zum Testen\n- Live-Punkt Zwei\n### Ideen\n- Live-Punkt Drei\n';let hits=[];
+const md='# Vorschau\n## Version 2.1 – in Arbeit\n### Kommt definitiv\n- Live-Punkt Eins\n### Zum Testen\n- Live-Punkt Zwei\n### Ideen\n- Live-Punkt Drei\n';let hits=[];
 const p3=await mk('?repo=1',null,r=>{const u=r.request().url();hits.push(u);if(/raw\.githubusercontent\.com\/o\/r\/main\/VORSCHAU\.md/.test(u))r.fulfill({status:200,contentType:'text/plain',headers:{'access-control-allow-origin':'*'},body:md});else r.abort()});
 const f3=await p3.evaluate(async()=>{const r=await Preview.fetch(true);return {r,d:Preview.data()}});
-T('Live: VORSCHAU.md wird von GitHub geholt und ersetzt die eingebaute',f3.r.ok&&f3.d.title==='Version 2.0 – in Arbeit'&&f3.d.items.length===3&&f3.d.kinds.join()==='bald,test,idee'&&hits.some(u=>/\/o\/r\/main\/VORSCHAU\.md/.test(u)),f3);
+T('Live: VORSCHAU.md wird von GitHub geholt und ersetzt die eingebaute',f3.r.ok&&f3.d.title==='Version 2.1 – in Arbeit'&&f3.d.items.length===3&&f3.d.kinds.join()==='bald,test,idee'&&hits.some(u=>/\/o\/r\/main\/VORSCHAU\.md/.test(u)),f3);
 await p3.evaluate(()=>Home.open());await p3.waitForTimeout(500);
 T('Live: Karte zeigt die neuen Punkte (neuer Inhalt = wieder sichtbar)',await p3.evaluate(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Live-Punkt Eins/.test(c.textContent)}));
 
@@ -87,7 +87,7 @@ const pOld=await mk('?repo=1',null,r=>{if(/VORSCHAU\.md/.test(r.request().url())
 const fo=await pOld.evaluate(async()=>{const r=await Preview.fetch(true);return {r,d:Preview.data()}});
 T('Veraltete Vorschau im Repo (Version ≤ App) wird ignoriert – eingebauter Text bleibt',fo.r.ok&&fo.d.title!=='Version 1.20 – in Arbeit'&&!fo.d.items.some(x=>/Alter Text/.test(x))&&/\d+\.\d+/.test(fo.d.title)&&fo.d.items.length>=3,fo);
 const eq=await pOld.evaluate(()=>{const v=window.SUNSHINE_BUILD.v;return v});
-T('Version der App ist bekannt',/^1\.\d+/.test(eq),eq);
+T('Version der App ist bekannt',/^\d+\.\d+/.test(eq),eq);
 await p3.reload({waitUntil:'load'});await p3.waitForTimeout(900);
 T('Live-Stand wird gemerkt (offline weiterhin sichtbar)',await p3.evaluate(()=>Preview.data().items[0]==='Live-Punkt Eins'));
 // Fehlerfälle
