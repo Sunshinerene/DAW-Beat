@@ -1,4 +1,4 @@
-/* ===== Sunshine@R · Songtext: die Stimme im Projekt (1.97, 1.98) =====
+/* ===== Sunshine@R · Songtext: die Stimme im Projekt (1.97 bis 1.99) =====
    Verbindet ausrichten.js mit dem Projekt: welche Spur singt, ihre Hüllkurve auf der Zeitachse (auch bei geschnittenen und umgebauten Spuren; bei fertigen Songs über mixstimme.js), alle Zeilen an der Stimme ausrichten, einen Fingertipp auf den nächsten Einsatz ziehen. */
 (function () {
   'use strict';
@@ -29,5 +29,13 @@
   function snap(t) { if (!memo || !memo.v || !tracks().some(x => key(x) === memo.k)) return null; let best = null; memo.v.cand.forEach(c => { const a = c.i * HOP, x = memo.mix; if (a < t - (x ? 0.28 : 0.4) || a > t + (x ? 0.1 : 0.18) || !(c.gap > (x ? 0.2 : 0.08) || (!x && c.dip >= 9))) return;   /* im Mix nur deutliche Einsätze */ const v = Math.abs(a - (t - 0.08)) - (c.gap > 0.25 ? 0.12 : 0); if (!best || v < best.v) best = { v, t: a - LEAD }; }); return best ? Math.max(0, best.t) : null; }
   /* im Hintergrund zuhören, damit Tipps auf die Stimme springen (nur wenn die Spur schon im Speicher liegt) */
   function warm(id) { const t = tracks().find(x => String(x.id) === String(id)); if (t && t.type !== 'midi' && (t.type === 'mic' || (window.StudioAI && StudioAI.dsp.roleOf(t.name, t.type) === 'vocal')) && ClipModel.list(t).every(c => { const b = ClipModel.bufOf(t, c); return b && !b.__parked; })) env(id).catch(e => console.warn('[Songtext] Stimme', e)); }
-  window.SunVoice = { tracks, guess, pick, env, fit, snap, warm };
+  /* n Balken (0…1) für die Zeitleiste: die gehörte Stimme, solange sie nicht bekannt ist die Lautstärke der Spur → { k: Kennung, w } */
+  let bars = null;
+  function wave(id, n, end) {
+    const t = tracks().find(x => String(x.id) === String(id)), m = t && memo && memo.v && memo.k === key(t) ? memo : null, k = t ? key(t) + '|' + n + '|' + end + (m ? '|v' : '|' + ClipModel.list(t).map(c => { const b = ClipModel.bufOf(t, c); return b && !b.__parked ? 1 : 0; }).join('')) : 'leer|' + n; if (bars && bars.k === k) return bars; const w = new Float32Array(n);
+    if (m) { const top = m.v.top; for (let i = 0; i < n; i++) { const z = Math.min(m.env.length, Math.ceil((i + 1) * end / n / HOP)); let v = -120; for (let j = Math.floor(i * end / n / HOP); j < z; j++) if (m.env[j] > v) v = m.env[j]; w[i] = Math.min(1, Math.max(0, (v - top + 27) / 30)); } }
+    else if (t) { let mx = 0; ClipModel.list(t).forEach(c => { const b = ClipModel.bufOf(t, c); if (!b || b.__parked) return; const d = b.getChannelData(0), sr = b.sampleRate; for (let i = Math.max(0, Math.floor(c.start / end * n)); i < n; i++) { const a = i * end / n; if (a >= c.start + c.dur) break; const s = Math.max(0, a - c.start + c.offset) * sr, st = end / n * sr / 160; let v = 0; for (let j = 0; j < 160; j++) { const x = Math.abs(d[Math.floor(s + j * st)] || 0); if (x > v) v = x; } if (v > w[i]) w[i] = v; if (v > mx) mx = v; } }); if (mx) for (let i = 0; i < n; i++) w[i] /= mx; }
+    return (bars = { k, w });
+  }
+  window.SunVoice = { tracks, guess, pick, env, fit, snap, warm, wave };
 })();

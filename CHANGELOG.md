@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 1.99 · 2026-12-25 · Songtext: Zeiten selbst setzen
+- Neu: **Zeit eintippen.** Tippe unter „Einsätze“ auf eine Zeile und gib Minuten und Sekunden ein, auf die Hundertstel genau.
+- Neu: **Irgendeine Zeile antippen, während der Song läuft.** Sie beginnt dann genau in diesem Moment. Die Reihenfolge ist egal, der Song spielt weiter.
+- Neu: **Zeitleiste** über der Tipp-Taste. Sie zeigt, wo gesungen wird und wo deine Zeilen liegen. Ziehen wählt die Startstelle, −3 s und +3 s springen kurz zurück oder vor.
+- Besser: Die große Taste sagt, ab welcher Zeit sie startet. Meldungen liegen nicht mehr über ihr.
+- Fix: „Lösen“ fehlte, wenn du Zeilen nur mit „Passt“ bestätigt hattest.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 1.98 · 2026-12-25 · Songtext auch ohne Gesangsspur
 - Neu: **Ausrichten klappt auch mit einem fertigen Song.** Liegt dein Lied nur als eine Datei vor, wählt die App es selbst aus und versucht, die Stimme aus der Mischung herauszuhören. Mit der Vocals-Spur aus Suno bleibt es genauer.
 - Neu: **Nur Absatzanfänge tippen.** Du tippst einmal je Strophe und Refrain, die Zeilen dazwischen legt die App nach Silben.
