@@ -1,0 +1,21 @@
+/* ===== Sunshine@R · Beatbox zu Drums (2.1) ===== Kopf und Tasten aus songtext.css, Umschalter und Aufnahme-Taste aus aufnahme.css */
+#bb-root{position:fixed;inset:0;z-index:var(--z-over-player);display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(var(--sar,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 10px) calc(var(--sal,0px) + 12px);background:radial-gradient(90% 45% at 100% 0%,rgb(var(--daw-accent)/.18),transparent 70%),radial-gradient(80% 40% at 0% 100%,rgba(225,29,72,.2),transparent 70%),#070a14;color:#eef1ff}
+#bb-root button{font:inherit;color:inherit;cursor:pointer}#bb-root button:disabled{opacity:.45;cursor:default}
+.bb-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px}
+.bb-lt{display:flex;gap:10px;height:64px}.bb-lt i{flex:1;display:grid;place-items:center;font-style:normal;font-size:20px;font-weight:800;color:rgba(255,255,255,.4);border-radius:calc(16px * var(--rk,1));background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}.bb-lt i.on{color:#fff;background:rgb(var(--daw-accent));border-color:transparent;box-shadow:0 0 26px rgb(var(--daw-accent)/.6)}.bb-lt i.on:first-child{background:#e11d48;box-shadow:0 0 26px rgba(225,29,72,.7)}
+.res .bb-lt,.res .bb-vu{display:none}
+.bb-vu{height:8px;margin:10px 0;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.bb-vu i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#22c55e 65%,#f59e0b 85%,#ef4444)}
+.bb-msg{min-height:42px;font-size:15px;line-height:1.4;font-weight:600;color:#dbe1ff}
+.bb-how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bb-how div{padding:14px 6px;text-align:center;border-radius:calc(14px * var(--rk,1));background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}.bb-how b{display:block;font-size:13px;color:#c3cbf3}.bb-how span{display:block;margin-top:4px;font-size:21px;font-weight:800}.bb-how p{grid-column:1/-1;margin:2px 4px 0;font-size:13px;line-height:1.45;color:#c3cbf3}
+.bb-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bb-line>span{font-size:13px;color:#c3cbf3}
+#bb-root .ly-b[aria-pressed=true]{background:rgb(var(--daw-accent)/.3);border-color:rgb(var(--daw-accent))}#bb-root .ly-b.rec{background:#fff;color:#be123c;border-color:#fff}
+#bb-root .tk-seg button{min-height:44px}.bb-seg{margin-bottom:12px}.bb-seg button{flex:1}
+.bb-opt{display:flex;flex-direction:column;gap:16px}.bb-learn{padding:12px;border-radius:calc(14px * var(--rk,1));background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}.bb-lh{margin-bottom:10px}.bb-lh b{display:block;font-size:14px}.bb-lh small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:#c3cbf3}.bb-learn .ly-b{flex:1}
+.bb-grid{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.bb-row{display:flex;gap:2px;align-items:center}.bb-row span{width:42px;flex:none;font-size:11.5px;font-weight:700;color:#c3cbf3}
+.bb-row button{flex:1;min-width:0;height:48px;padding:0;border:0;border-radius:5px;background:rgba(255,255,255,.07)}.bb-row button.q{background:rgba(255,255,255,.15)}
+.bb-row button.on{background:var(--k)}.bb-row button.lv-a{box-shadow:inset 0 0 0 2px #fff}.bb-row button.lv-l{opacity:.62}.bb-row button.lv-g{opacity:.38}.bb-row button.now{outline:2px solid #fff;outline-offset:-1px}
+.bb-row[data-k=kick]{--k:#fb7185}.bb-row[data-k=clap]{--k:#fbbf24}.bb-row[data-k=hat]{--k:#22d3ee}
+.bb-to{margin-top:12px}.bb-to .tk-seg{flex:1}.bb-to .tk-seg button{flex:1}
+.bb-warn{flex:1 0 100%;font-size:12.5px;line-height:1.4;color:#c3cbf3}
+.bb-ft{display:flex;gap:8px;flex:none}.bb-ft .ly-b{flex:1;min-height:58px}.bb-ft .pri{flex:1.4}.bb-ft .tk-rec{flex:1}
+@media (orientation:landscape) and (max-height:520px){.bb-body{display:grid;grid-template-columns:minmax(230px,34%) 1fr;gap:10px 16px;align-content:start}.bb-top{grid-row:1/3}.bb-row button{height:36px}.bb-ft .ly-b,.bb-ft .tk-rec{min-height:46px}.bb-how div{padding:8px 6px}}

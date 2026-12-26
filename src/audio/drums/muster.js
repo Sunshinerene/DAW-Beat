@@ -61,6 +61,17 @@
     put({ kick: S(p.kick), bass: S(p.bass), pitch: dawState.seqBassPitch, clap: S(p.clap), hat: S(p.hat), fx: p.fx ? S(p.fx) : dawState.seqFx }); if (p.m) dawState.bassMode = p.m; redraw();
   }
 
+  /* Beat von außen (Beatbox): Kick, Clap und Hi-Hat in Muster i legen, Bass, FX und alles andere bleiben. Fehlt die Kick-Spur, wird sie angelegt. */
+  function take(i, P, swing) {
+    undo(); if (i !== D().cur) select(i); burst = 0; put({ ...live(), kick: P.kick, clap: P.clap, hat: P.hat }); if (swing != null) own().swing = swing; let neu = false; if (!dawState.tracks.some(t => t.type === 'kick' || t.id === 'ownKick')) { createTrack('kick', ''); neu = true; renderMultiTrackLanes(); renderVerticalMixer(); audioEngine.syncAudioParams(); } redraw(); return neu;
+  }
+  /* ein Takt nur mit Schlagzeug als nahtlose Schleife (Probehören ohne Song) */
+  async function loop(P, swing) {
+    const sr = audioEngine.ctx.sampleRate, s16 = 60 / dawState.bpm / 4, n = Math.round(16 * s16 * sr), o = new OfflineAudioContext(2, n * 2, sr), g = o.createGain(); g.gain.value = 0.7; g.connect(o.destination);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 16; i++) { const t = r * n / sr + (i + (i % 2 ? (swing || 0) / 200 : 0)) * s16; if (P.kick[i]) synthKick(o, out(o, g, P.kick[i]), t, { tuneHz: dawState.kickTuneHz, punch: dawState.kickPunch, decayMs: dawState.kickDecayMs }); if (P.clap[i]) synthHatClap(o, out(o, g, P.clap[i]), audioEngine.noiseBuffer, t, 4); if (P.hat[i]) synthHatClap(o, out(o, g, P.hat[i]), audioEngine.noiseBuffer, t, hatStep(i)); }
+    const b = await o.startRendering(), l = audioEngine.ctx.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) l.copyToChannel(b.getChannelData(c).subarray(n), c); return l;   /* zweiter Durchlauf: Nachklang des ersten ist schon drin */
+  }
+
   /* ---------------------------------------------------------------- ältere Projekte: Clap lag auf den Hi-Hat-Schritten 5 und 13 */
   function upgrade(st) { if (!('drums' in st)) dawState.drums = null; if ('seqClap' in st) return; const h = Array.from(dawState.seqHat || EMPTY.hat), c = N16(); [4, 12].forEach(i => { c[i] = h[i]; h[i] = 0; }); dawState.seqHat = h; dawState.seqClap = c; }
   function reset() { dawState.drums = null; dawState.sections.forEach(s => { delete s.drum; }); aud = started = false; }
@@ -80,7 +91,7 @@
     head.innerHTML = '<div class="dm-row"><div class="dm-tabs" role="group" aria-label="Muster">' + ABC.map((a, i) => '<button type="button" class="dm-p" data-dm="sel" data-i="' + i + '" aria-label="Muster ' + a + '">' + a + '</button>').join('') + '</div>' +
       '<button type="button" class="dm-b dm-h" data-dm="hear" aria-pressed="false"><i>▶</i> Vorhören</button><button type="button" class="dm-b" data-dm="copy">Kopieren</button><button type="button" class="dm-b" data-dm="paste">Einfügen</button></div>' +
       '<div class="dm-hint" id="dm-hint" hidden></div>' +
-      '<div class="dm-pre">' + Object.keys(PRESET).map(k => '<button type="button" data-drumpreset="' + k + '" class="drum-preset-btn" style="color:' + PRESET[k].c + '">' + esc(PRESET[k].n) + '</button>').join('') + '<button type="button" data-drumpreset="clear" class="drum-preset-btn">Leeren</button></div>';
+      '<div class="dm-pre"><button type="button" class="drum-preset-btn dm-bb" data-dm="beat">🎤 Beatbox</button>' + Object.keys(PRESET).map(k => '<button type="button" data-drumpreset="' + k + '" class="drum-preset-btn" style="color:' + PRESET[k].c + '">' + esc(PRESET[k].n) + '</button>').join('') + '<button type="button" data-drumpreset="clear" class="drum-preset-btn">Leeren</button></div>';
     $('dm-tool').innerHTML = '<div class="dm-pen" role="group" aria-label="Anschlagstärke"><span class="dm-l">Anschlag</span>' + LV.map(l => '<button type="button" class="dm-lv" data-dm="pen" data-v="' + l.v + '"><i class="lv-' + l.k + '"></i>' + l.n + '</button>').join('') + '</div>' +
       '<label class="dm-sw"><span class="dm-l">Swing</span><input type="range" min="0" max="100" step="2" class="daw-slider amber-thumb" id="dm-swing" aria-label="Swing"><b id="dm-swl"></b></label>';
     $('dm-song').innerHTML = '<div class="dm-row"><b class="dm-t" id="dm-st"></b><button type="button" class="dm-b" data-dm="all">Überall</button></div><div class="dm-parts" id="dm-parts"></div>' +
@@ -88,7 +99,7 @@
     $('tab-panel-drums').addEventListener('click', e => {
       const q = e.target.closest('[data-drumpreset]'); if (q) { preset(q.dataset.drumpreset); return; }
       const b = e.target.closest('[data-dm]'); if (!b) return; const k = b.dataset.dm;
-      if (k === 'sel') select(+b.dataset.i); else if (k === 'hear') hear(!aud); else if (k === 'copy') { clip = { p: copy(live()), n: ABC[D().cur] }; paint(); say(`Muster ${clip.n} kopiert. Wähle ein anderes Muster und tippe auf „Einfügen“.`); }
+      if (k === 'sel') select(+b.dataset.i); else if (k === 'beat') { if (aud) hear(false); BeatUI.open(); } else if (k === 'hear') hear(!aud); else if (k === 'copy') { clip = { p: copy(live()), n: ABC[D().cur] }; paint(); say(`Muster ${clip.n} kopiert. Wähle ein anderes Muster und tippe auf „Einfügen“.`); }
       else if (k === 'paste') { if (clip) { undo(); put(copy(clip.p)); redraw(); } } else if (k === 'froma') { undo(); put(copy(get(0))); redraw(); }
       else if (k === 'pen') { pen = +b.dataset.v; paint(); } else if (k === 'part') assign(b.dataset.id); else if (k === 'all') everywhere();
       else if (k === 'fill') { undo(); const d = own(); d.fill = !d.fill; if (d.fill && empty(3)) say('Muster D ist noch leer. Wähle D und tippe z. B. auf „Übergang (Fill)“.', 'warn'); redraw(); }
@@ -108,5 +119,5 @@
     const f = $('dm-song').querySelector('[data-dm=fill]'); f.setAttribute('aria-checked', String(!!d.fill));
   }
 
-  window.SunDrums = { at, index, get, empty, used, delay, out, hatStep, plays, select, assign, everywhere, tap, level, lvOf, LV, preset, upgrade, reset, sig, paint, run, hear, audition, setPen: v => { pen = v; paint(); }, state: () => ({ cur: D().cur, swing: D().swing, fill: !!D().fill, pen, aud, running }) };
+  window.SunDrums = { at, index, get, empty, used, delay, out, hatStep, plays, select, assign, everywhere, tap, level, lvOf, LV, preset, upgrade, reset, sig, paint, run, hear, audition, take, loop, setPen: v => { pen = v; paint(); }, state: () => ({ cur: D().cur, swing: D().swing, fill: !!D().fill, pen, aud, running }) };
 })();

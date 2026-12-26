@@ -2,6 +2,14 @@
 <!-- Pflege: Ganz oben einen neuen Abschnitt „## Version · Datum · Titel“ anlegen, darunter die Neuerungen als Stichpunkte.
      Der oberste Abschnitt wird (1) in die App eingebaut („Was ist neu“) und (2) bei GitHub als Release-Text veröffentlicht. -->
 
+## 2.1 · 2026-12-26 · Beatbox zu Drums
+- Neu: **Drums → 🎤 Beatbox.** Beatboxe ins Mikrofon oder klopf auf den Tisch, die App macht daraus ein Drum-Muster mit Kick, Snare und Hi-Hat.
+- Neu: Vier Klicks zählen vor, danach zeigen vier Lichter das Tempo des Songs. Aufnehmen kannst du 1, 2 oder 4 Takte, mit Kopfhörern auf Wunsch mit laufendem Klick.
+- Neu: Der Beat läuft sofort als Schleife. Kästchen antippen ändert ihn, „Früher“ und „Später“ schieben alles um einen Schritt, und „Meine Aufnahme“ spielt dein Original.
+- Neu: Du wählst, in welches Muster A–D der Beat kommt. Bass und FX bleiben, und ein Schritt „Zurück“ macht alles rückgängig.
+- Neu: **Deine Laute anlernen.** Mach Kick, Snare und Hi-Hat je viermal vor, dann erkennt die App deine eigenen Laute. Das bleibt auf dem Gerät gespeichert.
+- Hinweis: Nur Live-Update nötig, keine neue APK.
+
 ## 2.0 · 2026-12-25 · Tonhöhe korrigieren
 - Neu: **☰ → Tonhöhe.** Rückt schiefe Töne deiner Aufnahme oder einer Gesangsspur auf die Tonart des Songs. Von „Unauffällig“ über „Deutlich“ bis zum hörbaren „Roboter“-Effekt, mit Regler dazwischen.
 - Neu: Du siehst deine Stimme als Kurve über den Tönen der Tonart: weiß gesungen, farbig korrigiert. Ziehen verschiebt den Ausschnitt, Antippen springt dorthin.

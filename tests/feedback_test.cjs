@@ -7,7 +7,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c){ok++;console.log('PASS',n)}else{bad++;con
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;const b=await chromium.launch();
 const mk=async(q,init,routeFn)=>{const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const pg=await ctx.newPage();pg.__errs=[];pg.on('pageerror',e=>pg.__errs.push(e.message));
  await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>routeFn?routeFn(r):r.abort());
- await pg.addInitScript(i=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"2.0"}');if(i)Object.keys(i).forEach(k=>localStorage.setItem(k,i[k]))}}catch(e){}},init||null);
+ await pg.addInitScript(i=>{try{if(!sessionStorage.__i){sessionStorage.__i=1;localStorage.setItem('sunshine.home','off');localStorage.setItem('sunshine.news','{"seen":"2.1"}');if(i)Object.keys(i).forEach(k=>localStorage.setItem(k,i[k]))}}catch(e){}},init||null);
  await pg.goto(`http://127.0.0.1:${port}/index_ueberarbeitet.html${q||''}`,{waitUntil:'load'});await pg.waitForTimeout(1200);return pg};
 let pg=await mk('?mail=1');const ev=(f,a)=>pg.evaluate(f,a);
 // ---------- Feedback
@@ -63,7 +63,7 @@ await ev(()=>document.getElementById('hm-fb').click());await pg.waitForTimeout(3
 T('Startseite: „💬 Feedback“ öffnet den Dialog',await ev(()=>!!document.getElementById('fb-root')));
 await ev(()=>Feedback.close());
 // ---------- Vorschau
-T('Startseite zeigt die eingebaute Vorschau-Karte',await ev(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Bald in der App/.test(c.textContent)&&/Beatbox zu Drums/.test(c.textContent)}));
+T('Startseite zeigt die eingebaute Vorschau-Karte',await ev(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Bald in der App/.test(c.textContent)&&/DAWproject/.test(c.textContent)}));
 await ev(()=>document.querySelector('[data-pv="more"]').click());await pg.waitForTimeout(300);
 T('„Mehr“ öffnet „Was ist neu“ mit Vorschau-Abschnitt oben',await ev(()=>{const n=document.getElementById('nw-root');return !!n&&!!n.querySelector('.nw-e.pv')&&n.querySelector('.nw-body').firstElementChild.classList.contains('pv')}));
 await ev(()=>document.querySelector('#nw-root [data-nw-x]').click());
@@ -74,10 +74,10 @@ await pg.reload({waitUntil:'load'});await pg.waitForTimeout(1000);await ev(()=>H
 T('Nach Neustart bleibt sie ausgeblendet',await ev(()=>!document.querySelector('#hm-update [data-pv-card]')));
 T('Parser: Titel und Stichpunkte, Kommentare ignoriert',await ev(()=>{const p=Preview.parse('# Vorschau\n<!-- x -->\n## 1.18 in Arbeit\n- **Neu** A\n* B\n\ntext');return p.title==='1.18 in Arbeit'&&p.items.length===2&&p.items[0]==='Neu A'}));
 // Live aus dem Repo
-const md='# Vorschau\n## Version 2.1 – in Arbeit\n### Kommt definitiv\n- Live-Punkt Eins\n### Zum Testen\n- Live-Punkt Zwei\n### Ideen\n- Live-Punkt Drei\n';let hits=[];
+const md='# Vorschau\n## Version 2.2 – in Arbeit\n### Kommt definitiv\n- Live-Punkt Eins\n### Zum Testen\n- Live-Punkt Zwei\n### Ideen\n- Live-Punkt Drei\n';let hits=[];
 const p3=await mk('?repo=1',null,r=>{const u=r.request().url();hits.push(u);if(/raw\.githubusercontent\.com\/o\/r\/main\/VORSCHAU\.md/.test(u))r.fulfill({status:200,contentType:'text/plain',headers:{'access-control-allow-origin':'*'},body:md});else r.abort()});
 const f3=await p3.evaluate(async()=>{const r=await Preview.fetch(true);return {r,d:Preview.data()}});
-T('Live: VORSCHAU.md wird von GitHub geholt und ersetzt die eingebaute',f3.r.ok&&f3.d.title==='Version 2.1 – in Arbeit'&&f3.d.items.length===3&&f3.d.kinds.join()==='bald,test,idee'&&hits.some(u=>/\/o\/r\/main\/VORSCHAU\.md/.test(u)),f3);
+T('Live: VORSCHAU.md wird von GitHub geholt und ersetzt die eingebaute',f3.r.ok&&f3.d.title==='Version 2.2 – in Arbeit'&&f3.d.items.length===3&&f3.d.kinds.join()==='bald,test,idee'&&hits.some(u=>/\/o\/r\/main\/VORSCHAU\.md/.test(u)),f3);
 await p3.evaluate(()=>Home.open());await p3.waitForTimeout(500);
 T('Live: Karte zeigt die neuen Punkte (neuer Inhalt = wieder sichtbar)',await p3.evaluate(()=>{const c=document.querySelector('#hm-update [data-pv-card]');return !!c&&/Live-Punkt Eins/.test(c.textContent)}));
 

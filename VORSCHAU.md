@@ -4,15 +4,16 @@
      Gruppen: „Kommt definitiv“ (Kommt) · „Zum Testen“ (Zum Testen) · „Ideen“ (Idee). Datei leer lassen = keine Vorschau.
      Wichtig: Nennt der Titel keine NEUERE Version als die installierte App, ignoriert die App diese Datei und zeigt den eingebauten Text. -->
 
-## Version 2.1 – in Arbeit
+## Version 2.2 – in Arbeit
 
 ### Kommt definitiv
-- 2.1 – Beatbox zu Drums: ins Mikrofon klopfen oder beatboxen, die App macht ein Drum-Muster daraus
+- 2.2 – Export als DAWproject: dein Projekt mit Spuren, Schnitten und Lautstärken in Bitwig, Cubase oder Studio One weiterbearbeiten
 - Feinschliff nach deinem Test der neuen Dockbars, Rand-Seiten und Player-Kopfzeile
 - Gezielte Prüfung großer Audiodateien im Player, falls er bei dir weiter hängt
 - Feinschliff nach deinem Test der Android-Funktionen (Ordner-Dialog, Benachrichtigung)
 
 ### Zum Testen
+- Beatbox (2.1): Drums → 🎤 Beatbox. Beatboxe zwei Takte und klopf danach denselben Beat auf den Tisch. Stimmen Kick, Snare und Hi-Hat, und liegt der Beat auf den richtigen Schritten? Wird es nach dem Anlernen besser?
 - Tonhöhe (2.0): Nimm ein paar Zeilen auf und probiere „Unauffällig“ und „Roboter“. Stimmt die erkannte Tonart? Klingt „Unauffällig“ noch nach dir, oder gluckert es irgendwo?
 - Songtext (1.99): Zieh die Zeitleiste an eine Stelle, starte dort und tippe eine beliebige Zeile an. Sitzt ihre Zeit? Klappt das Eintippen der Zeit mit der Tastatur?
 - Referenzsong (1.95): Schaltet er ohne Lücke um, und sind beide wirklich gleich laut? Helfen dir die Hinweise zu Bass, Mitten und Höhen?
@@ -37,6 +38,5 @@
 - Anleitung und Labor (1.46, 1.47): Rundgang und Handbuch durchgehen – stimmt alles mit der App überein, fehlt etwas? Ist das Labor verständlich, und welche Ideen sollen als Erstes hinein?
 
 ### Ideen
-- Export als DAWproject für Cubase, Bitwig und Studio One
-- Beatbox zu Drums, Sunny als Studiohilfe, Stems auf dem Handy trennen
+- Sunny als Studiohilfe, Stems auf dem Handy trennen
 - Equalizer als Standbild in der Benachrichtigung (Android erlaubt keine flüssige Animation)

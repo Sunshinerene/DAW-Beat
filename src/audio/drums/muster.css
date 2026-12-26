@@ -14,6 +14,7 @@
 .dm-hint[hidden]{display:none}
 .dm-pre{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px}
 .dm-pre::-webkit-scrollbar{display:none}
+.drum-preset-btn.dm-bb{display:inline-flex;align-items:center;gap:6px;border-color:rgb(var(--daw-accent)/.7);background:rgb(var(--daw-accent)/.18);color:#fff;font-weight:800}
 .drum-preset-btn{flex:none;min-height:36px;padding:0 11px;border-radius:calc(10px * var(--rk,1));border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#94a3b8;font-size:12px;font-weight:600;white-space:nowrap}
 #dm-tool{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .dm-l{font-size:11px;font-weight:700;color:#94a3b8;flex:none}

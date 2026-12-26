@@ -87,6 +87,7 @@
     if (!ok) { const n = ctx.createScriptProcessor(2048, 1, 1); n.onaudioprocess = e => got(Math.round((e.playbackTime || ctx.currentTime) * ctx.sampleRate) - 2 * 2048, new Float32Array(e.inputBuffer.getChannelData(0))); src.connect(n); n.connect(mute); m.node = n; }
     m.wl = ok; return m;
   }
+  const micErr = e => { const n = e && e.name; return n === 'NotAllowedError' || n === 'SecurityError' ? 'Das Mikrofon ist nicht freigegeben. Android: Einstellungen → Apps → diese App → Berechtigungen → Mikrofon erlauben.' : n === 'NotFoundError' ? 'Kein Mikrofon gefunden.' : 'Mikrofon lässt sich nicht öffnen: ' + (e && e.message); };
   function closeMic() { if (!mic) return; const m = mic; mic = null; lvl = { peak: 0, rms: 0 }; try { if (m.node.port) { m.node.port.onmessage = null; m.node.port.postMessage(0); } m.src.disconnect(); m.node.disconnect(); m.mute.disconnect(); } catch (_) {} try { m.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
   /* geschätzte Verzögerung: Ausgabe (vom Browser gemeldet) + Eingang */
   function latAuto() { const c = audioEngine.ctx; let i = 0.02; try { const s = mic && mic.stream.getAudioTracks()[0].getSettings(); if (s && s.latency > 0 && s.latency < 0.3) i = s.latency; } catch (_) {} return c ? clamp((c.outputLatency || c.baseLatency || 0.03) + i, 0, 0.5) : 0.05; }
@@ -100,7 +101,7 @@
   /* o = { id: Spur, a: Anfang, z: Ende oder null (frei), rep: Runden, on(Ereignis) } */
   async function start(o) {
     if (R) return false; const t = track(o.id); if (!t) return false; const r = R = { id: o.id, a: o.a, z: o.z, rep: !!o.rep && o.z != null, on: o.on || (() => {}), round: 0, state: 'warte', loop: dawState.isLooping, made: [], live: null };
-    try { await openMic(); } catch (e) { R = null; const n = e && e.name; o.on && o.on('fehler', n === 'NotAllowedError' || n === 'SecurityError' ? 'Das Mikrofon ist nicht freigegeben. Android: Einstellungen → Apps → diese App → Berechtigungen → Mikrofon erlauben.' : n === 'NotFoundError' ? 'Kein Mikrofon gefunden.' : 'Mikrofon lässt sich nicht öffnen: ' + (e && e.message)); return false; }
+    try { await openMic(); } catch (e) { R = null; o.on && o.on('fehler', micErr(e)); return false; }
     if (R !== r) { closeMic(); return false; } solo = null; adopt(t); dawState.isRecordingMic = true; dawState.recordingMicTrackId = o.id; if (o.z == null && !audioEngine.getContentDurationSec()) dawState.isLooping = false;   /* leeres Projekt: nicht nach 40 Sekunden von vorn anfangen */
     await round(r); return true;
   }
@@ -153,5 +154,5 @@
   }
 
   window.SunTakes = { list: takes, take, adopt, assign, build, pick, whole, moveCut, remove, nudge, sweep, remap, stretched, all, clipsFor, bounce, quiet, setSolo: s => { solo = s; }, solo: () => solo };
-  window.SunRec = { cfg, store, start, stop, measure, lat, latAuto, active: () => R, pos, level: () => lvl, mic: () => mic, closeMic, openMic };
+  window.SunRec = { cfg, store, start, stop, measure, lat, latAuto, active: () => R, pos, level: () => lvl, mic: () => mic, closeMic, openMic, micErr, cut, total };
 })();
